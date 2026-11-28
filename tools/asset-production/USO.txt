@@ -1,0 +1,69 @@
+Produccion de muestra Nagaira Warm
+
+Herramienta de produccion independiente de la API y del frontend.
+Ejecutada con Blender 4.5.9 portatil, descargado de download.blender.org.
+
+Desde la raiz del repositorio en PowerShell:
+& '.work/blender/blender-4.5.9-windows-x64/blender.exe' --background --factory-startup --python tools/asset-production/warm_office_sample.py -- assets/drafts/nagaira-warm/v1
+
+Genera dos GLB independientes, texturas originales, archivo Blender y vistas PNG.
+La iluminacion del estudio sirve para revisar el modelo y no se exporta en los GLB.
+Los resultados son borradores para aprobacion visual. El script no publica recursos,
+no escribe en nagaira_office y no modifica escenas ni apariencias de usuarios.
+Los GLB deben pasar el ValidadorGrafico del backend antes de importarse al catalogo.
+
+Coleccion Nagaira Warm
+& '.work/blender/blender-4.5.9-windows-x64/blender.exe' --background --factory-startup --python tools/asset-production/warm_office_collection.py -- assets/drafts/nagaira-warm/collection-v1
+Genera 15 GLB, dos texturas y render de inspeccion. warm_asset_lib.py comparte
+materiales y modelado con la muestra aprobada. Logo: fuente SVG editable y PNG
+independiente; si el PNG existe en la carpeta se incorpora al manifiesto.
+Usar una carpeta/version nueva para cambios posteriores a una publicacion.
+
+Validar: dotnet tools/Nagaira.Office.CatalogImport/bin/Debug/net10.0/Nagaira.Office.CatalogImport.dll --package assets/drafts/nagaira-warm/collection-v1/catalog-package.json
+Agregar --apply publica el paquete en el catalogo configurado.
+
+Monitores independientes
+& '.work/blender/blender-4.5.9-windows-x64/blender.exe' --background --factory-startup --python tools/asset-production/warm_office_monitors.py -- assets/drafts/nagaira-warm/monitors-v1
+Paquete: assets/drafts/nagaira-warm/monitors-v1/catalog-package.json
+Horizontal y vertical con pantalla estatica, soporte, base y marca Dell.
+
+Oficinas modulares
+& '.work/blender/blender-4.5.9-windows-x64/blender.exe' --background --factory-startup --python tools/asset-production/warm_office_modules.py -- assets/drafts/nagaira-warm/modules-v1
+Paquete: assets/drafts/nagaira-warm/modules-v1/catalog-package.json
+GLB con extras.nagairaSpace schema 1: colliders y floors (min/max en metros).
+No reutilizar una version publicada para geometria modificada.
+
+Variantes con ventanas laterales:
+Usar warm_office_modules.py con carpeta assets/drafts/nagaira-warm/lateral-modules-v1 y argumento --laterales. Genera izquierda, derecha y ambos lados.
+Plantillas de oficinas amuebladas
+Generar muebles complementarios con warm_template_furniture.py usando Blender
+y salida assets/drafts/nagaira-warm/template-furniture-v1. Publicar su
+catalog-package.json con CatalogImport antes de distribuir las plantillas.
+Ejecutar python tools/asset-production/office_templates.py desde la raiz.
+Requiere los paquetes v1, collection-v1, monitors-v1 y template-furniture-v1.
+Produce escenas JSON y manifiesto con hashes/versiones del catalogo en
+src/Nagaira.Office.Api/wwwroot/scene/templates. Las miniaturas PNG deben
+capturarse desde el renderizador 3D real tras revisar las distribuciones.
+No regenerar ni reemplazar GLBs publicados; nuevas revisiones requieren
+identificadores/versiones nuevos. El autor de plantillas no toca apariencias.
+
+Integracion de la revision aprobada (Estudio calido)
+Fuente: assets/drafts/nagaira-reference-review/v1/revision-oficina.blend.
+export_reference_office.py exporta las piezas independientes y la textura del
+logo a web-v1. refine_reference_collisions.py exporta detalles arquitectonicos
+separados y el piso con metadatos de circulacion a web-details-v1.
+Ambos se ejecutan con Blender --background --python; no alteran el .blend.
+Publicar ambos catalog-package.json con CatalogImport; despues ejecutar
+python tools/asset-production/install_reference_template.py para instalar
+JSON y archivos. Capturar la miniatura con ThreeSceneRenderer, nunca usando
+el render Cycles como miniatura de una apariencia distinta en el navegador.
+Estos paquetes ya estan publicados: cualquier cambio requiere nueva version.
+office_templates.py genera las plantillas antiguas; ejecutar despues el
+instalador de referencia si se regeneran para conservar la plantilla nueva.
+
+Sala y servicios: lounge_and_services.py (Blender) genera nueve recursos en
+assets/drafts/nagaira-warm/lounge-services-v1, incluidos GLB y fuente .blend.
+Publicar catalog-package.json antes de instalar la plantilla. El instalador
+de referencia incluye este paquete y distribuye las puertas representativas,
+las plantas, el TV, la consola y el ajedrez como instancias independientes.
+Paquete v1 publicado; cualquier cambio geometrico requiere version nueva.

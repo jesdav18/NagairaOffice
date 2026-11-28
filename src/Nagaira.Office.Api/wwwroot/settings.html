@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nagaira Office</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/office.css?v=clean-ui-2">
+<script src="/vendor/sweetalert2.all.min.js" defer></script>
+<script src="/behavior.js?v=compact-profile-1" defer></script>
+<script src="/office.js?chat=2&v=office-icon-1" defer></script>
+<link rel="stylesheet" href="/behavior.css?v=compact-profile-1">
+<link rel="stylesheet" href="/forms.css?v=clean-ui-2">
+<script src="/ui.js?v=clean-ui-2" defer></script>
+<link rel="stylesheet" href="/settings.css?v=settings-content-scroll-2">
+<script src="/chat.js?v=5" defer></script><link rel="stylesheet" href="/chat.css?v=1">
+</head>
+<body class="settings-page">
+<aside>
+<label class="office-label" for="office-select">Oficina</label>
+<select id="office-select" aria-label="Oficina actual"><option>Cargando oficinas...</option></select>
+<button class="subtle" id="new-office">Nueva oficina</button>
+<nav aria-label="Navegacion principal">
+<button data-page="overview" class="selected">Resumen</button>
+<button data-page="providers">Proveedores</button>
+<button data-page="models">Modelos</button>
+<button data-page="agents">Agentes</button>
+<button data-page="behavior">Comportamiento</button>
+
+<button data-page="history">Historial</button>
+</nav>
+
+</aside>
+<main>
+<header class="settings-tools"><button id="refresh" class="secondary">Actualizar</button><details id="page-help"><summary aria-label="Información de esta pantalla" title="Información de esta pantalla"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></svg></summary><p id="page-description"></p></details></header>
+<section id="content" aria-live="polite"><div class="empty">Conectando con tu oficina...</div></section>
+</main>
+<dialog id="office-dialog">
+<form id="office-form"><div class="eyebrow">Oficina</div><h2>Nueva oficina</h2>
+<label>Nombre<input name="nombre" required maxlength="150" autocomplete="organization"></label>
+<label>Descripcion<textarea name="descripcion" rows="3"></textarea></label>
+<div class="actions"><button type="button" class="secondary" id="close-office">Cancelar</button><button type="submit">Crear oficina</button></div>
+</form></dialog>
+</body></html>

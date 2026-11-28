@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "resources": [
+    {
+      "id": "classic_laptop:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/classic_laptop.v1.glb",
+      "sha256": "d97898a5f22e346800c1caa21555df97e7976aeca3e419d77e70db46da53443b",
+      "bounds": {
+        "min": [
+          -0.3258250653743744,
+          -0.0008170718792825937,
+          -0.2418784648180008
+        ],
+        "max": [
+          0.32610955834388733,
+          0.5419937670230865,
+          0.2440638393163681
+        ]
+      },
+      "pivot": [
+        0.00014224648475646973,
+        -0.0008170718792825937,
+        0.0010926872491836548
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/classic_laptop",
+      "name": "Portatil clasico",
+      "category": "Computadoras",
+      "type": "OBJETO",
+      "catalogVersionId": "dac9951a-7c03-5917-8a12-047fe1324c38"
+    },
+    {
+      "id": "desk_lamp_arm_01:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/desk_lamp_arm_01.v1.glb",
+      "sha256": "da80cd420d47d123f297ab57944ff9ba10c9e9e3c97288b955449c5db7fd3e27",
+      "bounds": {
+        "min": [
+          -0.11847317218780518,
+          -0.08799377083778381,
+          -0.29663750529289246
+        ],
+        "max": [
+          0.08325615525245667,
+          0.8046169281005859,
+          0.3172350823879242
+        ]
+      },
+      "pivot": [
+        -0.017608508467674255,
+        -0.08799377083778381,
+        0.01029878854751587
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+      "name": "Lampara de escritorio",
+      "category": "Iluminacion",
+      "type": "OBJETO",
+      "catalogVersionId": "3accceac-a023-5e48-9acd-7f1fc4bce40e"
+    },
+    {
+      "id": "dining_table:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/dining_table.v1.glb",
+      "sha256": "6a6fdd582fd0973a514a69a9a721cc02700dd016bfcd1a661e0e5fdefdab84ea",
+      "bounds": {
+        "min": [
+          -1.1328890323638916,
+          -0.004275118932127953,
+          -0.6781940460205078
+        ],
+        "max": [
+          1.1230069398880005,
+          0.872714102268219,
+          0.712041974067688
+        ]
+      },
+      "pivot": [
+        -0.004941046237945557,
+        -0.004275118932127953,
+        0.016923964023590088
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/dining_table",
+      "name": "Mesa de reuniones",
+      "category": "Mesas",
+      "type": "OBJETO",
+      "catalogVersionId": "76ecd2cb-3aeb-5d20-a048-d2f99cd8116a"
+    },
+    {
+      "id": "metal_office_desk:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/metal_office_desk.v1.glb",
+      "sha256": "71cae1afc594800a97fb396334feefd7c98cb479b5cd334149704663a344feca",
+      "bounds": {
+        "min": [
+          -1.0000008344650269,
+          0,
+          -0.4691101610660553
+        ],
+        "max": [
+          0.9999995231628418,
+          0.7875000238418579,
+          0.478103369474411
+        ]
+      },
+      "pivot": [
+        -6.556510925292969e-07,
+        0,
+        0.0044966042041778564
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/metal_office_desk",
+      "name": "Escritorio metalico",
+      "category": "Escritorios",
+      "type": "OBJETO",
+      "catalogVersionId": "4f8e1e34-3215-5c83-bac5-11338aa46aba"
+    },
+    {
+      "id": "modern_arm_chair_01:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/modern_arm_chair_01.v1.glb",
+      "sha256": "00c9c114be07c2a2eb42017adc9b13fec8f866267089cfa4ad8c32d286139890",
+      "bounds": {
+        "min": [
+          -0.4068087339401245,
+          0.0003815953677985817,
+          -0.5754517316818237
+        ],
+        "max": [
+          0.4135356843471527,
+          1.0232336521148682,
+          0.41110995411872864
+        ]
+      },
+      "pivot": [
+        0.003363475203514099,
+        0.0003815953677985817,
+        -0.08217088878154755
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/modern_arm_chair_01",
+      "name": "Silla con brazos",
+      "category": "Sillas",
+      "type": "OBJETO",
+      "catalogVersionId": "5fd3d890-f487-5dd3-8bf1-d259abe9326d"
+    },
+    {
+      "id": "modern_coffee_table_01:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/modern_coffee_table_01.v1.glb",
+      "sha256": "e4546c8b97aa96ec465b638a629f7dcfea3639a782310960d37f49f10e3449dc",
+      "bounds": {
+        "min": [
+          -0.2999998927116394,
+          -0.00011512637138366699,
+          -0.6006690263748169
+        ],
+        "max": [
+          0.3000001311302185,
+          0.3898848593235016,
+          0.601161003112793
+        ]
+      },
+      "pivot": [
+        1.1920928955078125e-07,
+        -0.00011512637138366699,
+        0.0002459883689880371
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/modern_coffee_table_01",
+      "name": "Mesa de centro",
+      "category": "Mesas",
+      "type": "OBJETO",
+      "catalogVersionId": "e2610dfe-9223-52f0-8822-e1567878fb4c"
+    },
+    {
+      "id": "potted_plant_02:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/potted_plant_02.v1.glb",
+      "sha256": "4329d787e440f30bcaaecb8275e50d2f51ccf43a5461f79b18d8b3db6672fc19",
+      "bounds": {
+        "min": [
+          -0.3966600392013788,
+          5.296462768455967e-05,
+          -0.42031260282965377
+        ],
+        "max": [
+          0.3044969942420721,
+          0.8412317037582397,
+          0.23707397282123566
+        ]
+      },
+      "pivot": [
+        -0.04608152247965336,
+        5.296462768455967e-05,
+        -0.09161931500420906
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "name": "Planta en maceta",
+      "category": "Plantas",
+      "type": "OBJETO",
+      "catalogVersionId": "0aead099-cdb3-5bd4-987a-3e851e274684"
+    },
+    {
+      "id": "sofa_03:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/sofa_03.v1.glb",
+      "sha256": "21d8559e7dd5c397b0e91d1a6506b0926229cf28272c17a912f33fc4ddbd9cb9",
+      "bounds": {
+        "min": [
+          -1.365588665008545,
+          0.0006283945986069739,
+          -0.46388354897499084
+        ],
+        "max": [
+          1.365588665008545,
+          1.1188924312591553,
+          0.46120065450668335
+        ]
+      },
+      "pivot": [
+        0,
+        0.0006283945986069739,
+        -0.0013414472341537476
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/sofa_03",
+      "name": "Sofa de descanso",
+      "category": "Sofas",
+      "type": "OBJETO",
+      "catalogVersionId": "cf01f813-792f-59a6-b912-4a06b7e6999a"
+    },
+    {
+      "id": "/scene/assets/wood_floor_deck.jpg",
+      "uri": "/scene/assets/wood_floor_deck.jpg",
+      "sha256": "1f2c623e87b0ee905f6f4ec8664dd19b4b135207c96e86198ff2919770b47166",
+      "name": "Piso de madera",
+      "category": "Pisos y revestimientos",
+      "type": "TEXTURA",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/wood_floor_deck",
+      "catalogVersionId": "1a0d9c96-63c9-5106-a210-5ee33c49820a"
+    }
+  ]
+}

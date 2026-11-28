@@ -1,0 +1,39 @@
+Poly Haven - CC0 1.0
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+https://polyhaven.com/a/classic_laptop
+/scene/assets/classic_laptop.v1.glb
+SHA256 d97898a5f22e346800c1caa21555df97e7976aeca3e419d77e70db46da53443b
+
+https://polyhaven.com/a/desk_lamp_arm_01
+/scene/assets/desk_lamp_arm_01.v1.glb
+SHA256 da80cd420d47d123f297ab57944ff9ba10c9e9e3c97288b955449c5db7fd3e27
+
+https://polyhaven.com/a/dining_table
+/scene/assets/dining_table.v1.glb
+SHA256 6a6fdd582fd0973a514a69a9a721cc02700dd016bfcd1a661e0e5fdefdab84ea
+
+https://polyhaven.com/a/metal_office_desk
+/scene/assets/metal_office_desk.v1.glb
+SHA256 71cae1afc594800a97fb396334feefd7c98cb479b5cd334149704663a344feca
+
+https://polyhaven.com/a/modern_arm_chair_01
+/scene/assets/modern_arm_chair_01.v1.glb
+SHA256 00c9c114be07c2a2eb42017adc9b13fec8f866267089cfa4ad8c32d286139890
+
+https://polyhaven.com/a/modern_coffee_table_01
+/scene/assets/modern_coffee_table_01.v1.glb
+SHA256 e4546c8b97aa96ec465b638a629f7dcfea3639a782310960d37f49f10e3449dc
+
+https://polyhaven.com/a/potted_plant_02
+/scene/assets/potted_plant_02.v1.glb
+SHA256 4329d787e440f30bcaaecb8275e50d2f51ccf43a5461f79b18d8b3db6672fc19
+
+https://polyhaven.com/a/sofa_03
+/scene/assets/sofa_03.v1.glb
+SHA256 21d8559e7dd5c397b0e91d1a6506b0926229cf28272c17a912f33fc4ddbd9cb9
+
+Textura: https://polyhaven.com/a/wood_floor_deck
+Iluminacion: https://polyhaven.com/a/studio_small_09
+CC0-1.0

@@ -1,0 +1,42 @@
+**/bin/
+**/obj/
+TestResults/
+.vs/
+.idea/
+*.user
+*.suo
+appsettings.Local.json
+
+.work/
+**/node_modules/
+**/App_Data/
+
+# Excluded by project owner
+/database/
+*.bin
+
+# Local runtime data and credentials
+**/AppData/
+**/appdata/
+appsettings.Development.json
+appsettings.*.Local.json
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+
+# Generated assets, caches and development artifacts
+/assets/drafts/
+**/__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.bak
+**/coverage/
+**/test-results/
+**/playwright-report/
+**/.cache/
+.DS_Store
+Thumbs.db

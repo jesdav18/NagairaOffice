@@ -1,0 +1,1884 @@
+{
+  "schemaVersion": 1,
+  "name": "Nagaira · estudio cálido",
+  "environment": {
+    "background": "#1d2330",
+    "hdr": "/scene/assets/studio_small_09.hdr",
+    "exposure": 1.15,
+    "sun": [
+      -3,
+      10,
+      5
+    ],
+    "intensity": 2.1,
+    "ambientIntensity": 0.45
+  },
+  "camera": {
+    "target": [
+      0,
+      0.65,
+      0
+    ],
+    "distance": 27,
+    "span": 13.4,
+    "minZoom": 0.55,
+    "maxZoom": 3.5,
+    "direction": [
+      15,
+      14.3,
+      19
+    ]
+  },
+  "grid": {
+    "size": 24,
+    "divisions": 48,
+    "color": "#6b645a"
+  },
+  "surfaces": [
+    {
+      "id": "603e9e7a-ee29-56ef-b45f-09f5ba67ab3e",
+      "name": "Logo de empresa · reemplazable",
+      "kind": "photo",
+      "size": [
+        3.9,
+        1.58,
+        0.01
+      ],
+      "position": [
+        -5.285,
+        1.65,
+        -1.7
+      ],
+      "rotation": 90,
+      "color": "#ffffff",
+      "roughness": 1,
+      "opacity": 1,
+      "texture": "marca-estudio-calido-v2.png",
+      "cutawayNormal": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "429bfa4d-544d-5c44-9e61-f75171ce999c",
+      "name": "Pared de marca junto a entrada",
+      "kind": "wall",
+      "position": [
+        -5.4,
+        1.45,
+        -2.225
+      ],
+      "size": [
+        0.16,
+        2.9,
+        5.1499999999999995
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "d1f2d58d-335f-5ec2-8945-fc4cfb11442d",
+      "name": "Jamba de entrada junto al salón",
+      "kind": "wall",
+      "position": [
+        -5.4,
+        1.45,
+        1.425
+      ],
+      "size": [
+        0.16,
+        2.9,
+        0.1499999999999999
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "57375b69-b1ed-50f6-928a-9a9a7476f30b",
+      "name": "Dintel de entrada",
+      "kind": "wall",
+      "position": [
+        -5.4,
+        2.575,
+        0.8500000000000001
+      ],
+      "size": [
+        0.16,
+        0.6499999999999999,
+        1.0
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "40fb80af-04b0-5474-81e1-94661f053042",
+      "name": "Zócalo de marca",
+      "kind": "wall",
+      "position": [
+        -5.3,
+        0.065,
+        -2.225
+      ],
+      "size": [
+        0.035,
+        0.13,
+        5.1499999999999995
+      ],
+      "rotation": 0,
+      "color": "#ae7846",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "279a95a9-2a7c-5b0f-9f94-e8ec2fb3e1bb",
+      "name": "Zócalo del descanso",
+      "kind": "wall",
+      "position": [
+        -5.3,
+        0.065,
+        3.075
+      ],
+      "size": [
+        0.035,
+        0.13,
+        3.4499999999999997
+      ],
+      "rotation": 0,
+      "color": "#ae7846",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "0882c1d4-6137-5ce2-b205-878f419c4b58",
+      "name": "Cierre exterior del pasillo de baños",
+      "kind": "wall",
+      "position": [
+        5.38,
+        1.35,
+        -0.1
+      ],
+      "size": [
+        0.14,
+        2.7,
+        2.44
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "37ac9be2-f8fa-5a76-9112-dd9dc303e557",
+      "name": "Pared exterior del salón y la barra",
+      "kind": "wall",
+      "position": [
+        0,
+        1.4,
+        4.8
+      ],
+      "size": [
+        10.8,
+        2.8,
+        0.14
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "id": "f4bd83b0-7e60-5991-a3db-11471c2e6329",
+      "name": "Zócalo del salón y la barra",
+      "kind": "wall",
+      "position": [
+        0,
+        0.065,
+        4.715
+      ],
+      "size": [
+        10.66,
+        0.13,
+        0.035
+      ],
+      "rotation": 0,
+      "color": "#ae7846",
+      "roughness": 0.65,
+      "opacity": 1,
+      "cutawayNormal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "id": "15b08aca-5a70-586a-b785-12ce54236272",
+      "name": "Antepecho lateral despacho",
+      "kind": "wall",
+      "position": [
+        5.38,
+        0.425,
+        -3.06
+      ],
+      "size": [
+        0.14,
+        0.85,
+        3.4799999999999995
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "bef85a7d-f720-5f79-afbc-e07776f4904a",
+      "name": "Dintel lateral despacho",
+      "kind": "wall",
+      "position": [
+        5.38,
+        2.635,
+        -3.06
+      ],
+      "size": [
+        0.14,
+        0.3299999999999996,
+        3.4799999999999995
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "5c114504-65af-5502-9449-d130f6a0b889",
+      "name": "Machón lateral inicial despacho",
+      "kind": "wall",
+      "position": [
+        5.38,
+        1.6600000000000001,
+        -4.3629999999999995
+      ],
+      "size": [
+        0.14,
+        1.62,
+        0.8740000000000001
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "3fefc645-f001-5548-a4fd-dac5e11085b9",
+      "name": "Machón lateral final despacho",
+      "kind": "wall",
+      "position": [
+        5.38,
+        1.6600000000000001,
+        -1.7469999999999999
+      ],
+      "size": [
+        0.14,
+        1.62,
+        0.8539999999999999
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "976ec288-e16f-53eb-b2a8-91a00b3c831a",
+      "name": "Antepecho lateral cocina",
+      "kind": "wall",
+      "position": [
+        5.38,
+        0.425,
+        2.96
+      ],
+      "size": [
+        0.14,
+        0.85,
+        3.6799999999999997
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "5a7aafb4-9e5e-53ca-8a4a-5104d18cf040",
+      "name": "Dintel lateral cocina",
+      "kind": "wall",
+      "position": [
+        5.38,
+        2.635,
+        2.96
+      ],
+      "size": [
+        0.14,
+        0.3299999999999996,
+        3.6799999999999997
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "ffebc6fd-4713-5bb0-8c50-63f248e752b3",
+      "name": "Machón lateral inicial cocina",
+      "kind": "wall",
+      "position": [
+        5.38,
+        1.6600000000000001,
+        1.647
+      ],
+      "size": [
+        0.14,
+        1.62,
+        1.0539999999999998
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        -1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "760f969f-a079-5724-afc9-855ba9f5c538",
+      "name": "Machón lateral final cocina",
+      "kind": "wall",
+      "position": [
+        5.38,
+        1.6600000000000001,
+        4.3629999999999995
+      ],
+      "size": [
+        0.14,
+        1.62,
+        0.8740000000000001
+      ],
+      "rotation": 0,
+      "color": "#ddd4c1",
+      "roughness": 0.85,
+      "opacity": 1,
+      "cutawayNormal": [
+        -1,
+        0,
+        0
+      ]
+    }
+  ],
+  "instances": [
+    {
+      "id": "d8708719-30e7-5122-9a02-9e8c4b244279",
+      "name": "Accesorios escritorio Analista",
+      "resource": "accesorios-limpios-analista-v1.glb",
+      "position": [
+        -3.649999761581421,
+        0.9059999809265137,
+        -2.007000026702881
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "a5ff9af7-968c-544f-867e-292faad357e4",
+      "name": "Accesorios escritorio Desarrollador",
+      "resource": "accesorios-limpios-analista-v1.glb",
+      "position": [
+        -1.43,
+        0.9059999809265137,
+        -2.007000026702881
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "a7f9da28-9bd4-5b2f-97a8-9c5b86a6635f",
+      "name": "Accesorios escritorio Director",
+      "resource": "accesorios-limpios-director-v1.glb",
+      "position": [
+        2.700000047683716,
+        0.8999999761581421,
+        -2.996999979019165
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "52d146ec-4b90-5f93-ad60-387f49645a1e",
+      "name": "Accesorios escritorio Equipo",
+      "resource": "accesorios-limpios-analista-v1.glb",
+      "position": [
+        -1.43,
+        0.9059999809265137,
+        -1.0929999136924744
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "4ee7bb85-be18-511c-8efd-90d20fb94d65",
+      "name": "Accesorios escritorio QA",
+      "resource": "accesorios-limpios-analista-v1.glb",
+      "position": [
+        -3.650000238418579,
+        0.9059999809265137,
+        -1.0929999136924744
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "af6f486f-9cf9-5e66-a06c-1735a1d99129",
+      "name": "Alfombra director",
+      "resource": "estudio-calido-005-v1.glb",
+      "position": [
+        2.75,
+        0.0,
+        -2.700000047683716
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "fbbca810-6534-5cb1-b467-b17ccc1e3503",
+      "name": "Alfombra salon",
+      "resource": "estudio-calido-010-v1.glb",
+      "position": [
+        -3.700000047683716,
+        0.0,
+        3.1500000953674316
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "d81fbef9-8f3f-543a-9264-0d9e7dbc578a",
+      "name": "Piso de roble en tablones",
+      "resource": "piso-estudio-calido-v2.glb",
+      "position": [
+        2.384185791015625e-07,
+        0.0,
+        -0.0
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "591c4fbd-8a45-5cbb-a20b-713e32e9ce9f",
+      "name": "Base del diorama",
+      "resource": "estudio-calido-012-v1.glb",
+      "position": [
+        0.0,
+        -0.30000001192092896,
+        -0.0
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "fc7ff80b-5c39-583e-9000-307d31c454e0",
+      "name": "Antepecho descanso",
+      "resource": "estudio-calido-014-v1.glb",
+      "position": [
+        -5.400000095367432,
+        0.0,
+        3.0999999046325684
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        1.0,
+        0,
+        0.0
+      ]
+    },
+    {
+      "id": "be6d3595-6da1-5396-8225-626b04b603e9",
+      "name": "Antepecho posterior",
+      "resource": "estudio-calido-016-v1.glb",
+      "position": [
+        0.0,
+        0.0,
+        -4.800000190734863
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        0.0,
+        0,
+        1.0
+      ]
+    },
+    {
+      "id": "a1176c29-c5ab-5375-8200-9f87cf95bf45",
+      "name": "Dintel posterior",
+      "resource": "estudio-calido-017-v1.glb",
+      "position": [
+        0.0,
+        2.740000009536743,
+        -4.800000190734863
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        0.0,
+        0,
+        1.0
+      ]
+    },
+    {
+      "id": "4e56097b-6f1a-52dc-8810-42034354ef08",
+      "name": "Machon posterior",
+      "resource": "estudio-calido-018-v1.glb",
+      "position": [
+        -4.4375,
+        0.85999995470047,
+        -4.800000190734863
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        0.0,
+        0,
+        1.0
+      ]
+    },
+    {
+      "id": "b67f9e19-bb92-5ced-80a4-d0303af48927",
+      "name": "Banco barra",
+      "resource": "estudio-calido-020-v1.glb",
+      "position": [
+        1.649999976158142,
+        0.014151573181152344,
+        4.204327583312988
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "b4196c75-022c-5863-9a76-af4651136d02",
+      "name": "Banco barra.001",
+      "resource": "estudio-calido-021-v1.glb",
+      "position": [
+        2.75,
+        0.014151573181152344,
+        4.204327583312988
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "3594d253-f9b5-584c-8aea-7c2a877a9217",
+      "name": "Banco barra.002",
+      "resource": "estudio-calido-022-v1.glb",
+      "position": [
+        3.8499999046325684,
+        0.014151573181152344,
+        4.204327583312988
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "cdb7a91f-1234-5d7c-8c31-01c14966a3d2",
+      "name": "Banco barra.003",
+      "resource": "estudio-calido-023-v1.glb",
+      "position": [
+        4.900000095367432,
+        0.014151573181152344,
+        4.204327583312988
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "88ae36dc-e5d1-5ec6-9595-39168c9f8456",
+      "name": "Barra cocina",
+      "resource": "estudio-calido-024-v1.glb",
+      "position": [
+        2.299999952316284,
+        0.0,
+        3.450000047683716
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "dcebc992-4710-5dee-8669-0afeceaee37d",
+      "name": "Barra cocina.001",
+      "resource": "estudio-calido-025-v1.glb",
+      "position": [
+        4.099999904632568,
+        0.0,
+        3.450000047683716
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "7d0aa1e3-82df-5167-a465-27f156ca9bdc",
+      "name": "Biblioteca del director",
+      "resource": "estudio-calido-026-v1.glb",
+      "position": [
+        4.699999809265137,
+        0.0,
+        -4.449999809265137
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "572fbf9e-6100-577c-9b79-3f6c35407be7",
+      "name": "Cafetera",
+      "resource": "estudio-calido-027-v1.glb",
+      "position": [
+        2.7087202072143555,
+        0.9200000166893005,
+        1.507828950881958
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "352f5fcb-0614-52dd-af6b-ef02f57e8ede",
+      "name": "Cocina referencia",
+      "resource": "estudio-calido-028-v1.glb",
+      "position": [
+        3.0999999046325684,
+        0.0,
+        1.0499999523162842
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "430a012d-352e-59ea-80b9-400b5c213cf0",
+      "name": "Colgante barra",
+      "resource": "estudio-calido-029-v1.glb",
+      "position": [
+        2.25,
+        2.0220000743865967,
+        3.25
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            0.0,
+            -0.002000093460083008,
+            0.0
+          ],
+          "target": [
+            0.0,
+            -2.002000093460083,
+            0.0
+          ],
+          "color": "#ffd09a",
+          "intensity": 25,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "control": {
+        "zone": "Cocina",
+        "kind": "light",
+        "active": true
+      }
+    },
+    {
+      "id": "f5e82d4e-eaeb-5c15-bef8-2eae8eccc5d7",
+      "name": "Colgante barra.001",
+      "resource": "estudio-calido-030-v1.glb",
+      "position": [
+        4.150000095367432,
+        2.0220000743865967,
+        3.25
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            0.0,
+            -0.002000093460083008,
+            0.0
+          ],
+          "target": [
+            0.0,
+            -2.002000093460083,
+            0.0
+          ],
+          "color": "#ffd09a",
+          "intensity": 25,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "control": {
+        "zone": "Cocina",
+        "kind": "light",
+        "active": true
+      }
+    },
+    {
+      "id": "d867ab94-48ed-5b89-9301-6a5a09cbdf74",
+      "name": "Escritorio Analista",
+      "resource": "escritorio-amplio-v1.glb",
+      "position": [
+        -3.65,
+        0.035999998509883877,
+        -2.06
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "a7ac91e8-1f48-5191-aa98-e251f0debd03",
+      "name": "Escritorio Desarrollador",
+      "resource": "escritorio-amplio-v1.glb",
+      "position": [
+        -1.43,
+        0.035999998509883877,
+        -2.06
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "7ae3776c-9564-5e84-9d24-d7997969d190",
+      "name": "Escritorio Director",
+      "resource": "escritorio-amplio-v1.glb",
+      "position": [
+        2.700000047683716,
+        0.029999997466802597,
+        -3.049999952316284
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "ede297bc-a87f-5b04-8a69-622faecfb48d",
+      "name": "Escritorio Equipo",
+      "resource": "escritorio-amplio-v1.glb",
+      "position": [
+        -1.43,
+        0.035999998509883877,
+        -1.04
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "1166604f-2e6a-5ad3-a278-5e69f758634c",
+      "name": "Escritorio QA",
+      "resource": "escritorio-amplio-v1.glb",
+      "position": [
+        -3.65,
+        0.035999998509883877,
+        -1.04
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "eaf45c99-9dbf-5b62-81fe-9794fb7ff2f1",
+      "name": "Frente de vidrio despacho.001",
+      "resource": "estudio-calido-040-v1.glb",
+      "position": [
+        2.6500000953674316,
+        0.0,
+        -1.25
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "d51dcfed-53fe-5e56-ad81-3daf3439cae6",
+      "name": "Frente de vidrio despacho.002",
+      "resource": "estudio-calido-041-v1.glb",
+      "position": [
+        4.400000095367432,
+        0.0,
+        -1.25
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "6852ce07-2bfc-5bc8-8eca-a6c41b2ce11b",
+      "name": "Frutero",
+      "resource": "estudio-calido-042-v1.glb",
+      "position": [
+        4.300000190734863,
+        1.0199999809265137,
+        3.450000047683716
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "f931dace-d770-5dfa-b136-93796213aecc",
+      "name": "Lengua de suegra · salón",
+      "resource": "sansevieria-v1.glb",
+      "position": [
+        -3.95,
+        0,
+        1.6
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "9a0e8eac-f6f1-529b-8642-0b577e6ecc7a",
+      "name": "Lengua de suegra · director",
+      "resource": "sansevieria-v1.glb",
+      "position": [
+        4.737790107727051,
+        7.150224701035768e-05,
+        -3.7236859798431396
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "803f77a5-7b0f-5599-810e-773358c72aee",
+      "name": "Gabinetes superiores",
+      "resource": "estudio-calido-045-v1.glb",
+      "position": [
+        3.259999990463257,
+        1.6700000762939453,
+        1.309999942779541
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            -0.46000003814697266,
+            0.029999971389770508,
+            0.09000003337860107
+          ],
+          "target": [
+            -0.46000003814697266,
+            -1.9600743055343628,
+            0.28900790214538574
+          ],
+          "color": "#ffd09a",
+          "intensity": 12,
+          "distance": 8,
+          "angle": 60
+        },
+        {
+          "position": [
+            0.440000057220459,
+            0.029999971389770508,
+            0.09000003337860107
+          ],
+          "target": [
+            0.440000057220459,
+            -1.9600743055343628,
+            0.28900790214538574
+          ],
+          "color": "#ffd09a",
+          "intensity": 12,
+          "distance": 8,
+          "angle": 60
+        },
+        {
+          "position": [
+            1.2400000095367432,
+            0.029999971389770508,
+            0.09000003337860107
+          ],
+          "target": [
+            1.2400000095367432,
+            -1.9600743055343628,
+            0.28900790214538574
+          ],
+          "color": "#ffd09a",
+          "intensity": 12,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "cutawayNormal": [
+        0.0,
+        0,
+        1.0
+      ],
+      "control": {
+        "zone": "Cocina",
+        "kind": "light",
+        "active": true
+      }
+    },
+    {
+      "id": "5f785b4d-cc0b-5889-ac56-221706d9ff65",
+      "name": "Gabinetes y fregadero",
+      "resource": "estudio-calido-046-v1.glb",
+      "position": [
+        3.5299999713897705,
+        0.0,
+        1.5144999027252197
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "d3adb943-847b-563f-9b06-74f0202aeb5a",
+      "name": "Lateral vidrio despacho",
+      "resource": "estudio-calido-047-v1.glb",
+      "position": [
+        0.15000000596046448,
+        0.0,
+        -3.950000047683716
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "9276d7a3-defd-5038-9801-070f385c69a9",
+      "name": "Lateral vidrio despacho.001",
+      "resource": "estudio-calido-048-v1.glb",
+      "position": [
+        0.15000000596046448,
+        0.0,
+        -2.299999952316284
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "6d9be022-09e3-5bb1-8b27-57d8f1b16e92",
+      "name": "Mesa de centro",
+      "resource": "mesa-ajedrez-v1.glb",
+      "position": [
+        -3.25,
+        0.03,
+        3.12
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "d2b7d6ac-2064-5cab-9fac-4e2f2ea02527",
+      "name": "Microondas",
+      "resource": "estudio-calido-050-v1.glb",
+      "position": [
+        1.9210000038146973,
+        1.7100000381469727,
+        1.3595000505447388
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        0.0,
+        0,
+        1.0
+      ]
+    },
+    {
+      "id": "4d174a4b-dedf-5bb3-9675-b10e120d32d6",
+      "name": "Monitor Dell 1 · Analista",
+      "resource": "monitor-dell-horizontal-v2.glb",
+      "position": [
+        -2.9699999999999998,
+        0.9099999985098839,
+        -1.78
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "73d50bea-6e9f-5e15-9f3a-2c9b8c484ca4",
+      "name": "Monitor Dell 1 · Desarrollador",
+      "resource": "monitor-dell-horizontal-v2.glb",
+      "position": [
+        -0.7499999999999999,
+        0.9099999985098839,
+        -1.78
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "06616ab6-a751-5739-b712-76392b817d80",
+      "name": "Monitor Dell 1 · Director",
+      "resource": "monitor-dell-horizontal-v2.glb",
+      "position": [
+        2.700000047683716,
+        0.9039999974668026,
+        -2.769999952316284
+      ],
+      "rotation": 180,
+      "scale": 1.35
+    },
+    {
+      "id": "fb3cd706-2256-514b-90ce-a2cc413219bf",
+      "name": "Monitor Dell 1 · Equipo",
+      "resource": "monitor-dell-horizontal-v2.glb",
+      "position": [
+        -2.11,
+        0.9099999985098839,
+        -1.32
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "8983521a-c83b-5700-b856-b72ff18fa77e",
+      "name": "Monitor Dell 1 · QA",
+      "resource": "monitor-dell-horizontal-v2.glb",
+      "position": [
+        -4.33,
+        0.9099999985098839,
+        -1.32
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "40323964-fc30-575f-9a17-ff76e2827017",
+      "name": "Pizarra de equipo",
+      "resource": "estudio-calido-056-v1.glb",
+      "position": [
+        0.15874996781349182,
+        1.0850000381469727,
+        -3.549999713897705
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "1959590a-a3e3-5f33-a342-b2fe24d90274",
+      "name": "Puerta abierta despacho",
+      "resource": "estudio-calido-057-v1.glb",
+      "position": [
+        0.746737539768219,
+        0.0,
+        -1.8799999952316284
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "8ac15edb-1aaf-53a4-b98b-107c32cacaaf",
+      "name": "Puf salon",
+      "resource": "estudio-calido-058-v1.glb",
+      "position": [
+        -2.5999999046325684,
+        0.029999999329447746,
+        4.0
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "0e18f80e-f622-516b-a752-410d303a1ff1",
+      "name": "Refrigerador",
+      "resource": "estudio-calido-059-v1.glb",
+      "position": [
+        1.2999999523162842,
+        0.0,
+        1.5134999752044678
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "213dde05-fe99-5d9e-83b9-82c23cc5aee0",
+      "name": "Silla Analista",
+      "resource": "estudio-calido-065-v1.glb",
+      "position": [
+        -3.6405011653900146,
+        0.03599999105930328,
+        -2.8998869037628174
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "8deb28a3-389e-54ac-87a8-ceb6fca30210",
+      "name": "Silla Desarrollador",
+      "resource": "estudio-calido-066-v1.glb",
+      "position": [
+        -1.4205012845993041,
+        0.03599999105930328,
+        -2.8998869037628174
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "805309a7-bb3b-54eb-8812-d0230f7e234b",
+      "name": "Silla Director",
+      "resource": "estudio-calido-067-v1.glb",
+      "position": [
+        2.709498643875122,
+        0.0299999862909317,
+        -3.8898868560791016
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "482fbffd-2d67-5065-beef-d97e6f3ce27a",
+      "name": "Silla Equipo",
+      "resource": "estudio-calido-068-v1.glb",
+      "position": [
+        -1.4394987154006957,
+        0.03599999105930328,
+        -0.2001132154464722
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "96438ed8-d168-5ea4-928e-ee40da0ec67e",
+      "name": "Silla QA",
+      "resource": "estudio-calido-069-v1.glb",
+      "position": [
+        -3.6594988346099853,
+        0.03599999105930328,
+        -0.2001132154464722
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "86c10cfc-bb6a-5251-a3a1-1212e2dba266",
+      "name": "Sofa lino referencia",
+      "resource": "estudio-calido-070-v1.glb",
+      "position": [
+        -4.449999809265137,
+        0.06000000238418579,
+        3.1500000953674316
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "ba6dcb09-a44c-5242-8736-0a7dcf5014a7",
+      "name": "Spot pared marca",
+      "resource": "estudio-calido-071-v1.glb",
+      "position": [
+        -5.141844749450684,
+        2.5157947540283203,
+        -3.5
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            0.15184497833251953,
+            0.1842052936553955,
+            0.0
+          ],
+          "target": [
+            -0.5088567733764648,
+            -1.7035112380981445,
+            2.384185791015625e-07
+          ],
+          "color": "#ffd09a",
+          "intensity": 20,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "cutawayNormal": [
+        1.0,
+        0,
+        0.0
+      ],
+      "control": {
+        "zone": "Spots del logo",
+        "kind": "light",
+        "active": true
+      }
+    },
+    {
+      "id": "b0c40db1-28f6-5649-962c-cb4d238c20b4",
+      "name": "Spot pared marca.001",
+      "resource": "estudio-calido-072-v1.glb",
+      "position": [
+        -5.141844749450684,
+        2.5157947540283203,
+        -2.0999999046325684
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            0.15184497833251953,
+            0.1842052936553955,
+            0.0
+          ],
+          "target": [
+            -0.5088567733764648,
+            -1.7035112380981445,
+            2.384185791015625e-07
+          ],
+          "color": "#ffd09a",
+          "intensity": 20,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "cutawayNormal": [
+        1.0,
+        0,
+        0.0
+      ],
+      "control": {
+        "zone": "Spots del logo",
+        "kind": "light",
+        "active": true
+      }
+    },
+    {
+      "id": "298a980b-c16e-550d-a883-b0d52f21ac31",
+      "name": "Spot pared marca.002",
+      "resource": "estudio-calido-073-v1.glb",
+      "position": [
+        -5.141844749450684,
+        2.5157947540283203,
+        -0.699999988079071
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            0.15184497833251953,
+            0.1842052936553955,
+            0.0
+          ],
+          "target": [
+            -0.5088567733764648,
+            -1.7035112380981445,
+            1.7881393432617188e-07
+          ],
+          "color": "#ffd09a",
+          "intensity": 20,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "cutawayNormal": [
+        1.0,
+        0,
+        0.0
+      ],
+      "control": {
+        "zone": "Spots del logo",
+        "kind": "light",
+        "active": true
+      }
+    },
+    {
+      "id": "800e70a3-9581-5db9-96c7-a0b317ffcf0e",
+      "name": "Ventana con persiana",
+      "resource": "ventana-controlable-posterior-1-v1.glb",
+      "position": [
+        -0.8458928465843201,
+        0.85999995470047,
+        -4.725535869598389
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            -1.6541070938110352,
+            1.1400001049041748,
+            0.07553577423095703
+          ],
+          "target": [
+            -1.4738390445709229,
+            0.41892820596694946,
+            1.932295799255371
+          ],
+          "color": "#ffd09a",
+          "intensity": 24,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "cutawayNormal": [
+        0.0,
+        0,
+        1.0
+      ],
+      "control": {
+        "zone": "Escritorios",
+        "kind": "blind",
+        "active": true
+      }
+    },
+    {
+      "id": "9fdbd801-25fb-5c72-89f2-34cc7e65ce3d",
+      "name": "Ventana con persiana.001",
+      "resource": "ventana-controlable-posterior-2-v1.glb",
+      "position": [
+        3.591607093811035,
+        0.85999995470047,
+        -4.725535869598389
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            -0.791607141494751,
+            1.1400001049041748,
+            0.07553577423095703
+          ],
+          "target": [
+            -1.281278371810913,
+            0.051841795444488525,
+            1.6805696487426758
+          ],
+          "color": "#ffd09a",
+          "intensity": 24,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "cutawayNormal": [
+        0.0,
+        0,
+        1.0
+      ],
+      "control": {
+        "zone": "Director",
+        "kind": "blind",
+        "active": true
+      }
+    },
+    {
+      "id": "e4a4bfe3-2c18-5661-bb10-d920e1d387cb",
+      "name": "Zocalo posterior",
+      "resource": "detalle-arquitectura-0-v1.glb",
+      "position": [
+        0.0,
+        0.0,
+        -4.699999809265137
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        0.0,
+        0,
+        1.0
+      ]
+    },
+    {
+      "id": "11935124-23e5-5f0b-9da9-4014daf89b39",
+      "name": "Marco lateral salon",
+      "resource": "detalle-arquitectura-1-v1.glb",
+      "position": [
+        -5.349999904632568,
+        1.100000023841858,
+        1.600000023841858
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        1.0,
+        0,
+        0.0
+      ]
+    },
+    {
+      "id": "75c65d63-dd36-56d8-8e64-7e6c75c0460c",
+      "name": "Marco lateral salon.001",
+      "resource": "detalle-arquitectura-2-v1.glb",
+      "position": [
+        -5.349999904632568,
+        1.100000023841858,
+        4.650000095367432
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        1.0,
+        0,
+        0.0
+      ]
+    },
+    {
+      "id": "73a96c2f-005f-5f16-bfe7-a6173b9a9449",
+      "name": "Dintel lateral salon",
+      "resource": "detalle-arquitectura-3-v1.glb",
+      "position": [
+        -5.349999904632568,
+        2.377500057220459,
+        3.119999885559082
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        1.0,
+        0,
+        0.0
+      ]
+    },
+    {
+      "id": "27947d10-76eb-5d5f-833e-0e601837e708",
+      "name": "Cristal lateral salon",
+      "resource": "detalle-arquitectura-4-v1.glb",
+      "position": [
+        -5.349999904632568,
+        1.125,
+        3.119999885559082
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "cutawayNormal": [
+        1.0,
+        0,
+        0.0
+      ]
+    },
+    {
+      "id": "9ecb3403-1d69-55d7-a813-4ddfb6d32e70",
+      "name": "Puerta de vidrio · entrada a la oficina",
+      "resource": "puerta-vidrio-v1.glb",
+      "position": [
+        -5.32,
+        0,
+        0.85
+      ],
+      "rotation": 90,
+      "scale": 1,
+      "cutawayNormal": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "e47c2f23-b5f4-5a68-be53-3d789ffd1fd9",
+      "name": "Monitor Dell 2 · Analista",
+      "resource": "monitor-dell-horizontal-documentos-v2.glb",
+      "position": [
+        -3.65,
+        0.9099999985098839,
+        -1.78
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "fe9aec84-670a-5499-8dc1-f81edd1cf933",
+      "name": "Monitor Dell 2 · Desarrollador",
+      "resource": "monitor-dell-horizontal-documentos-v2.glb",
+      "position": [
+        -1.43,
+        0.9099999985098839,
+        -1.78
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "b67af3b4-624d-5529-b46c-97f422f96e71",
+      "name": "Monitor Dell 2 · QA",
+      "resource": "monitor-dell-horizontal-documentos-v2.glb",
+      "position": [
+        -3.65,
+        0.9099999985098839,
+        -1.32
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "88a2e6c7-1ffe-50f7-a38b-c06b24672aa3",
+      "name": "Monitor Dell 2 · Equipo",
+      "resource": "monitor-dell-horizontal-documentos-v2.glb",
+      "position": [
+        -1.43,
+        0.9099999985098839,
+        -1.32
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "44bdeedb-b4ec-5186-a3b2-d437e3b015f5",
+      "name": "Alfombra del área de escritorios",
+      "resource": "alfombra-equipo-v1.glb",
+      "position": [
+        -2.54,
+        0.018,
+        -1.55
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "c74fe819-e4c2-5eea-9717-a61341205542",
+      "name": "Lengua de suegra · esquina del logo",
+      "resource": "sansevieria-v1.glb",
+      "position": [
+        -4.94,
+        0,
+        -4.34
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "034f354e-a2bb-502e-b087-adb5dbd77c89",
+      "name": "Mueble de entretenimiento",
+      "resource": "mueble-smart-tv-v1.glb",
+      "position": [
+        -0.95,
+        0,
+        3.15
+      ],
+      "rotation": -90,
+      "scale": 1
+    },
+    {
+      "id": "e06957fa-70de-5564-adee-451861026542",
+      "name": "Smart TV de la sala",
+      "resource": "smart-tv-v1.glb",
+      "position": [
+        -0.95,
+        0.62,
+        2.94
+      ],
+      "rotation": -90,
+      "scale": 1
+    },
+    {
+      "id": "473c097b-e37d-5b2a-a91d-7451fb8f16e3",
+      "name": "PlayStation 5 de la sala",
+      "resource": "playstation-5-v1.glb",
+      "position": [
+        -0.95,
+        0.62,
+        4.02
+      ],
+      "rotation": -90,
+      "scale": 1
+    },
+    {
+      "id": "d9c6b4f9-b29f-57d2-ac93-1a67d2628b39",
+      "name": "Control PS5",
+      "resource": "control-ps5-v1.glb",
+      "position": [
+        -1.08,
+        0.62,
+        3.65
+      ],
+      "rotation": -90,
+      "scale": 1
+    },
+    {
+      "id": "30897f6a-e56b-57e7-8f4e-f513c81d83de",
+      "name": "Ajedrez de la sala",
+      "resource": "ajedrez-v1.glb",
+      "position": [
+        -3.25,
+        0.53,
+        3.12
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "97dd8fb3-fdbf-521d-8458-5e2ee94835fd",
+      "name": "Baño 01 · puerta representativa",
+      "resource": "puerta-bano-hombre-v1.glb",
+      "position": [
+        2.35,
+        0,
+        0.93
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "912d09aa-2e54-5e37-8c49-6d0a25ea7695",
+      "name": "Baño 02 · puerta representativa",
+      "resource": "puerta-bano-mujer-v1.glb",
+      "position": [
+        3.95,
+        0,
+        0.93
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "cb7a9c90-570f-5caf-9b9f-6a554c1086e6",
+      "name": "Ventana lateral de despacho",
+      "resource": "ventana-controlable-lateral-v1.glb",
+      "position": [
+        5.32,
+        0.85,
+        -3.05
+      ],
+      "rotation": -90,
+      "scale": 1.2,
+      "cutawayNormal": [
+        0,
+        0,
+        1
+      ],
+      "lights": [
+        {
+          "position": [
+            0,
+            1.05,
+            0.17
+          ],
+          "target": [
+            0,
+            -0.5,
+            2.2
+          ],
+          "color": "#ffe1ac",
+          "intensity": 14,
+          "distance": 6,
+          "angle": 65
+        }
+      ],
+      "control": {
+        "zone": "Director",
+        "kind": "blind",
+        "active": true
+      }
+    },
+    {
+      "id": "b74e5a1c-4148-5aa4-81d0-3e3960879ef2",
+      "name": "Ventana lateral de cocina",
+      "resource": "ventana-controlable-lateral-v1.glb",
+      "position": [
+        5.32,
+        0.85,
+        3.05
+      ],
+      "rotation": -90,
+      "scale": 1.2,
+      "cutawayNormal": [
+        0,
+        0,
+        1
+      ],
+      "lights": [
+        {
+          "position": [
+            0,
+            1.05,
+            0.17
+          ],
+          "target": [
+            0,
+            -0.5,
+            2.2
+          ],
+          "color": "#ffe1ac",
+          "intensity": 14,
+          "distance": 6,
+          "angle": 65
+        }
+      ],
+      "control": {
+        "zone": "Cocina",
+        "kind": "blind",
+        "active": true
+      }
+    },
+    {
+      "id": "596ce514-5f52-5002-be59-6d02ec29a339",
+      "name": "Luz de Director",
+      "resource": "estudio-calido-029-v1.glb",
+      "position": [
+        2.7,
+        2.35,
+        -3.05
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            0.0,
+            -0.002000093460083008,
+            0.0
+          ],
+          "target": [
+            0.0,
+            -2.002000093460083,
+            0.0
+          ],
+          "color": "#ffd09a",
+          "intensity": 18,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "control": {
+        "zone": "Director",
+        "kind": "light",
+        "active": true
+      }
+    },
+    {
+      "id": "ea952d27-363f-5174-8019-5b413303f583",
+      "name": "Luz de Escritorios",
+      "resource": "estudio-calido-029-v1.glb",
+      "position": [
+        -3.65,
+        2.35,
+        -1.55
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            0.0,
+            -0.002000093460083008,
+            0.0
+          ],
+          "target": [
+            0.0,
+            -2.002000093460083,
+            0.0
+          ],
+          "color": "#ffd09a",
+          "intensity": 18,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "control": {
+        "zone": "Escritorios",
+        "kind": "light",
+        "active": true
+      }
+    },
+    {
+      "id": "8cb32ab9-c8e9-5de9-bad3-cd81735e1dc0",
+      "name": "Luz de Escritorios",
+      "resource": "estudio-calido-029-v1.glb",
+      "position": [
+        -1.43,
+        2.35,
+        -1.55
+      ],
+      "rotation": 0,
+      "scale": 1,
+      "lights": [
+        {
+          "position": [
+            0.0,
+            -0.002000093460083008,
+            0.0
+          ],
+          "target": [
+            0.0,
+            -2.002000093460083,
+            0.0
+          ],
+          "color": "#ffd09a",
+          "intensity": 18,
+          "distance": 8,
+          "angle": 60
+        }
+      ],
+      "control": {
+        "zone": "Escritorios",
+        "kind": "light",
+        "active": true
+      }
+    }
+  ]
+}

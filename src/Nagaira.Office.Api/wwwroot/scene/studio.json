@@ -1,0 +1,713 @@
+{
+  "schemaVersion": 1,
+  "name": "Estudio Nagaira",
+  "environment": {
+    "background": "#e8e3d9",
+    "hdr": "/scene/assets/studio_small_09.hdr",
+    "exposure": 1.1,
+    "sun": [
+      -6,
+      12,
+      6
+    ],
+    "intensity": 3
+  },
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 26,
+    "span": 13.8,
+    "minZoom": 0.55,
+    "maxZoom": 3.5
+  },
+  "grid": {
+    "size": 16,
+    "divisions": 32,
+    "color": "#c2b5a0"
+  },
+  "surfaces": [
+    {
+      "id": "f6197380-39f8-49b3-bec2-2461d5e79da8",
+      "name": "Piso de madera",
+      "size": [
+        12,
+        0.22,
+        9
+      ],
+      "position": [
+        0,
+        -0.11,
+        0
+      ],
+      "color": "#ffffff",
+      "roughness": 0.7,
+      "opacity": 1,
+      "texture": "/scene/assets/wood_floor_deck.jpg",
+      "repeat": [
+        4,
+        3
+      ]
+    },
+    {
+      "id": "df871b88-cb35-4bcb-a3f7-a61e6b94f65b",
+      "name": "Pared norte",
+      "size": [
+        12,
+        2.5,
+        0.16
+      ],
+      "position": [
+        0,
+        1.25,
+        -4.5
+      ],
+      "color": "#ded8c6",
+      "roughness": 0.7,
+      "opacity": 1,
+      "cutawayNormal": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "06beaa7c-a67e-4148-af06-3ac5c842942a",
+      "name": "Pared oeste",
+      "size": [
+        0.16,
+        2.5,
+        9
+      ],
+      "position": [
+        -6,
+        1.25,
+        0
+      ],
+      "color": "#e7e1d4",
+      "roughness": 0.7,
+      "opacity": 1,
+      "cutawayNormal": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "6aab6abb-2bc3-48f7-8dc3-810ff015a2ee",
+      "name": "Zocalo norte",
+      "size": [
+        12,
+        0.12,
+        0.05
+      ],
+      "position": [
+        0,
+        0.06,
+        -4.4
+      ],
+      "color": "#8b785c",
+      "roughness": 0.7,
+      "opacity": 1
+    },
+    {
+      "id": "a50dfb4d-84d5-4354-ad51-ee1c6b8c4d0e",
+      "name": "Zocalo oeste",
+      "size": [
+        0.05,
+        0.12,
+        9
+      ],
+      "position": [
+        -5.9,
+        0.06,
+        0
+      ],
+      "color": "#8b785c",
+      "roughness": 0.7,
+      "opacity": 1
+    },
+    {
+      "id": "bba2e6a3-a646-4896-a3ea-3afd2450e27d",
+      "name": "Sala de reuniones - vidrio",
+      "size": [
+        0.06,
+        2.35,
+        3.3
+      ],
+      "position": [
+        1.0,
+        1.175,
+        -2.75
+      ],
+      "color": "#c9e3dd",
+      "roughness": 0.7,
+      "opacity": 0.17
+    },
+    {
+      "id": "2d582dcd-695b-48c4-8bf7-9a7a50f234cf",
+      "name": "Sala de reuniones - vidrio frontal",
+      "size": [
+        3.1,
+        2.35,
+        0.06
+      ],
+      "position": [
+        4.45,
+        1.175,
+        -1.1
+      ],
+      "color": "#c9e3dd",
+      "roughness": 0.7,
+      "opacity": 0.17
+    },
+    {
+      "id": "6bcc1f8c-35a6-4289-ad65-52622129fa20",
+      "name": "Marco sala de reuniones",
+      "size": [
+        0.055,
+        2.4,
+        0.055
+      ],
+      "position": [
+        1,
+        1.2,
+        -4.4
+      ],
+      "color": "#454e46",
+      "roughness": 0.7,
+      "opacity": 1
+    },
+    {
+      "id": "5e289045-b598-4ef6-9959-fc6f5ec8c191",
+      "name": "Marco sala de reuniones",
+      "size": [
+        0.055,
+        2.4,
+        0.055
+      ],
+      "position": [
+        1,
+        1.2,
+        -1.1
+      ],
+      "color": "#454e46",
+      "roughness": 0.7,
+      "opacity": 1
+    },
+    {
+      "id": "d19fdd85-8c40-49fe-b773-03fef12999fb",
+      "name": "Marco sala de reuniones",
+      "size": [
+        0.055,
+        2.4,
+        0.055
+      ],
+      "position": [
+        2.9,
+        1.2,
+        -1.1
+      ],
+      "color": "#454e46",
+      "roughness": 0.7,
+      "opacity": 1
+    },
+    {
+      "id": "a2f92faf-5211-4bc5-a077-622ec2acad7b",
+      "name": "Marco sala de reuniones",
+      "size": [
+        0.055,
+        2.4,
+        0.055
+      ],
+      "position": [
+        5.94,
+        1.2,
+        -1.1
+      ],
+      "color": "#454e46",
+      "roughness": 0.7,
+      "opacity": 1
+    },
+    {
+      "id": "3ef3332a-6285-4095-8a7d-ca263dd3a676",
+      "name": "Dintel sala",
+      "size": [
+        0.07,
+        0.07,
+        3.35
+      ],
+      "position": [
+        1,
+        2.4,
+        -2.75
+      ],
+      "color": "#454e46",
+      "roughness": 0.7,
+      "opacity": 1
+    },
+    {
+      "id": "4fb3bfb4-5d4c-4167-8838-18b120d41671",
+      "name": "Dintel frontal",
+      "size": [
+        4.95,
+        0.07,
+        0.07
+      ],
+      "position": [
+        3.5,
+        2.4,
+        -1.1
+      ],
+      "color": "#454e46",
+      "roughness": 0.7,
+      "opacity": 1
+    },
+    {
+      "id": "de973395-a775-4bf4-94ee-f239cc42841b",
+      "name": "Despacho - separador",
+      "size": [
+        0.07,
+        1.4,
+        2.9
+      ],
+      "position": [
+        -2.2,
+        0.7,
+        -3.0
+      ],
+      "color": "#bab6a4",
+      "roughness": 0.7,
+      "opacity": 1
+    },
+    {
+      "id": "3ad0d5df-d2c2-4e9c-bb3d-9f943eb3623f",
+      "name": "Alfombra de descanso",
+      "size": [
+        3.65,
+        0.018,
+        3.4
+      ],
+      "position": [
+        3.65,
+        0.01,
+        2.15
+      ],
+      "color": "#adac92",
+      "roughness": 0.7,
+      "opacity": 1
+    }
+  ],
+  "instances": [
+    {
+      "id": "9afa8fc6-1119-4c71-88e3-56e75056dede",
+      "name": "Mesa de reuniones",
+      "resource": "dining_table:1",
+      "position": [
+        3.5,
+        0,
+        -2.8
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "1cfb756b-98b4-4a83-a8a1-1d01fede66e2",
+      "name": "Silla de reuniones",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        2.6,
+        0,
+        -3.8
+      ],
+      "rotation": 0,
+      "scale": 0.85
+    },
+    {
+      "id": "5d16d2e7-78fd-4a1e-a995-d2a08ebcd38f",
+      "name": "Silla de reuniones",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        4.1,
+        0,
+        -3.8
+      ],
+      "rotation": 0,
+      "scale": 0.85
+    },
+    {
+      "id": "1a4bd802-bfe2-4a39-b71f-8c920647f49f",
+      "name": "Silla de reuniones",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        2.6,
+        0,
+        -1.7
+      ],
+      "rotation": 180,
+      "scale": 0.85
+    },
+    {
+      "id": "63147f7e-62ce-402b-a204-edd3ee44c2a7",
+      "name": "Silla de reuniones",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        4.1,
+        0,
+        -1.7
+      ],
+      "rotation": 180,
+      "scale": 0.85
+    },
+    {
+      "id": "eeeec4c1-ed42-49f6-aada-3f1dc2ff325c",
+      "name": "Escritorio del director",
+      "resource": "metal_office_desk:1",
+      "position": [
+        -4.1,
+        0,
+        -2.3
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "4ca54b6d-7f06-4694-be72-e7e19b399b7a",
+      "name": "Sillon del director",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        -4.1,
+        0,
+        -3.45
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "d36676a2-7def-40bc-b76c-5355f68d761a",
+      "name": "Portatil del director",
+      "resource": "classic_laptop:1",
+      "position": [
+        -4.1,
+        0.79,
+        -2.3
+      ],
+      "rotation": 180,
+      "scale": 0.65
+    },
+    {
+      "id": "fc04e614-e865-46ff-ad48-b8b9593d08cd",
+      "name": "Lampara del director",
+      "resource": "desk_lamp_arm_01:1",
+      "position": [
+        -4.8,
+        0.79,
+        -2.3
+      ],
+      "rotation": 15,
+      "scale": 0.65
+    },
+    {
+      "id": "730685ab-3cb6-4224-9de8-19bdd018e722",
+      "name": "Escritorio 1",
+      "resource": "metal_office_desk:1",
+      "position": [
+        -4.1,
+        0,
+        0.2
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "744db357-045b-4b29-aeb5-9e85f32a19f7",
+      "name": "Silla 1",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        -4.1,
+        0,
+        -0.8
+      ],
+      "rotation": 0,
+      "scale": 0.86
+    },
+    {
+      "id": "47ba0407-adbd-4276-96b9-82b68e5ee417",
+      "name": "Portatil 1",
+      "resource": "classic_laptop:1",
+      "position": [
+        -4.1,
+        0.79,
+        0.2
+      ],
+      "rotation": 180,
+      "scale": 0.65
+    },
+    {
+      "id": "5ebfd26b-aa2d-4174-9e72-9a253013ad0b",
+      "name": "Lampara 1",
+      "resource": "desk_lamp_arm_01:1",
+      "position": [
+        -3.3999999999999995,
+        0.79,
+        0.2
+      ],
+      "rotation": -20,
+      "scale": 0.6
+    },
+    {
+      "id": "0f20c7a1-cd3c-4628-8f31-da209fa579e3",
+      "name": "Escritorio 2",
+      "resource": "metal_office_desk:1",
+      "position": [
+        -1.4,
+        0,
+        0.2
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "4e45d274-4e87-4b35-9b00-a2ed10784c62",
+      "name": "Silla 2",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        -1.4,
+        0,
+        -0.8
+      ],
+      "rotation": 0,
+      "scale": 0.86
+    },
+    {
+      "id": "34a65031-0b5a-40be-b2b4-4af8fa46ddd2",
+      "name": "Portatil 2",
+      "resource": "classic_laptop:1",
+      "position": [
+        -1.4,
+        0.79,
+        0.2
+      ],
+      "rotation": 180,
+      "scale": 0.65
+    },
+    {
+      "id": "58152fe8-e31d-41f7-b08b-4feb7128d568",
+      "name": "Lampara 2",
+      "resource": "desk_lamp_arm_01:1",
+      "position": [
+        -0.7,
+        0.79,
+        0.2
+      ],
+      "rotation": -20,
+      "scale": 0.6
+    },
+    {
+      "id": "4c117a54-1377-4db2-8994-40269b66e5dd",
+      "name": "Escritorio 3",
+      "resource": "metal_office_desk:1",
+      "position": [
+        -4.1,
+        0,
+        2.6
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "55f4245d-76e8-4f2b-a812-2bd380ea207e",
+      "name": "Silla 3",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        -4.1,
+        0,
+        1.6
+      ],
+      "rotation": 0,
+      "scale": 0.86
+    },
+    {
+      "id": "add31b46-197d-4b46-87e3-c2e8c7a895d8",
+      "name": "Portatil 3",
+      "resource": "classic_laptop:1",
+      "position": [
+        -4.1,
+        0.79,
+        2.6
+      ],
+      "rotation": 180,
+      "scale": 0.65
+    },
+    {
+      "id": "f277435d-02a4-42a8-add4-5bf08638a083",
+      "name": "Lampara 3",
+      "resource": "desk_lamp_arm_01:1",
+      "position": [
+        -3.3999999999999995,
+        0.79,
+        2.6
+      ],
+      "rotation": -20,
+      "scale": 0.6
+    },
+    {
+      "id": "3569d8ee-b04c-452d-a6dc-a4ce7b8e0d78",
+      "name": "Escritorio 4",
+      "resource": "metal_office_desk:1",
+      "position": [
+        -1.4,
+        0,
+        2.6
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "dc63535f-25f1-4f77-888d-0db36366d9ca",
+      "name": "Silla 4",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        -1.4,
+        0,
+        1.6
+      ],
+      "rotation": 0,
+      "scale": 0.86
+    },
+    {
+      "id": "cce82341-b74e-47aa-9f8a-98ff238d7262",
+      "name": "Portatil 4",
+      "resource": "classic_laptop:1",
+      "position": [
+        -1.4,
+        0.79,
+        2.6
+      ],
+      "rotation": 180,
+      "scale": 0.65
+    },
+    {
+      "id": "1714c33a-89b3-4f91-bf23-ca334c67735e",
+      "name": "Lampara 4",
+      "resource": "desk_lamp_arm_01:1",
+      "position": [
+        -0.7,
+        0.79,
+        2.6
+      ],
+      "rotation": -20,
+      "scale": 0.6
+    },
+    {
+      "id": "7d9f5058-f0c1-485f-994a-8176af61e474",
+      "name": "Sofa de descanso",
+      "resource": "sofa_03:1",
+      "position": [
+        4.95,
+        0,
+        2.1
+      ],
+      "rotation": -90,
+      "scale": 1
+    },
+    {
+      "id": "ec24674e-7402-43f4-9848-16e21dce55a2",
+      "name": "Mesa de cafe",
+      "resource": "modern_coffee_table_01:1",
+      "position": [
+        3.5,
+        0.02,
+        2.1
+      ],
+      "rotation": 0,
+      "scale": 1.2
+    },
+    {
+      "id": "be017ac6-bc6f-4bad-85c8-467121276ef5",
+      "name": "Sillon de lectura",
+      "resource": "modern_arm_chair_01:1",
+      "position": [
+        2.2,
+        0.02,
+        3.3
+      ],
+      "rotation": 145,
+      "scale": 1
+    },
+    {
+      "id": "ccf5cc2b-3be4-45b2-ab27-fc3058b69bd0",
+      "name": "Planta interior",
+      "resource": "potted_plant_02:1",
+      "position": [
+        -5.3,
+        0,
+        -3.8
+      ],
+      "rotation": 0,
+      "scale": 1.8
+    },
+    {
+      "id": "2580b27c-07ea-408a-8549-ecd70fd065eb",
+      "name": "Planta interior",
+      "resource": "potted_plant_02:1",
+      "position": [
+        0.0,
+        0,
+        -3.9
+      ],
+      "rotation": 0,
+      "scale": 1.7
+    },
+    {
+      "id": "bc5b5b58-9ca5-438a-b514-f4b2ca31e178",
+      "name": "Planta interior",
+      "resource": "potted_plant_02:1",
+      "position": [
+        5.35,
+        0,
+        -3.9
+      ],
+      "rotation": 0,
+      "scale": 1.7
+    },
+    {
+      "id": "9c1a6461-4103-46ef-a99f-5cd85c47eeaa",
+      "name": "Planta interior",
+      "resource": "potted_plant_02:1",
+      "position": [
+        5.3,
+        0,
+        3.8
+      ],
+      "rotation": 0,
+      "scale": 1.5
+    },
+    {
+      "id": "f81db60e-dacb-487c-b93d-7b0ccfa3655c",
+      "name": "Planta interior",
+      "resource": "potted_plant_02:1",
+      "position": [
+        -5.4,
+        0,
+        3.8
+      ],
+      "rotation": 0,
+      "scale": 1.5
+    },
+    {
+      "id": "5fa08f5b-112b-444f-bbff-91b89952a4a9",
+      "name": "Planta interior",
+      "resource": "potted_plant_02:1",
+      "position": [
+        1.7,
+        0,
+        0.1
+      ],
+      "rotation": 0,
+      "scale": 1.3
+    }
+  ]
+}

@@ -1,0 +1,264 @@
+/* Shared form presentation for the office viewer and embedded settings. */
+:root { --form-background: #fff; --form-border: #d8dce0; --form-text: #24282c; }
+.office-alert, .office-alert * { font-family: "Segoe UI", sans-serif !important; }
+:is(dialog, .compact-panel, .ambient-panel, .selection, .editor, .settings-page),
+:is(dialog, .compact-panel, .ambient-panel, .selection, .editor, .settings-page) * {
+    font-family: "Segoe UI", sans-serif !important;
+}
+:is(dialog, .compact-panel, .ambient-panel, .selection, .context-bar, .office-menu-content),
+.contextual-ui .compact-panel,
+.contextual-ui .context-bar,
+.settings-page,
+.settings-page main,
+.settings-page .card,
+.settings-page .empty,
+.settings-page .stat {
+    background: var(--form-background);
+    color: var(--form-text);
+    border-color: var(--form-border);
+}
+:is(dialog, .compact-panel, .ambient-panel, .selection, .editor, .settings-page) :is(input, select, textarea, option) {
+    background: var(--form-background);
+    color: var(--form-text);
+    border-color: var(--form-border);
+}
+:is(dialog, .compact-panel, .ambient-panel, .editor) button:not(.primary-action):not([type="submit"]):not(#catalog-publish):not([aria-pressed="true"]):not(.office-template button) {
+    background: var(--form-background);
+    border-color: var(--form-border);
+}
+:is(dialog, .compact-panel, .ambient-panel, .editor) button:hover:not(:disabled) {
+    box-shadow: 0 0 0 1px #aeb7bd;
+}
+.appearance-body section,
+.dialog-head,
+.catalog-library,
+.catalog-import-panel { border-color: var(--form-border); }
+#appearance-notice,
+#ambient-notice,
+#editor-notice,
+#catalog-preview,
+.catalog-note,
+.catalog-dialog pre,
+.office-template,
+.settings-page #notice:not(.error) {
+    background: var(--form-background);
+    border: 1px solid var(--form-border);
+    color: #555e65;
+}
+.resource-card { background: var(--form-background); border-color: var(--form-border); }
+.resource-card:hover { background: #f5f6f7; }
+.settings-page th { background: #f5f6f7; }
+.icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    flex: 0 0 auto;
+}
+.icon-button svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+.appearance-dialog.simple-appearance { width: min(480px, 94vw); height: fit-content; max-height: 85vh; }
+.simple-appearance #appearance-save { background: var(--form-background); border-color: var(--form-border); }
+.simple-appearance .appearance-body { height: auto; max-height: calc(85vh - 62px); }
+.simple-appearance #appearance-form .editor-row { margin-top: 16px; justify-content: flex-end; }
+.simple-appearance h2 { font-size: 17px; }
+#office-name[role="button"] { pointer-events: auto; cursor: pointer; border-radius: 5px; }
+#office-name[role="button"]:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+#office-name[role="button"]:focus-visible { outline: 2px solid #8a9c7c; outline-offset: 5px; }
+
+/* One visual language across the viewer, dialogs and embedded administration. */
+:root{--form-border:#dde5e8;--form-text:#23333e;--ui-accent:#087f70;--ui-soft:#eaf7f3;--ui-muted:#627580;--ui-shadow:0 24px 80px #102f3b26}
+html,body,button,input,select,textarea,option,pre,code,kbd,samp{font-family:"Segoe UI",sans-serif}
+button,summary{touch-action:manipulation}
+button[data-ui-icon],summary[data-ui-icon]{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+[data-ui-icon]::before{content:"";display:inline-block;width:19px;height:19px;flex:0 0 19px;background:currentColor;mask:var(--action-icon) center/contain no-repeat;-webkit-mask:var(--action-icon) center/contain no-repeat;pointer-events:none}
+button.ui-glyph{font-size:0;width:42px;height:42px;padding:10px}
+button svg{pointer-events:none}
+body button,body .office-menu>summary{border-radius:10px;font-size:14px;font-weight:600;min-height:40px;transition:background .15s,border-color .15s,box-shadow .15s}
+body button:disabled{cursor:not-allowed;opacity:.45;filter:none}
+body button:focus-visible,body summary:focus-visible{outline:3px solid #47bfa5;outline-offset:3px}
+body :is(dialog,.compact-panel,.ambient-panel,.editor,.top-actions,.toolbar,.settings-page,.office-menu-content) button[data-ui-tone="neutral"]{background:#fff;color:#38505e;border:1px solid var(--form-border)}
+body :is(button[data-ui-tone="primary"],.simple-appearance #appearance-save,.primary-action){background:var(--ui-accent);border:1px solid var(--ui-accent);color:#fff;box-shadow:0 3px 8px #087f701a}
+body button[data-ui-tone="danger"]{background:#fff2f1;border:1px solid #f2c9c5;color:#b52b36}
+body button:hover:not(:disabled){filter:none;box-shadow:0 3px 10px #163d4814;border-color:#8ebbad}
+body button[data-ui-tone="primary"]:hover:not(:disabled){background:#06685c;border-color:#06685c}
+body button[data-ui-tone="danger"]:hover:not(:disabled){background:#ffe4e1;border-color:#d67a7a}
+body button[aria-pressed="true"]{background:var(--ui-soft);color:#056d60;border-color:#80c6b9}
+body dialog{background:#fff;border:1px solid var(--form-border);border-radius:20px;box-shadow:var(--ui-shadow);color:var(--form-text)}
+body dialog::backdrop{background:#0c202e80;backdrop-filter:blur(5px)}
+body .dialog-head{height:auto;min-height:72px;padding:16px 24px;background:linear-gradient(110deg,#f0faf6,#fff 75%);border-bottom:1px solid var(--form-border);gap:16px}
+body .dialog-head>span,body .dialog-head>h2{font-size:20px;font-weight:700;letter-spacing:-.35px;color:#1d3c3b;margin:0}
+body :is(dialog,.compact-panel,.ambient-panel,.settings-page) h1{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:-.7px;color:#173b3a}
+body :is(dialog,.compact-panel,.ambient-panel,.settings-page) h2{font-size:21px;line-height:1.3;font-weight:700;letter-spacing:-.35px;color:#234642}
+body :is(dialog,.compact-panel,.ambient-panel,.settings-page) h3{font-size:15px;font-weight:700;color:#287167;line-height:1.4}
+body :is(dialog,.compact-panel,.ambient-panel,.settings-page) label{font-size:13px;font-weight:600;color:#405560;line-height:1.5}
+body :is(dialog,.compact-panel,.ambient-panel,.settings-page) :is(input,select,textarea){border:1px solid #cfdbdf;border-radius:9px;background:#fff;color:#23333e;font-size:14px;min-height:42px;box-shadow:0 1px 2px #153b3a05}
+body :is(dialog,.compact-panel,.ambient-panel,.settings-page) :is(input,select,textarea):focus{outline:3px solid #087f701c;border-color:#139c86;outline-offset:1px}
+body :is(input[type="checkbox"],input[type="radio"]){accent-color:var(--ui-accent);min-height:0!important;box-shadow:none}
+body input[type="color"]{padding:4px;min-width:50px}
+body input[type="file"]::file-selector-button{font:600 13px "Segoe UI",sans-serif;border:0;border-radius:6px;padding:8px 12px;background:var(--ui-soft);color:#076e60;margin-right:12px;cursor:pointer}
+body :is(.appearance-body,.catalog-import-panel,.ambient-body){padding:24px}
+body .appearance-body section{padding:22px 0;border-color:#e5ecee}
+body .appearance-body section:first-child{padding-top:0}
+body :is(.compact-panel,.ambient-panel,.selection,.office-menu-content){border:1px solid var(--form-border);border-radius:16px;box-shadow:0 12px 40px #122e3c22;background:#fff}
+body :is(.compact-panel,.ambient-panel){max-height:calc(100dvh - 150px);overflow-y:auto}
+body .ambient-panel h3{margin:22px 0 10px;padding-top:15px;border-top:1px solid #e5ecee}
+body :is(.catalog-note,#appearance-notice,#ambient-notice,#editor-notice){background:#f0f8f6;border:1px solid #d3e9e1;border-radius:10px;color:#38645c;font-size:13px;line-height:1.6}
+body :is(.catalog-note,#appearance-notice,#ambient-notice,#editor-notice):empty{display:none}
+body .resource-card{border:1px solid #dce7e4;border-radius:12px;background:#fff}
+body .resource-card:hover{background:#f0faf7;border-color:#8ac8b8}
+body .office-template{border:1px solid #dce7e4;border-radius:14px;overflow:hidden;background:#fafdfc}
+body .office-menu-content button{justify-content:flex-start}
+body .toolbar{background:#fff;border:1px solid #dce5e8;box-shadow:0 8px 32px #122e3c26;border-radius:16px}
+body.settings-page{background:#f3f7f8;color:#23333e}
+body.settings-page main{background:transparent}
+body.settings-page aside{background:linear-gradient(165deg,#143c39,#102b35)}
+body.settings-page nav button{justify-content:flex-start;background:transparent;color:#c4d9d8;border:1px solid transparent}
+body.settings-page nav button span{margin-left:auto}
+body.settings-page nav button.selected{background:#22796a;color:#fff;border-color:#388e7e}
+body.settings-page aside .subtle{background:#ffffff0d;color:#d0ece4;border:1px solid #ffffff26;margin-top:12px}
+body.settings-page :is(.card,.stat){border:1px solid #dce6e8;box-shadow:0 4px 16px #193c4705;border-radius:16px;background:#fff}
+body.settings-page .stat strong{font-weight:700;color:#087f70}
+body.settings-page th{background:#edf5f5;color:#476168;font-size:12px;font-weight:700}
+body.settings-page .eyebrow{color:#087f70;letter-spacing:1.5px}
+body.settings-page .badge{background:#e6f5ee;color:#176d55;font-weight:600}
+body.settings-page .badge.warn{background:#fff4dd;color:#946414}
+body.settings-page #notice:not(.error){background:#eaf7f2;border:1px solid #b9dfcf;color:#235f4b}
+body.settings-page .empty{background:#f8fbfc;border:1px dashed #bed1d8}
+body .swal2-popup.office-alert{width:min(440px,calc(100vw - 32px));border-radius:22px;padding:28px;border:1px solid #e0e9e8;box-shadow:var(--ui-shadow);font-family:"Segoe UI",sans-serif}
+body .office-alert .swal2-title{font-size:25px;line-height:1.3;font-weight:700;letter-spacing:-.5px;padding:16px 0 0;color:#203b3b}
+body .office-alert .swal2-html-container{font-size:15px;line-height:1.6;color:#627580;margin:12px 0 0;overflow-wrap:anywhere}
+body .office-alert .swal2-icon{margin:4px auto 8px;transform:scale(.8)}
+body .office-alert .swal2-actions{gap:10px;margin:24px 0 0;width:100%}
+body .office-alert button.swal2-styled{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:11px 20px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:none}
+body .office-alert button.swal2-confirm{background:#087f70!important;color:#fff}
+body .office-alert:has(.swal2-warning) button.swal2-confirm{background:#ba3644!important}
+body .office-alert button.swal2-cancel{background:#eef3f5!important;color:#405761;border:1px solid #dce5e8}
+@media(max-width:650px){body .dialog-head{padding:14px 16px;min-height:64px}body .dialog-head>span{font-size:18px}body :is(.appearance-body,.catalog-import-panel,.ambient-body){padding:16px}body .top-actions{flex-wrap:wrap;justify-content:flex-end}body .top-actions button{font-size:13px;gap:5px}body .dialog-head button{flex-shrink:0}body .office-alert .swal2-title{font-size:22px}}
+@media(prefers-reduced-motion:reduce){body button{transition:none}}
+body .office-menu>summary{background:#fff;color:#38505e;border-color:var(--form-border)}
+body :is(.office-menu-content,.bottom-left) :is(select,input){background:#fff;color:var(--form-text);border-color:var(--form-border)}
+body .office-loader{background:radial-gradient(ellipse at 50% 25%,#fff 0%,#f1f5f8 58%,#e4edf2 100%);color:#233b49}
+body .loader-mark{background:#087f70;color:#fff;box-shadow:0 14px 36px #087f701c}
+body .loader-mark::before{border-color:#087f7020;border-top-color:#087f70}
+body .loader-progress::after{background:#087f70}
+body.contextual-ui .office-menu>summary.menu-trigger{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:10px;box-sizing:border-box}
+.menu-trigger svg{display:block;pointer-events:none}
+#settings[open]{display:flex;flex-direction:column;overflow:hidden;height:min(880px,92dvh);max-height:92dvh}
+#settings>.dialog-head{flex:0 0 auto;background:#fff}
+#settings>#settings-frame{flex:1 1 0;min-height:0;height:0;display:block;width:100%;border:0}
+#room-controls-panel{display:flex;flex-direction:column;overflow:hidden;padding:0;box-sizing:border-box;width:360px;top:90px;bottom:auto;max-height:calc(100dvh - 190px);z-index:31}
+#room-controls-panel .room-controls-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid #e4ebef;flex-shrink:0}
+#room-controls-panel h2{font-size:18px;line-height:1.3;margin:0}
+#room-controls-panel .room-controls-close{width:32px;height:32px;min-height:32px;padding:6px;background:#fff;color:#586b78;border:0;box-shadow:none}
+#room-controls-panel .room-controls-body{overflow-y:auto;min-height:0;padding:0 18px;scrollbar-width:thin}
+#room-controls-panel section{padding:16px 0;border-bottom:1px solid #edf1f4}
+#room-controls-panel section:last-child{border:0}
+#room-controls-panel h3{margin:0 0 10px;padding:0;border:0;font-size:13px;color:#385361}
+#room-controls-panel .room-controls-actions{display:flex;flex-wrap:wrap;gap:8px}
+#room-controls-panel .room-controls-actions button{font-size:12px;padding:8px 10px;min-height:36px;gap:6px}
+#room-controls-panel .room-controls-footer{padding:14px 18px;border-top:1px solid #e4ebef;flex-shrink:0;background:#fff}
+#room-controls-panel .room-controls-footer p:empty{display:none}
+#room-controls-panel .room-controls-footer p{margin:0 0 12px;line-height:1.5;color:#a6303e}
+#room-controls-panel button.room-controls-save{display:flex;width:100%;justify-content:center;background:#087f70;color:#fff;border:1px solid #087f70;min-height:40px;font-size:13px}
+@media(max-width:750px){#room-controls-panel{left:auto;right:12px;top:116px;bottom:auto;width:min(360px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 210px)}}
+
+/* Character panel: readable controls and optional help. */
+body #ambient-panel,body #actor-dialog,body #ambient-panel *,body #actor-dialog *{font-family:"Segoe UI",sans-serif!important}
+body #actor-dialog{padding:0;overflow:hidden;box-sizing:border-box;max-height:92dvh}
+body #actor-dialog[open]{display:flex;flex-direction:column}
+body #actor-dialog>.dialog-head{flex:0 0 auto;box-sizing:border-box}
+body #actor-dialog>#actor-form{flex:1;min-height:0;height:auto;margin:0;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-content:start}
+body #actor-form>label{min-width:0}
+body #actor-form>label input,body #actor-form>label select{min-width:0;box-sizing:border-box}
+body #actor-form>#actor-help,body #actor-form>#actor-notice,body #actor-form>button[type="submit"]{grid-column:1/-1}
+body #actor-form>#actor-notice:empty{display:none}
+body #actor-form>button[type="submit"]{justify-self:start}
+@media(max-width:600px){body #actor-dialog>#actor-form{grid-template-columns:minmax(0,1fr)}}
+body #ambient-panel{width:min(360px,calc(100vw - 36px));padding:20px;font-size:14px;line-height:1.5;box-sizing:border-box}
+.ambient-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+body #ambient-panel .ambient-heading h2{margin:0;font-size:21px;line-height:1.25;font-weight:700;color:#243b4b}
+.ambient-heading-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+body .ambient-heading-actions .icon-button{width:34px;height:34px;min-width:34px;min-height:34px;padding:7px;display:grid;place-items:center}
+.ambient-heading-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body .ambient-help{background:#f6f9fb;border:1px solid #dde6ed;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.55;color:#405560;margin-bottom:16px}
+body .ambient-help[hidden]{display:none!important}.ambient-help p{margin:0 0 10px}.ambient-help p:last-child{margin-bottom:0}
+body #ambient-panel button,body #ambient-panel select,body #ambient-panel label,body #ambient-states p{font-size:14px}
+body #ambient-panel label{margin-top:18px;display:grid;gap:7px}
+body #ambient-panel .editor-row{display:flex;flex-wrap:wrap;gap:8px}
+body #ambient-panel #ambient-session{font-size:13px;color:#526777;margin:0 0 16px}
+body #ambient-states{margin-top:18px;padding-top:12px;border-top:1px solid #e1e8ed}
+#actor-notice:empty{display:none}
+body #ambient-states:empty{display:none}
+/* Compact character controls, grouped by scope. */
+body #ambient-panel{bottom:auto;height:auto;top:84px;max-height:calc(100dvh - 108px);width:min(380px,calc(100vw - 32px));padding:20px;left:auto;right:16px}
+body #ambient-panel [hidden]{display:none!important}
+body #ambient-panel .ambient-session-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f1f8f6;border:1px solid #d9ebe5;border-radius:10px;padding:10px 12px}
+body #ambient-panel #ambient-session{margin:0;color:#326258;font-size:13px;flex:1}
+body #ambient-panel .ambient-session-bar button{font-size:12px;min-height:34px;padding:6px 9px;flex-shrink:0}
+body #ambient-panel .ambient-section{margin-top:20px;padding-top:18px;border-top:1px solid #e5ecee}
+body #ambient-panel .ambient-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+body #ambient-panel label{margin:0 0 8px;font-weight:600}
+body #ambient-panel .ambient-section-heading label{margin:0}
+body #ambient-panel #add-character{font-size:13px;min-height:32px;padding:5px 9px;color:#087f70;background:#fff;box-shadow:none}
+body #ambient-panel select{margin:0;min-height:42px}
+body #ambient-panel #ambient-configure{width:100%;justify-content:center;margin-top:8px}
+body #ambient-panel #ambient-states{margin:12px 0 0;padding:10px 12px;background:#f6f8fa;border:0;border-radius:8px}
+body #ambient-panel #ambient-states p{margin:0;padding:0;border:0;font-size:12px;line-height:1.7;color:#526777}
+body #ambient-panel .ambient-activity-actions{display:flex;gap:8px;margin-top:10px}
+body #ambient-panel #ambient-do{flex:1;justify-content:center;background:#087f70;color:white;border-color:#087f70}
+body #ambient-panel #ambient-cancel{justify-content:center}
+body #ambient-panel #ambient-notice:empty{display:none}
+body #ambient-panel .ambient-section:first-of-type{border-top:0;margin-top:16px;padding-top:0}
+body #ambient-panel .ambient-character-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+body #ambient-panel .ambient-character-actions button{width:100%;margin:0;justify-content:center;min-height:42px}
+body #ambient-panel #ambient-states{margin-top:16px;padding:16px;background:#f0f8f6;border:1px solid #cde5de;border-left:4px solid #087f70;border-radius:12px}
+body #ambient-panel .character-status-card{display:grid;gap:6px}
+body #ambient-panel .character-status-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#53736a}
+body #ambient-panel .character-status-card>strong{font-size:19px;line-height:1.35;color:#203e36;overflow-wrap:anywhere}
+body #ambient-panel .character-status-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #d5e7e1;padding-top:12px;margin-top:6px;color:#4b665e;font-size:13px}
+body #ambient-panel .character-status-footer>span:first-child{min-width:0;overflow-wrap:anywhere}
+body #ambient-panel .character-status-badge{flex-shrink:0;padding:4px 9px;border-radius:20px;background:#fff;color:#326258;border:1px solid #cde5de;font-size:12px;font-weight:600}
+body #ambient-panel .character-status-badge[data-state="EN_CURSO"]{background:#d6efe6;color:#126348}
+body #ambient-panel .character-status-badge[data-state="FALLIDA"]{background:#fff0ee;color:#a43a30;border-color:#efc7c1}
+@media(max-width:750px){body #ambient-panel{top:76px;max-height:calc(100dvh - 96px);right:12px;width:min(380px,calc(100vw - 24px))}}
+
+#character-chat-dialog{width:min(1000px,94vw);height:min(760px,90dvh);padding:0;overflow:hidden}#character-chat-dialog[open]{display:flex;flex-direction:column}#character-chat-dialog .dialog-head{padding:14px 20px;flex-shrink:0}#character-chat-frame{width:100%;flex:1;min-height:0;border:0}
+/* Keep scrolling inside the content, below the fixed dialog header. */
+body dialog.character-library{width:min(860px,94vw);height:min(760px,92dvh);max-height:92dvh;padding:0;overflow:hidden;box-sizing:border-box}
+body dialog.character-library[open]{display:flex;flex-direction:column}
+body .character-library .dialog-head{flex:0 0 auto;box-sizing:border-box}
+body .character-library .appearance-body{display:block;flex:1;min-height:0;height:auto;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;margin:0 12px 12px 0;padding:16px 20px 20px 24px;scrollbar-gutter:stable}
+.character-carousel{min-width:0;outline-offset:3px}
+.character-stage{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:12px;max-width:440px;margin:auto}
+.character-preview{height:260px;min-width:0;overflow:hidden;background:#fff}
+.character-preview canvas{display:block;max-width:100%}
+body .character-stage button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;flex-shrink:0}
+body .character-stage button::before{display:none}
+.character-caption{min-width:0;text-align:center;display:grid;gap:4px;margin:8px 0 12px}
+.character-model-name{font-size:15px;overflow-wrap:anywhere}
+.character-counter{font-size:12px;color:#647582}
+body .character-preview-status{margin:6px 0;font-size:12px;text-align:center}
+.character-preview-status:empty{display:none}
+.character-fields{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+.character-fields>label{min-width:0}
+.character-fields>label:nth-of-type(3),.character-fields>.actions{grid-column:1/-1}
+.character-fields select{min-width:0;max-width:100%;box-sizing:border-box}
+@media(max-width:600px){.character-fields{grid-template-columns:minmax(0,1fr)}}
+body .character-fields .actions{margin-top:16px}
+@media(max-width:600px){body .character-library .appearance-body{padding:12px 12px 16px 16px;margin-right:8px}.character-stage{gap:6px;grid-template-columns:40px minmax(0,1fr) 40px}.character-preview{height:210px}body .character-library .dialog-head{min-height:56px;padding:10px 16px}}
+body #ambient-global-controls{display:contents}
+body #ambient-global-controls>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:center}
+body #ambient-global-controls>button>svg{display:block;width:19px;height:19px;flex:0 0 19px}
+body #ambient-global-controls>span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+body #ambient-global-controls>[hidden]{display:none!important}

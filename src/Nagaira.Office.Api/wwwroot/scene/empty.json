@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "name": "Un espacio por crear",
+  "environment": {
+    "background": "#e8e3d9",
+    "hdr": "/scene/assets/studio_small_09.hdr",
+    "exposure": 1.1,
+    "sun": [
+      -6,
+      12,
+      6
+    ],
+    "intensity": 3
+  },
+  "camera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "distance": 26,
+    "span": 12.8,
+    "minZoom": 0.55,
+    "maxZoom": 3.5
+  },
+  "grid": {
+    "size": 16,
+    "divisions": 32,
+    "color": "#c2b5a0"
+  },
+  "surfaces": [],
+  "instances": []
+}

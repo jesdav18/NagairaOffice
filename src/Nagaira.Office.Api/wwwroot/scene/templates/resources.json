@@ -1,0 +1,4288 @@
+{
+  "schemaVersion": 1,
+  "resources": [
+    {
+      "id": "classic_laptop:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/classic_laptop.v1.glb",
+      "sha256": "d97898a5f22e346800c1caa21555df97e7976aeca3e419d77e70db46da53443b",
+      "bounds": {
+        "min": [
+          -0.3258250653743744,
+          -0.0008170718792825937,
+          -0.2418784648180008
+        ],
+        "max": [
+          0.32610955834388733,
+          0.5419937670230865,
+          0.2440638393163681
+        ]
+      },
+      "pivot": [
+        0.00014224648475646973,
+        -0.0008170718792825937,
+        0.0010926872491836548
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/classic_laptop",
+      "name": "Portatil clasico",
+      "category": "Computadoras",
+      "type": "OBJETO",
+      "catalogVersionId": "dac9951a-7c03-5917-8a12-047fe1324c38"
+    },
+    {
+      "id": "desk_lamp_arm_01:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/desk_lamp_arm_01.v1.glb",
+      "sha256": "da80cd420d47d123f297ab57944ff9ba10c9e9e3c97288b955449c5db7fd3e27",
+      "bounds": {
+        "min": [
+          -0.11847317218780518,
+          -0.08799377083778381,
+          -0.29663750529289246
+        ],
+        "max": [
+          0.08325615525245667,
+          0.8046169281005859,
+          0.3172350823879242
+        ]
+      },
+      "pivot": [
+        -0.017608508467674255,
+        -0.08799377083778381,
+        0.01029878854751587
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+      "name": "Lampara de escritorio",
+      "category": "Iluminacion",
+      "type": "OBJETO",
+      "catalogVersionId": "3accceac-a023-5e48-9acd-7f1fc4bce40e"
+    },
+    {
+      "id": "dining_table:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/dining_table.v1.glb",
+      "sha256": "6a6fdd582fd0973a514a69a9a721cc02700dd016bfcd1a661e0e5fdefdab84ea",
+      "bounds": {
+        "min": [
+          -1.1328890323638916,
+          -0.004275118932127953,
+          -0.6781940460205078
+        ],
+        "max": [
+          1.1230069398880005,
+          0.872714102268219,
+          0.712041974067688
+        ]
+      },
+      "pivot": [
+        -0.004941046237945557,
+        -0.004275118932127953,
+        0.016923964023590088
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/dining_table",
+      "name": "Mesa de reuniones",
+      "category": "Mesas",
+      "type": "OBJETO",
+      "catalogVersionId": "76ecd2cb-3aeb-5d20-a048-d2f99cd8116a"
+    },
+    {
+      "id": "metal_office_desk:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/metal_office_desk.v1.glb",
+      "sha256": "71cae1afc594800a97fb396334feefd7c98cb479b5cd334149704663a344feca",
+      "bounds": {
+        "min": [
+          -1.0000008344650269,
+          0,
+          -0.4691101610660553
+        ],
+        "max": [
+          0.9999995231628418,
+          0.7875000238418579,
+          0.478103369474411
+        ]
+      },
+      "pivot": [
+        -6.556510925292969e-07,
+        0,
+        0.0044966042041778564
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/metal_office_desk",
+      "name": "Escritorio metalico",
+      "category": "Escritorios",
+      "type": "OBJETO",
+      "catalogVersionId": "4f8e1e34-3215-5c83-bac5-11338aa46aba"
+    },
+    {
+      "id": "modern_arm_chair_01:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/modern_arm_chair_01.v1.glb",
+      "sha256": "00c9c114be07c2a2eb42017adc9b13fec8f866267089cfa4ad8c32d286139890",
+      "bounds": {
+        "min": [
+          -0.4068087339401245,
+          0.0003815953677985817,
+          -0.5754517316818237
+        ],
+        "max": [
+          0.4135356843471527,
+          1.0232336521148682,
+          0.41110995411872864
+        ]
+      },
+      "pivot": [
+        0.003363475203514099,
+        0.0003815953677985817,
+        -0.08217088878154755
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/modern_arm_chair_01",
+      "name": "Silla con brazos",
+      "category": "Sillas",
+      "type": "OBJETO",
+      "catalogVersionId": "5fd3d890-f487-5dd3-8bf1-d259abe9326d"
+    },
+    {
+      "id": "modern_coffee_table_01:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/modern_coffee_table_01.v1.glb",
+      "sha256": "e4546c8b97aa96ec465b638a629f7dcfea3639a782310960d37f49f10e3449dc",
+      "bounds": {
+        "min": [
+          -0.2999998927116394,
+          -0.00011512637138366699,
+          -0.6006690263748169
+        ],
+        "max": [
+          0.3000001311302185,
+          0.3898848593235016,
+          0.601161003112793
+        ]
+      },
+      "pivot": [
+        1.1920928955078125e-07,
+        -0.00011512637138366699,
+        0.0002459883689880371
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/modern_coffee_table_01",
+      "name": "Mesa de centro",
+      "category": "Mesas",
+      "type": "OBJETO",
+      "catalogVersionId": "e2610dfe-9223-52f0-8822-e1567878fb4c"
+    },
+    {
+      "id": "potted_plant_02:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/potted_plant_02.v1.glb",
+      "sha256": "4329d787e440f30bcaaecb8275e50d2f51ccf43a5461f79b18d8b3db6672fc19",
+      "bounds": {
+        "min": [
+          -0.3966600392013788,
+          5.296462768455967e-05,
+          -0.42031260282965377
+        ],
+        "max": [
+          0.3044969942420721,
+          0.8412317037582397,
+          0.23707397282123566
+        ]
+      },
+      "pivot": [
+        -0.04608152247965336,
+        5.296462768455967e-05,
+        -0.09161931500420906
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "name": "Planta en maceta",
+      "category": "Plantas",
+      "type": "OBJETO",
+      "catalogVersionId": "0aead099-cdb3-5bd4-987a-3e851e274684"
+    },
+    {
+      "id": "sofa_03:1",
+      "scope": "GLOBAL",
+      "uri": "/scene/assets/sofa_03.v1.glb",
+      "sha256": "21d8559e7dd5c397b0e91d1a6506b0926229cf28272c17a912f33fc4ddbd9cb9",
+      "bounds": {
+        "min": [
+          -1.365588665008545,
+          0.0006283945986069739,
+          -0.46388354897499084
+        ],
+        "max": [
+          1.365588665008545,
+          1.1188924312591553,
+          0.46120065450668335
+        ]
+      },
+      "pivot": [
+        0,
+        0.0006283945986069739,
+        -0.0013414472341537476
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/sofa_03",
+      "name": "Sofa de descanso",
+      "category": "Sofas",
+      "type": "OBJETO",
+      "catalogVersionId": "cf01f813-792f-59a6-b912-4a06b7e6999a"
+    },
+    {
+      "id": "/scene/assets/wood_floor_deck.jpg",
+      "uri": "/scene/assets/wood_floor_deck.jpg",
+      "sha256": "1f2c623e87b0ee905f6f4ec8664dd19b4b135207c96e86198ff2919770b47166",
+      "name": "Piso de madera",
+      "category": "Pisos y revestimientos",
+      "type": "TEXTURA",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/wood_floor_deck",
+      "catalogVersionId": "1a0d9c96-63c9-5106-a210-5ee33c49820a"
+    },
+    {
+      "id": "alfombra-piedra-v1.glb",
+      "uri": "/scene/templates/assets/alfombra-piedra-v1.glb",
+      "name": "Alfombra piedra con ribete - Nagaira Warm",
+      "category": "Alfombras",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "a801fe4ff021638462aaa74636e85c803f74f4b1c3707b72f346e752d080a67f",
+      "catalogVersionId": "5d662f36-135c-55bb-9a94-223d88f4f2c2",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -1.2000000476837158,
+          0.0,
+          -0.8500000238418579
+        ],
+        "max": [
+          1.2000000476837158,
+          0.01850000093691051,
+          0.8500000238418579
+        ]
+      }
+    },
+    {
+      "id": "banco-terracota-v1.glb",
+      "uri": "/scene/templates/assets/banco-terracota-v1.glb",
+      "name": "Banco alto terracota - Nagaira Warm",
+      "category": "Sillas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "8f61629a887b5279222229653ada0928bcbda9ac0f0ba438147a7d00ab0ca04e",
+      "catalogVersionId": "78d94d0d-2bc6-5f7a-815c-320e9e96cfc6",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.25113730683716307,
+          0.013207530431407842,
+          -0.24300000071525574
+        ],
+        "max": [
+          0.25113730683716307,
+          1.100000023841858,
+          0.2411372071346068
+        ]
+      }
+    },
+    {
+      "id": "barra-roble-v1.glb",
+      "uri": "/scene/templates/assets/barra-roble-v1.glb",
+      "name": "Barra de cocina roble - Nagaira Warm",
+      "category": "Mesas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "b0a58124caa7492b9a7cc85632d4a7c42d4bb1fe18594af1bd8770756bb7b0b8",
+      "catalogVersionId": "a4b3d254-eb62-540c-9a36-5bcdf8ac4a9c",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.8999999761581421,
+          0.0,
+          -0.38999998569488525
+        ],
+        "max": [
+          0.8999999761581421,
+          1.0125000141561031,
+          0.38999998569488525
+        ]
+      }
+    },
+    {
+      "id": "cafetera-v1.glb",
+      "uri": "/scene/templates/assets/cafetera-v1.glb",
+      "name": "Cafetera espresso - Nagaira Warm",
+      "category": "Cocina",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "9111e1dd804009a000c9e01293a1275a0b3529001cfd761410844b892a3a9e0b",
+      "catalogVersionId": "2f922d48-ab3d-5fef-89ba-d90d01e0ad56",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.125,
+          0.0,
+          -0.14434232718726855
+        ],
+        "max": [
+          0.14244012534618378,
+          0.5230000019073486,
+          0.20000000538514054
+        ]
+      }
+    },
+    {
+      "id": "cocina-fregadero-v1.glb",
+      "uri": "/scene/templates/assets/cocina-fregadero-v1.glb",
+      "name": "Cocina con fregadero - Nagaira Warm",
+      "category": "Cocina",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "1fec5a0b7100d09795e4aa4cdc283a8a3529d7ef55fe065ec306cdc5624869bd",
+      "catalogVersionId": "fac6115c-8423-55ee-96ea-721c5717b57b",
+      "license": "Recurso original producido para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/warm_template_furniture.py",
+      "bounds": {
+        "min": [
+          -1.2000000476837158,
+          0.0,
+          -0.33000001311302185
+        ],
+        "max": [
+          1.2000000476837158,
+          1.2652713060379028,
+          0.35899999365210533
+        ]
+      }
+    },
+    {
+      "id": "division-vidrio-v1.glb",
+      "uri": "/scene/templates/assets/division-vidrio-v1.glb",
+      "name": "Division vidrio modular - Nagaira Warm",
+      "category": "Divisiones",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "12e8a28f6113c4715b170258eccdc897a0249fb87d49c8af859542e34cf56dbf",
+      "catalogVersionId": "fc24a54a-c424-5339-8844-536e8560458e",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.699999988079071,
+          0.0,
+          -0.02250000089406967
+        ],
+        "max": [
+          0.699999988079071,
+          2.250000111758709,
+          0.02250000089406967
+        ]
+      }
+    },
+    {
+      "id": "escritorio-roble-v1.glb",
+      "uri": "/scene/templates/assets/escritorio-roble-v1.glb",
+      "name": "Escritorio roble sin archiveros - muestra",
+      "category": "Escritorios",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "11a1026db5a98828783375cf46925da709146c5432fe7a3b1d725941c7e4d7a1",
+      "catalogVersionId": "22a7223b-e5e7-566f-aa49-eba89f1e8905",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original para Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_sample.py",
+      "bounds": {
+        "min": [
+          -0.800000011920929,
+          0.0,
+          -0.375
+        ],
+        "max": [
+          0.800000011920929,
+          0.7600000033853576,
+          0.375
+        ]
+      }
+    },
+    {
+      "id": "estanteria-roble-v1.glb",
+      "uri": "/scene/templates/assets/estanteria-roble-v1.glb",
+      "name": "Estanteria roble - Nagaira Warm",
+      "category": "Mobiliario",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "1ce1f58d666f29ded47717de4e1f5aa731dca95f98e019c81f2556e581ee09e6",
+      "catalogVersionId": "a01f0f10-c48e-58c4-b27e-2187963e1b2f",
+      "license": "Recurso original producido para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/warm_template_furniture.py",
+      "bounds": {
+        "min": [
+          -0.5024999901652336,
+          0.0,
+          -0.17499999701976776
+        ],
+        "max": [
+          0.5024999901652336,
+          2.0,
+          0.17499999701976776
+        ]
+      }
+    },
+    {
+      "id": "lampara-colgante-v1.glb",
+      "uri": "/scene/templates/assets/lampara-colgante-v1.glb",
+      "name": "Lampara colgante grafito - Nagaira Warm",
+      "category": "Iluminacion",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "34067b863478f940cb36c33c0f8d7f82c09caf6dc727fc2db67e4c8a35cef0ee",
+      "catalogVersionId": "d4b4daf8-a255-5cf2-83ab-5e6fd4842964",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.1599999964237213,
+          0.019999999552965164,
+          -0.1599999964237213
+        ],
+        "max": [
+          0.1599999964237213,
+          0.8600000441074371,
+          0.1599999964237213
+        ]
+      }
+    },
+    {
+      "id": "logo-nagaira-v1.png",
+      "uri": "/scene/templates/assets/logo-nagaira-v1.png",
+      "name": "Logo Nagaira Code - imagen reemplazable",
+      "category": "Decoracion",
+      "type": "FOTO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "a337dd20d08d3dff553d3fc670b757d436c2cd0886734173b3584518c36e99cb",
+      "catalogVersionId": "39b9fa8a-f28b-58ea-a16b-57468071b33b",
+      "license": "Diseno de presentacion para Nagaira Office; identidad editable por el propietario.",
+      "author": "Nagaira Office",
+      "source": "assets/drafts/nagaira-warm/collection-v1/logo-nagaira-editable.svg"
+    },
+    {
+      "id": "mesa-cafe-v1.glb",
+      "uri": "/scene/templates/assets/mesa-cafe-v1.glb",
+      "name": "Mesa de cafe redonda - Nagaira Warm",
+      "category": "Mesas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "82fddaecd5bff1235860b8d36884a3d72e317ee999bc902261199e23c895b9b1",
+      "catalogVersionId": "6730bbbc-6476-517d-a6c6-989b10ae0d35",
+      "license": "Recurso original producido para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/warm_template_furniture.py",
+      "bounds": {
+        "min": [
+          -0.48000006174914756,
+          0.00638320461130407,
+          -0.48000006174914756
+        ],
+        "max": [
+          0.48000006174914756,
+          0.5699999630451202,
+          0.48000006174914756
+        ]
+      }
+    },
+    {
+      "id": "microondas-v1.glb",
+      "uri": "/scene/templates/assets/microondas-v1.glb",
+      "name": "Microondas acero - Nagaira Warm",
+      "category": "Cocina",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "8b901a40f1b8a766c995c8ef3b2f729351db400a7be16969b79c7e053f8091a2",
+      "catalogVersionId": "e87dd72d-cc0b-58c8-901a-715e16d9ad93",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.25999999046325684,
+          0.0,
+          -0.1850000023841858
+        ],
+        "max": [
+          0.2620000074384734,
+          0.33500000834465027,
+          0.264000002546075
+        ]
+      }
+    },
+    {
+      "id": "monitor-dell-horizontal-v1.glb",
+      "uri": "/scene/templates/assets/monitor-dell-horizontal-v1.glb",
+      "name": "Monitor Dell horizontal - Nagaira Warm",
+      "category": "Monitores",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "2d003bafff514a9497003d3226a486da84b33a47e0d1ad80ca023212682da9bf",
+      "catalogVersionId": "1d54f93c-0e00-5159-b527-a9daf7c4c95f",
+      "license": "Geometria original para Nagaira Office. Dell es marca de su titular; modelo ilustrativo no oficial.",
+      "author": "Produccion original para Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_monitors.py"
+    },
+    {
+      "id": "piso-roble-tablones-v1.png",
+      "uri": "/scene/templates/assets/piso-roble-tablones-v1.png",
+      "name": "Piso roble en tablones - Nagaira Warm",
+      "category": "Pisos y revestimientos",
+      "type": "TEXTURA",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "3775a49228fe0daa1b1b6a52fe46a34f39f683f3c5f82bc06c1f828ad55d2ea6",
+      "catalogVersionId": "bbf2d82b-baed-5b7a-94b6-09ec8fe4bd19",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py"
+    },
+    {
+      "id": "pizarra-equipo-v1.glb",
+      "uri": "/scene/templates/assets/pizarra-equipo-v1.glb",
+      "name": "Pizarra de equipo - Nagaira Warm",
+      "category": "Decoracion",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "255624630ded719961c84ef5d042dbeed00b50550b818e91b4d09689194f6f10",
+      "catalogVersionId": "fa8d8f85-740c-55c9-914c-4bddf2a2a76b",
+      "license": "Recurso original producido para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/warm_template_furniture.py",
+      "bounds": {
+        "min": [
+          -0.6424999954178929,
+          -0.014999985694885254,
+          -0.027499999850988388
+        ],
+        "max": [
+          0.6424999954178929,
+          1.0149999856948853,
+          0.14499999582767487
+        ]
+      }
+    },
+    {
+      "id": "puerta-vidrio-v1.glb",
+      "uri": "/scene/templates/assets/puerta-vidrio-v1.glb",
+      "name": "Puerta vidrio - Nagaira Warm",
+      "category": "Divisiones",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "6eb4c77352950b561ee8d5d34a087ed221d6f0001599b7c349d0a3d18d4c9355",
+      "catalogVersionId": "9328ddbc-0573-509f-a647-9dae7235ad42",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.5,
+          0.0,
+          -0.02250000089406967
+        ],
+        "max": [
+          0.5,
+          2.250000111758709,
+          0.06900000224805175
+        ]
+      }
+    },
+    {
+      "id": "puf-tejido-v1.glb",
+      "uri": "/scene/templates/assets/puf-tejido-v1.glb",
+      "name": "Puf tejido - Nagaira Warm",
+      "category": "Descanso",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "105272307a48dc834d367097733b09c62be69c03e1a555b3e7ba6db99bf0a11e",
+      "catalogVersionId": "afcb292c-d7dd-5f9e-b970-783c7129bfec",
+      "license": "Recurso original producido para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/warm_template_furniture.py",
+      "bounds": {
+        "min": [
+          -0.38999998569488525,
+          0.0,
+          -0.38999998569488525
+        ],
+        "max": [
+          0.38999998569488525,
+          0.4399999976158142,
+          0.38999998569488525
+        ]
+      }
+    },
+    {
+      "id": "refri-grafito-v1.glb",
+      "uri": "/scene/templates/assets/refri-grafito-v1.glb",
+      "name": "Refrigerador acero - Nagaira Warm",
+      "category": "Cocina",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "9eeaf937ccd06de65321110c8f85e6c902c8c45fa9d66caa32c49e3b15468104",
+      "catalogVersionId": "868b66a2-3399-551c-b775-ae49d2df3a6c",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.36500000953674316,
+          0.0,
+          -0.3600000087171793
+        ],
+        "max": [
+          0.36500000953674316,
+          1.8600000143051147,
+          0.42699999014830886
+        ]
+      }
+    },
+    {
+      "id": "retratera-v1.glb",
+      "uri": "/scene/templates/assets/retratera-v1.glb",
+      "name": "Retratera de escritorio - Nagaira Warm",
+      "category": "Decoracion",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "28da6fefc63412b11cea23a5a3be2dd308e8694478a5b7af7599e79ac0db6d1c",
+      "catalogVersionId": "fc4fdcb1-870e-5619-8613-58c2cd6bf05b",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.11500000208616257,
+          0.0,
+          -0.19500000029802322
+        ],
+        "max": [
+          0.11500000208616257,
+          0.33500000834465027,
+          0.0475000012665987
+        ]
+      }
+    },
+    {
+      "id": "silla-ergonomica-v1.glb",
+      "uri": "/scene/templates/assets/silla-ergonomica-v1.glb",
+      "name": "Silla ergonomica tapizada - muestra",
+      "category": "Sillas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "114333ef789b78de5eeaca6c44cf8aaad1400033b6275cae9ac260af414e3bbd",
+      "catalogVersionId": "ebe63fde-495f-59e2-af68-20be26fe9bcb",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original para Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_sample.py",
+      "bounds": {
+        "min": [
+          -0.33000001311302185,
+          -8.600460777281973e-09,
+          -0.34892438403785014
+        ],
+        "max": [
+          0.3466259364785803,
+          1.2300000190734863,
+          0.31677633922281745
+        ]
+      }
+    },
+    {
+      "id": "sofa-piedra-v1.glb",
+      "uri": "/scene/templates/assets/sofa-piedra-v1.glb",
+      "name": "Sofa tapizado piedra - Nagaira Warm",
+      "category": "Sofas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "2ff9315a31ceac7c6b7c0ad07ff06137f9f3f2c971666215626ddc3176ed5ec0",
+      "catalogVersionId": "656396f6-692b-51c8-b54f-17a227fb6fc2",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -1.0700000524520874,
+          0.0,
+          -0.46000000834465027
+        ],
+        "max": [
+          1.0700000524520874,
+          0.9399999976158142,
+          0.4637792110443115
+        ]
+      }
+    },
+    {
+      "id": "spot-carril-v1.glb",
+      "uri": "/scene/templates/assets/spot-carril-v1.glb",
+      "name": "Spot sobre carril - Nagaira Warm",
+      "category": "Iluminacion",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "aa817878252724a9145e5ef240f7bfd27c11379fc25863fa61251db42d1b0a83",
+      "catalogVersionId": "3c086ed2-9d2f-59b3-9e4f-c221129dbe9a",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.32499998807907104,
+          0.04423723480194053,
+          -0.1205085268955517
+        ],
+        "max": [
+          0.32499998807907104,
+          0.3575000036507845,
+          0.07596149748535311
+        ]
+      }
+    },
+    {
+      "id": "ventana-persiana-v1.glb",
+      "uri": "/scene/templates/assets/ventana-persiana-v1.glb",
+      "name": "Ventana con persiana roble - Nagaira Warm",
+      "category": "Ventanas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "c22a1e04fed80792b24dcdc385902fe4eedd96ec40d044a56a3989f287bd48cc",
+      "catalogVersionId": "7cfb92f0-3a85-535c-978e-0f89d9dba157",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_collection.py",
+      "bounds": {
+        "min": [
+          -0.7300000190734863,
+          0.0,
+          -0.05000000074505806
+        ],
+        "max": [
+          0.7300000190734863,
+          1.3500000480562449,
+          0.15000000223517418
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-000-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-000-v1.glb",
+      "name": "Accesorios escritorio Analista · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "a3911386c1978c663d203716c3a88420412b9b340f4f1c60ddf794565b8b9e67",
+      "catalogVersionId": "69c75c5e-04f4-5e2d-bd9d-b91b42b7ace6",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9100000858306885,
+          0,
+          -0.4280000925064087
+        ],
+        "max": [
+          0.9100000858306885,
+          0.3400000333786011,
+          0.42799997329711914
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-001-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-001-v1.glb",
+      "name": "Accesorios escritorio Desarrollador · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "f5c5e61b137948073fcfe3c6edbc47d70e787a934354785233fcb1d7cc4d5299",
+      "catalogVersionId": "e7d455f6-27c1-56da-bf3e-3ef39463559d",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9099999666213989,
+          0,
+          -0.4280000925064087
+        ],
+        "max": [
+          0.9100000262260437,
+          0.3400000333786011,
+          0.42799997329711914
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-002-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-002-v1.glb",
+      "name": "Accesorios escritorio Director · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "0715d0de24bb5acc263c91653023dbb9c563add176b740825a04856f2b06a5ec",
+      "catalogVersionId": "20c0203a-18b7-5907-b60f-69b196449f7f",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9100000858306885,
+          0,
+          -0.42799997329711914
+        ],
+        "max": [
+          0.9100000858306885,
+          0.3400000333786011,
+          0.42799997329711914
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-003-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-003-v1.glb",
+      "name": "Accesorios escritorio Equipo · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "c604d58b7f4a7d75658bf784a7f676bc0889f0e68ad22155154c45a9d0f9eb12",
+      "catalogVersionId": "f28dbfc1-e83a-51e1-ba44-378b52abf6cd",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9099999666213989,
+          0,
+          -0.4280000329017639
+        ],
+        "max": [
+          0.9100000262260437,
+          0.3400000333786011,
+          0.4280000329017639
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-004-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-004-v1.glb",
+      "name": "Accesorios escritorio QA · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "e1eaaacfe27aa3d6239ce60a492b262aee385aa6dac436cf8c7eb8e37e0e8f84",
+      "catalogVersionId": "44d6e1fa-f5d0-5889-b466-78bb656359ca",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9100000858306885,
+          0,
+          -0.4280000329017639
+        ],
+        "max": [
+          0.9100000858306885,
+          0.3400000333786011,
+          0.4280000329017639
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-005-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-005-v1.glb",
+      "name": "Alfombra director · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "5235f596bbcfdad8462537b9d15c363c89361a55ba512b7955c698b2529bae48",
+      "catalogVersionId": "c095bdf8-146e-5e5e-9aae-0fa93f0e06b5",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -1.6200001239776611,
+          0,
+          -1.1475000381469727
+        ],
+        "max": [
+          1.619999885559082,
+          0.0249750018119812,
+          1.1475000381469727
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-006-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-006-v1.glb",
+      "name": "Alfombra puesto Analista · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "9bf1856e251ca7b7b61a5fdb047c979b7e1f7f156e3b2e54393a520a437c74ae",
+      "catalogVersionId": "f7c1dbf2-2702-5a3a-86b2-5c1ef009c223",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -1.1400001049041748,
+          0,
+          -0.8075000047683716
+        ],
+        "max": [
+          1.1400001049041748,
+          0.01757500134408474,
+          0.8075000047683716
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-007-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-007-v1.glb",
+      "name": "Alfombra puesto Desarrollador · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "4e4c1141405cd5361eea83185788b40f5d9202753691a156e2813e7c709d7cb9",
+      "catalogVersionId": "ce9f91cc-e111-5e39-9b5a-59a6eff17fd8",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -1.1399999856948853,
+          0,
+          -0.8075000047683716
+        ],
+        "max": [
+          1.1399999856948853,
+          0.01757500134408474,
+          0.8075000047683716
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-008-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-008-v1.glb",
+      "name": "Alfombra puesto Equipo · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "81090ad75534d559844cf0f93128a7066fc62c8d7d6718dd7180047f1447c618",
+      "catalogVersionId": "c811ce30-fba5-56be-a824-3b03f5b17059",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -1.1399999856948853,
+          0,
+          -0.8075000047683716
+        ],
+        "max": [
+          1.1399999856948853,
+          0.01757500134408474,
+          0.8075001239776611
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-009-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-009-v1.glb",
+      "name": "Alfombra puesto QA · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "638d6dc2463a4f0618b8cf435f56dddb1082284dd8b575fd238ecf58b5ed482c",
+      "catalogVersionId": "5b00c56b-4bb3-5978-8674-b7d8a29901e0",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -1.1400001049041748,
+          0,
+          -0.8075000047683716
+        ],
+        "max": [
+          1.1400001049041748,
+          0.01757500134408474,
+          0.8075001239776611
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-010-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-010-v1.glb",
+      "name": "Alfombra salon · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "31c8cccfe745418061af5eb449cc940dc97c8a570d5d9cfbbd82cb451f61ec57",
+      "catalogVersionId": "0a171fd5-85fe-55c9-85b5-8c6475313e50",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -1.5600001811981201,
+          0,
+          -1.1050000190734863
+        ],
+        "max": [
+          1.5600001811981201,
+          0.024049999192357063,
+          1.1050000190734863
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-011-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-011-v1.glb",
+      "name": "Piso de roble en tablones · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "f45c637b58373af89a3ca67f0f1802ea2cc6295e5fdd72b11ca6a20a25b11b8e",
+      "catalogVersionId": "7ad4a28c-d2bf-563d-9693-f88d1525eab0",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -5.396000146865845,
+          0,
+          -4.796499729156494
+        ],
+        "max": [
+          5.396000146865845,
+          0.017999999225139618,
+          4.796499729156494
+        ]
+      },
+      "space": {
+        "schema": 1,
+        "colliders": [
+          {
+            "min": [
+              -5.396000146865845,
+              0,
+              -4.796499729156494
+            ],
+            "max": [
+              5.396000146865845,
+              0.017999999225139618,
+              4.796499729156494
+            ]
+          }
+        ],
+        "floors": [
+          {
+            "min": [
+              -5.396000146865845,
+              0,
+              -4.796499729156494
+            ],
+            "max": [
+              5.396000146865845,
+              0.017999999225139618,
+              4.796499729156494
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-012-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-012-v1.glb",
+      "name": "Base del diorama · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "15d4922858fb626ace6f79ab6fe828bb8867b71171902faa0c71a33d314bdc2a",
+      "catalogVersionId": "90025df1-af4d-50d2-acab-172b74faf2c2",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -5.400000095367432,
+          0,
+          -4.800000190734863
+        ],
+        "max": [
+          5.400000095367432,
+          0.30000001192092896,
+          4.800000190734863
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-013-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-013-v1.glb",
+      "name": "Pared de marca · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "34ad984a39e380dffd775af10826319f3cc26d0088aaac1de6c0ca8a81e2d20e",
+      "catalogVersionId": "ff254104-df48-5ede-a0b7-f70fdf2fe821",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.07999992370605469,
+          0,
+          -3.1500000953674316
+        ],
+        "max": [
+          0.07999992370605469,
+          2.9000000953674316,
+          3.150000214576721
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-014-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-014-v1.glb",
+      "name": "Antepecho descanso · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "b676af991dd8af300feec7c11b0cd895272423dce62bfafb7d85b70db4f4fcd0",
+      "catalogVersionId": "99914986-11e8-5699-8d2f-1177a3324717",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.07999992370605469,
+          0,
+          -1.7000000476837158
+        ],
+        "max": [
+          0.07999992370605469,
+          1.100000023841858,
+          1.700000286102295
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-015-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-015-v1.glb",
+      "name": "Zocalo izquierdo · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "eb169858a352abef2f6c2a9467e1bded08cee790346991fbb4f33ca631cc1361",
+      "catalogVersionId": "adb0e208-e760-5bbb-9e6d-04bf62c1e702",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.017499923706054688,
+          0,
+          -4.800000190734863
+        ],
+        "max": [
+          0.017499923706054688,
+          0.12999999523162842,
+          4.800000190734863
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-016-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-016-v1.glb",
+      "name": "Antepecho posterior · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "5f0a6dd3fa229518f872a6841560f3a9049558b46ccd7c4e6d628ad75e6bd1d9",
+      "catalogVersionId": "de5ec03a-88b7-5934-b41a-84929d59620e",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -5.400000095367432,
+          0,
+          -0.07999992370605469
+        ],
+        "max": [
+          5.400000095367432,
+          0.8600000143051147,
+          0.07999992370605469
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-017-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-017-v1.glb",
+      "name": "Dintel posterior · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "6f81fe25d5e0a4d643c537fc099fc495a2638d31fbe7cdaf4be1ca01beaa091f",
+      "catalogVersionId": "b97c1cb0-47fc-5fb5-a8eb-5456f1440900",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -5.400000095367432,
+          0,
+          -0.07999992370605469
+        ],
+        "max": [
+          5.400000095367432,
+          0.15999984741210938,
+          0.07999992370605469
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-018-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-018-v1.glb",
+      "name": "Machon posterior · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "87ab734753a1fa8595de01a54feb7e8d134fed096134b7af949ab06124888d87",
+      "catalogVersionId": "1dbe8618-6b46-5230-83e5-261dfb7274c9",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9625000953674316,
+          0,
+          -0.07999992370605469
+        ],
+        "max": [
+          0.9625000953674316,
+          1.8800000548362732,
+          0.07999992370605469
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-019-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-019-v1.glb",
+      "name": "Arquitectura complementaria · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "34ba6449cc3177fdd4ee0e36c773dfc02fe001eb1407bd2b65d699eca9fa0aaf",
+      "catalogVersionId": "05e7ffc1-1d02-575e-965c-92679cae7522",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -5.400000095367432,
+          0,
+          -4.694999933242798
+        ],
+        "max": [
+          5.400000095367432,
+          2.4225001335144043,
+          4.694999933242798
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-020-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-020-v1.glb",
+      "name": "Banco barra · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "0dedd91f52b468bb7abc15d74460765f7d5745f27be044ca08ab964883bb2686",
+      "catalogVersionId": "b5ced61d-4899-50cd-bfc3-bd0b64b9b5dd",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.25724995136260986,
+          0,
+          -0.2508218288421631
+        ],
+        "max": [
+          0.25724995136260986,
+          1.1408483982086182,
+          0.2508220672607422
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-021-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-021-v1.glb",
+      "name": "Banco barra.001 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "22c5dd78b39c4cca6073aaf2942b696f4deb1d8773304aeadb41830598953893",
+      "catalogVersionId": "a6a650c7-3b9b-5b74-92a4-6a3fd24ad691",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.2572500705718994,
+          0,
+          -0.2508218288421631
+        ],
+        "max": [
+          0.2572500705718994,
+          1.1408483982086182,
+          0.2508220672607422
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-022-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-022-v1.glb",
+      "name": "Banco barra.002 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "163c8a9ec23f453e974391460cf14de5ee6033e0682aff5872657d4e0748768d",
+      "catalogVersionId": "38609515-50e9-581d-a07e-9146b4fb5f20",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.2572500705718994,
+          0,
+          -0.2508218288421631
+        ],
+        "max": [
+          0.2572498321533203,
+          1.1408483982086182,
+          0.2508220672607422
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-023-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-023-v1.glb",
+      "name": "Banco barra.003 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "7f68bf6296514765172fbf3d3776710d89b34bb084a08e6559056585bbb55195",
+      "catalogVersionId": "7de5de76-7290-5a47-a173-b73adbc73437",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.2572498321533203,
+          0,
+          -0.2508218288421631
+        ],
+        "max": [
+          0.2572498321533203,
+          1.1408483982086182,
+          0.2508220672607422
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-024-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-024-v1.glb",
+      "name": "Barra cocina · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "34bb94510595965d4930ee309d4bb198a3d40df54e135df69e2c19cb3567ffa8",
+      "catalogVersionId": "f1689e9c-4d3c-5fc2-b2bb-9f499938eb8f",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.8999999761581421,
+          0,
+          -0.3900001049041748
+        ],
+        "max": [
+          0.8999998569488525,
+          1.0125000476837158,
+          0.3900001049041748
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-025-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-025-v1.glb",
+      "name": "Barra cocina.001 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "3ac6c079407166f71229080b0fbaa63e39036625526972602e727d1deb952b9b",
+      "catalogVersionId": "d918847c-3986-5955-8eae-622322f9b786",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9000000953674316,
+          0,
+          -0.3900001049041748
+        ],
+        "max": [
+          0.9000000953674316,
+          1.0125000476837158,
+          0.3900001049041748
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-026-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-026-v1.glb",
+      "name": "Biblioteca del director · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "b5a63c1befcb4325cbe37d0303ba6822e0e3154924ba6d59a21dfd203f9c517a",
+      "catalogVersionId": "c47ebe49-67f5-5766-a13a-1f226791d613",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.502500057220459,
+          0,
+          -0.17500019073486328
+        ],
+        "max": [
+          0.502500057220459,
+          2.0,
+          0.17500019073486328
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-027-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-027-v1.glb",
+      "name": "Cafetera · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "98fefd146d59cb561d4445f1d39bf6ff5c4534cc507fab302fbfd4337ecbf00a",
+      "catalogVersionId": "d9317942-c369-5ca7-8463-4cef64c542b3",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.13372015953063965,
+          0,
+          -0.1721712350845337
+        ],
+        "max": [
+          0.13371992111206055,
+          0.5230000615119934,
+          0.17217111587524414
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-028-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-028-v1.glb",
+      "name": "Cocina referencia · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "f3dd9041bf2185488edf9c338393b0b0d0233e91c291bf951b73fe67f9764460",
+      "catalogVersionId": "934dfce6-18fb-5eae-92da-defefabf5bb4",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -2.299999952316284,
+          0,
+          -0.06999999284744263
+        ],
+        "max": [
+          2.299999713897705,
+          2.700000047683716,
+          0.0700000524520874
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-029-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-029-v1.glb",
+      "name": "Colgante barra · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "12a1e024eeeb6737d2f683cbca36f2d44566715b028c88c32a1efec8b85429a6",
+      "catalogVersionId": "908da252-a05e-52b3-83ed-24856b9dfc8e",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.17600011825561523,
+          0,
+          -0.17600011825561523
+        ],
+        "max": [
+          0.17600011825561523,
+          0.9240000247955322,
+          0.17600011825561523
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-030-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-030-v1.glb",
+      "name": "Colgante barra.001 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "bd0e9e32961c41174923c9467db8769de9ad5ab615366407b0fd6f157d5c3a2f",
+      "catalogVersionId": "9fe420e1-a6b9-57dc-a3db-e231f5dbb453",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.17600011825561523,
+          0,
+          -0.17600011825561523
+        ],
+        "max": [
+          0.17600011825561523,
+          0.9240000247955322,
+          0.17600011825561523
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-031-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-031-v1.glb",
+      "name": "Impresora · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "c4e7f546299b06548609353314218826502cbc3682772c395e8aa277c19cdea5",
+      "catalogVersionId": "40810438-cba3-5534-8cc1-57a4d3d418fa",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.2049999237060547,
+          0,
+          -0.2200000286102295
+        ],
+        "max": [
+          0.2049999237060547,
+          0.24000000953674316,
+          0.2200000286102295
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-032-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-032-v1.glb",
+      "name": "Credenza de roble · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "47d54a55b15052cfc9f28dc3d21fbf09877fb700ac5dd1d44c6eeacf4cdd168e",
+      "catalogVersionId": "db757aba-b514-5ab8-bbfa-eb1b5d3ae1a0",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.33699989318847656,
+          0,
+          -1.5049999952316284
+        ],
+        "max": [
+          0.33699989318847656,
+          0.8599999845027924,
+          1.5049999356269836
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-033-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-033-v1.glb",
+      "name": "Cuadro inspiracion · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "c84df55f9b337f368ed267cf246d036a2db0ad91ed618b2c2401fbec425fd812",
+      "catalogVersionId": "4109d8c7-7368-5a42-93bd-510e8d4cd9e9",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.033750057220458984,
+          0,
+          -0.3199999928474426
+        ],
+        "max": [
+          0.033750057220458984,
+          0.9599999189376831,
+          0.3200000524520874
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-034-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-034-v1.glb",
+      "name": "Escritorio Analista · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "c0ae8a334af5361eec3eab74e8f8cefc844b0280154e13a0678b03eed966cd5e",
+      "catalogVersionId": "403672c5-7e26-5472-9880-948aa68ad6b8",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9200000762939453,
+          0,
+          -0.4312499761581421
+        ],
+        "max": [
+          0.9199998378753662,
+          0.8739999905228615,
+          0.4312499761581421
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-035-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-035-v1.glb",
+      "name": "Escritorio Desarrollador · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "e3ae5220853529ed40d9343e3d531d3fb95e5a1488aad64a434336f2902e27da",
+      "catalogVersionId": "32b1d660-0f2c-54be-9bb2-e676b43deec9",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9199999570846558,
+          0,
+          -0.4312499761581421
+        ],
+        "max": [
+          0.9200000166893005,
+          0.8739999905228615,
+          0.4312499761581421
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-036-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-036-v1.glb",
+      "name": "Escritorio Director · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "7ebb6cb8114dc3c5c0b9c8ad64c52ca3a927400e31382422bc8dfa241ed54eb0",
+      "catalogVersionId": "4e848838-304a-584d-a90b-22f343884adc",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9200000762939453,
+          0,
+          -0.43124985694885254
+        ],
+        "max": [
+          0.9200000762939453,
+          0.8739999867975712,
+          0.43124985694885254
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-037-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-037-v1.glb",
+      "name": "Escritorio Equipo · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "d3d815424e317772e9b4be4f2b3e032703f3880cfa477a041f01a1b2589c7f31",
+      "catalogVersionId": "bc6f941f-c81c-52cc-b01e-1b9f10a71196",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9199999570846558,
+          0,
+          -0.4312499165534973
+        ],
+        "max": [
+          0.9200000166893005,
+          0.8739999905228615,
+          0.4312499761581421
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-038-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-038-v1.glb",
+      "name": "Escritorio QA · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "3b4af4068e797e5dc0d452b3938936dfaab688c9c8c8f2cd48244ff6156d0c50",
+      "catalogVersionId": "e1b02cad-9e79-56d0-a7f1-f5d19216f24c",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.9200000762939453,
+          0,
+          -0.4312499165534973
+        ],
+        "max": [
+          0.9199998378753662,
+          0.8739999905228615,
+          0.4312499761581421
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-039-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-039-v1.glb",
+      "name": "Foto credenza · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "1a8c8c1ab83a82cc207044072412479e86c5188aa5e886e609062b908457519b",
+      "catalogVersionId": "a7fc1a23-f5b8-55d0-899c-10fd12e0ba1a",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.12125015258789062,
+          0,
+          -0.11500000953674316
+        ],
+        "max": [
+          0.12125015258789062,
+          0.3349999785423279,
+          0.11500000953674316
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-040-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-040-v1.glb",
+      "name": "Frente de vidrio despacho.001 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "aadc52a196b868660a6a9769ab8645dc412450c08c0d60f408fad51dc2a12a86",
+      "catalogVersionId": "d1f73622-7578-54c7-9c52-03f665d3dfa8",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.8259999752044678,
+          0,
+          -0.0265500545501709
+        ],
+        "max": [
+          0.8259999752044678,
+          2.6549999713897705,
+          0.0265500545501709
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-041-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-041-v1.glb",
+      "name": "Frente de vidrio despacho.002 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "7c747d6666f4a428ec26e15a9085599699936df26a5585ac618728f7c3c3899b",
+      "catalogVersionId": "9406077f-f0b7-50f4-8d4e-9424435cad81",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.8259999752044678,
+          0,
+          -0.0265500545501709
+        ],
+        "max": [
+          0.8260002136230469,
+          2.6549999713897705,
+          0.0265500545501709
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-042-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-042-v1.glb",
+      "name": "Frutero · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "43247af232ee3303e980ffc02cee3b1759fee67bf66e7e8ff65f0ccce9486c43",
+      "catalogVersionId": "3db3e205-8ad9-5916-b3b3-df3b0ad038be",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.2199997901916504,
+          0,
+          -0.2200000286102295
+        ],
+        "max": [
+          0.2199997901916504,
+          0.19000005722045898,
+          0.2200000286102295
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-043-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-043-v1.glb",
+      "name": "Planta salon · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "9caf8d5de30037c79bd34e78878326270da37e1645fbf80066abcb34eee5c552",
+      "catalogVersionId": "141259aa-feeb-55fa-bf4b-6e41fb6daf9f",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.4732809066772461,
+          0,
+          -0.4437359571456909
+        ],
+        "max": [
+          0.4732809066772461,
+          1.1355912918661488,
+          0.4437359571456909
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-044-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-044-v1.glb",
+      "name": "Planta director · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "102d061304d2555eb024f21a6271e53fd5c9b555823ea20bfb55bafea4419e57",
+      "catalogVersionId": "f4c80e5f-2838-5875-be0e-4c2f86bb1db4",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.4732809066772461,
+          0,
+          -0.44373583793640137
+        ],
+        "max": [
+          0.4732809066772461,
+          1.1355912918661488,
+          0.44373583793640137
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-045-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-045-v1.glb",
+      "name": "Gabinetes superiores · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "7f9c05c4fe6cb294a3120a2c1ad3b62a9b5e5c828318cd37af98e75261945516",
+      "catalogVersionId": "0edf346c-21fb-59d4-a554-967b7924396a",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -1.7200000286102295,
+          0,
+          -0.24000000953674316
+        ],
+        "max": [
+          1.7200000286102295,
+          0.7499997615814209,
+          0.24000000953674316
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-046-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-046-v1.glb",
+      "name": "Gabinetes y fregadero · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "594b709f6a3eb54b3ec7e29c02e5f74795abaa11edbcf4b05e6a3aff793da6eb",
+      "catalogVersionId": "f0d30737-cf55-5e92-a6f8-df8eab5c1711",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -1.2000000476837158,
+          0,
+          -0.34449994564056396
+        ],
+        "max": [
+          1.2000000476837158,
+          1.2652713060379028,
+          0.3445000648498535
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-047-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-047-v1.glb",
+      "name": "Lateral vidrio despacho · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "15ea5795dbc62521b0b48a9cba98d70d470581a6116155188b07c4284ad5cfad",
+      "catalogVersionId": "2263a21f-ba55-5f64-ba3f-fb5b5064f52f",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.026550158858299255,
+          0,
+          -0.8259999752044678
+        ],
+        "max": [
+          0.026550158858299255,
+          2.6549999713897705,
+          0.8259999752044678
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-048-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-048-v1.glb",
+      "name": "Lateral vidrio despacho.001 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "715e274d15053f97b2f1033f725877841ea19a5602f408bc631a73952d1fdeec",
+      "catalogVersionId": "0f808f03-2273-5cd6-a5fa-e6f0ca0fb80a",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.026550158858299255,
+          0,
+          -0.8259999752044678
+        ],
+        "max": [
+          0.026550158858299255,
+          2.6549999713897705,
+          0.8259999752044678
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-049-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-049-v1.glb",
+      "name": "Mesa de centro · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "d3d2ac70e78b033a09de93a130405c58692f1adbe4cc01c6e8c057d0cc81f7b8",
+      "catalogVersionId": "b2a1a21c-171d-542b-b6fb-e5eb1eaf0763",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.5279998779296875,
+          0,
+          -0.5279998779296875
+        ],
+        "max": [
+          0.5279998779296875,
+          0.6193787753582001,
+          0.5279998779296875
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-050-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-050-v1.glb",
+      "name": "Microondas · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "272708e00fd4c3280f0d15230e31a1182ae4ffab42f4676b24d02f6a81b984d5",
+      "catalogVersionId": "870fe442-ecfa-534e-a273-82c3dbb6e513",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.26100003719329834,
+          0,
+          -0.22450006008148193
+        ],
+        "max": [
+          0.2609999179840088,
+          0.33500003814697266,
+          0.22450006008148193
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-051-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-051-v1.glb",
+      "name": "Monitor Analista · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "4d2990c114103454808fa64b85a93391c7733359e81bb67e90e324c44d94229b",
+      "catalogVersionId": "cea74a67-ff5f-55bd-be2b-9872ed7e61bf",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.3536250591278076,
+          0,
+          -0.12851250171661377
+        ],
+        "max": [
+          0.3536250591278076,
+          0.6152499914169312,
+          0.12851250171661377
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-052-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-052-v1.glb",
+      "name": "Monitor Desarrollador · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "d496527beb6a79dac1272d50c0503e525138325c62e920f5f3ee3b490e20fd7d",
+      "catalogVersionId": "359eb7cd-8ed1-5eb4-916f-2a5c78aec070",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.3536250591278076,
+          0,
+          -0.12851250171661377
+        ],
+        "max": [
+          0.35362499952316284,
+          0.6152499914169312,
+          0.12851250171661377
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-053-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-053-v1.glb",
+      "name": "Monitor Director · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "f6ca3ccdaff700891d019eebf742ebeb5e59fcb9d539b198677e260d373e0f2a",
+      "catalogVersionId": "880aaf7e-d97b-5647-85f9-962043168a06",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.3536250591278076,
+          0,
+          -0.12851238250732422
+        ],
+        "max": [
+          0.3536250591278076,
+          0.6152499914169312,
+          0.12851262092590332
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-054-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-054-v1.glb",
+      "name": "Monitor Equipo · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "9d4b7b3c36052aae1850e177e8dc8124ee40e81331f786873ed97646fd49e090",
+      "catalogVersionId": "06564ea2-bab6-5f86-bade-ec986fe9b532",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.3536250591278076,
+          0,
+          -0.12851250171661377
+        ],
+        "max": [
+          0.35362499952316284,
+          0.6152499914169312,
+          0.12851250171661377
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-055-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-055-v1.glb",
+      "name": "Monitor QA · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "8a98cad32e657628cc0b69d3cdd957045bda65542d3ed1794c061cca0fe0ec32",
+      "catalogVersionId": "5f1d4408-90ef-5291-ae3e-5e8d23ce3312",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.3536250591278076,
+          0,
+          -0.12851250171661377
+        ],
+        "max": [
+          0.3536250591278076,
+          0.6152499914169312,
+          0.12851250171661377
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-056-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-056-v1.glb",
+      "name": "Pizarra de equipo · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "5c53a5e4e7087e9fc799cdb6584f6bb1faccf5dd22c6a521266671eee6aa6abc",
+      "catalogVersionId": "4bc6421b-a8d5-5de0-9c81-62c7c054022c",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.08625009655952454,
+          0,
+          -0.6424999237060547
+        ],
+        "max": [
+          0.08625008165836334,
+          1.0299999713897705,
+          0.6424996852874756
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-057-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-057-v1.glb",
+      "name": "Puerta abierta despacho · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "8a3e1acdfc8ef4039e047b2de78395635763402e63f768ebaa296c595d86e30a",
+      "catalogVersionId": "bd81dbf8-0606-54d4-ab20-9d97ce043c53",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.05261260271072388,
+          0,
+          -0.5749999284744263
+        ],
+        "max": [
+          0.05261260271072388,
+          2.5875000953674316,
+          0.5749999284744263
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-058-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-058-v1.glb",
+      "name": "Puf salon · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "c1500e11dbc77055e8b6d3ca869c4db2c73019a8d43dcf481fdcdfa5fede5877",
+      "catalogVersionId": "31dece94-160f-57b0-9e8f-7943d207d668",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.3899998664855957,
+          0,
+          -0.3899998664855957
+        ],
+        "max": [
+          0.3899998664855957,
+          0.43999999947845936,
+          0.3899998664855957
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-059-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-059-v1.glb",
+      "name": "Refrigerador · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "2dc05ece82fb1d9dd3b5fda0ddba21ebca9a914e999f11bd3fc1a5d3f4425de6",
+      "catalogVersionId": "fb0fce13-40d5-50e1-8b7f-b6261dbe921f",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.36500000953674316,
+          0,
+          -0.3934999704360962
+        ],
+        "max": [
+          0.36500000953674316,
+          1.8600000143051147,
+          0.3934999704360962
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-060-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-060-v1.glb",
+      "name": "Retratera Analista · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "ffadb65add0025c4fe0e871f2aaf6e826be5a4b8b54e5543e6875b6a5c432c0a",
+      "catalogVersionId": "400beb07-be7d-50cc-8fe3-6ba92d49098a",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.09200000762939453,
+          0,
+          -0.09700000286102295
+        ],
+        "max": [
+          0.09200000762939453,
+          0.2680000066757202,
+          0.0969998836517334
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-061-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-061-v1.glb",
+      "name": "Retratera Desarrollador · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "8454d160819e20fd7882771bbe3f7067946e02c8bf0ee708c53fb2e5904b7749",
+      "catalogVersionId": "8d7e37ca-1b8e-5943-b65e-a27338097779",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.09200000762939453,
+          0,
+          -0.09700000286102295
+        ],
+        "max": [
+          0.09200000762939453,
+          0.2680000066757202,
+          0.0969998836517334
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-062-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-062-v1.glb",
+      "name": "Retratera Director · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "df1acf81b19cc57d06121035b8ffcfda92734cd00df18be49cb2ae7823929197",
+      "catalogVersionId": "ae5fa9c0-0505-5dca-a262-20d5219666a9",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.09200000762939453,
+          0,
+          -0.0970001220703125
+        ],
+        "max": [
+          0.09200000762939453,
+          0.2680000066757202,
+          0.0969998836517334
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-063-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-063-v1.glb",
+      "name": "Retratera Equipo · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "1660c20f54d6c93457eb3e796191094fe29c12eb1593d21ab9df113fc7d80499",
+      "catalogVersionId": "754e8dad-fab8-50b2-a96e-526ab571132f",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.09200000762939453,
+          0,
+          -0.09700000286102295
+        ],
+        "max": [
+          0.09200000762939453,
+          0.2680000066757202,
+          0.09700000286102295
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-064-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-064-v1.glb",
+      "name": "Retratera QA · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "40314c7c81a1edfa39e2939ad559801c31db6562767e6a140493bb4cd704270c",
+      "catalogVersionId": "3dd477ca-65f6-59f5-bac9-815e911a0dfa",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.09200000762939453,
+          0,
+          -0.09700000286102295
+        ],
+        "max": [
+          0.09200000762939453,
+          0.2680000066757202,
+          0.09700000286102295
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-065-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-065-v1.glb",
+      "name": "Silla Analista · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "b32a19a460cc8ade8691053e08a31fa20a42492559c86cbf061a9f4e034fec51",
+      "catalogVersionId": "14ee6e77-f5de-5358-aa64-c39fa3172937",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.405498743057251,
+          0,
+          -0.39827555418014526
+        ],
+        "max": [
+          0.405498743057251,
+          1.4760000556707382,
+          0.39827557653188705
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-066-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-066-v1.glb",
+      "name": "Silla Desarrollador · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "7f97bc84333116389a6e0291e0a48bf88f87cc1775d9eae8629e5427b47a9573",
+      "catalogVersionId": "c123945e-e9f3-50a7-8304-e272204d95e5",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.4054988622665405,
+          0,
+          -0.39827555418014526
+        ],
+        "max": [
+          0.405498743057251,
+          1.4760000556707382,
+          0.39827557653188705
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-067-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-067-v1.glb",
+      "name": "Silla Director · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "d7db779f07b0e6d09f214d02bbca26c4ce951498354ba2e68a46180d616ece01",
+      "catalogVersionId": "8ab8672d-1c19-5380-ae2d-6081460b6062",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.405498743057251,
+          0,
+          -0.39827561378479004
+        ],
+        "max": [
+          0.405498743057251,
+          1.4760000556707382,
+          0.3982754945755005
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-068-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-068-v1.glb",
+      "name": "Silla Equipo · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "1acc09badfc12bd1f1bc6963a4912b1687d87b538c8f7c694c1175d2612dd5f2",
+      "catalogVersionId": "3fc1efd2-a188-5bac-a17c-fb8b8bcddb3a",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.4054988622665405,
+          0,
+          -0.3982754945755005
+        ],
+        "max": [
+          0.405498743057251,
+          1.4760000556707382,
+          0.39827561378479004
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-069-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-069-v1.glb",
+      "name": "Silla QA · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "647c83f35e346e9014aecf124ef753d6dd026bfc1b8dbb64944a5c6abd71f48e",
+      "catalogVersionId": "c2de912d-554f-5396-a407-593a98a426e0",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.405498743057251,
+          0,
+          -0.3982754945755005
+        ],
+        "max": [
+          0.405498743057251,
+          1.4760000556707382,
+          0.39827561378479004
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-070-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-070-v1.glb",
+      "name": "Sofa lino referencia · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "31e3f3169499c129a1321c166e96135d0aa02c67242ee2a68c6a11a6d7cf8131",
+      "catalogVersionId": "385dfd92-0410-556c-9839-876786bead00",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.5100002288818359,
+          0,
+          -1.190000057220459
+        ],
+        "max": [
+          0.5099999904632568,
+          0.98499995470047,
+          1.190000057220459
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-071-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-071-v1.glb",
+      "name": "Spot pared marca · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "91294f2fad525253d545fbee3faa1c107032ef88ba86cbbf23bbe819f1df9df8",
+      "catalogVersionId": "88d2550d-578f-5c5d-865c-435985b88128",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.09710311889648438,
+          0,
+          -0.3250000476837158
+        ],
+        "max": [
+          0.09710311889648438,
+          0.3117051124572754,
+          0.3250000476837158
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-072-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-072-v1.glb",
+      "name": "Spot pared marca.001 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "f84a7428dbd95db3866ff1a423a1f6be519f9c285ce355cf7178b47d18c372a9",
+      "catalogVersionId": "73f43e06-9393-533f-845f-f4160b147d42",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.09710311889648438,
+          0,
+          -0.3250000476837158
+        ],
+        "max": [
+          0.09710311889648438,
+          0.3117051124572754,
+          0.32499992847442627
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-073-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-073-v1.glb",
+      "name": "Spot pared marca.002 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "1a367166b47b7ba293e6854b8288eddf7d4561200ac2072241e5e344306a1c71",
+      "catalogVersionId": "ca147ac5-4bf0-5cf3-b2f1-d67c1f320d4b",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -0.09710311889648438,
+          0,
+          -0.32499998807907104
+        ],
+        "max": [
+          0.09710311889648438,
+          0.3117051124572754,
+          0.32499995827674866
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-074-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-074-v1.glb",
+      "name": "Ventana con persiana · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "94128285ddc54859b4feccb0b7d1d8dfcf808c8739bcf02c8518cc96b1a34ba8",
+      "catalogVersionId": "7b8b66d2-1143-5d99-8fcb-e6991e9e482a",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -2.6708927750587463,
+          0,
+          -0.1544642448425293
+        ],
+        "max": [
+          2.6708927750587463,
+          1.8803574442863464,
+          0.1544642448425293
+        ]
+      }
+    },
+    {
+      "id": "estudio-calido-075-v1.glb",
+      "uri": "/scene/templates/assets/estudio-calido-075-v1.glb",
+      "name": "Ventana con persiana.001 · Estudio cálido",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "88db1b3de3f6ae3641989aab8d6a0e29388c145ad58f90cb27833ba43fe138eb",
+      "catalogVersionId": "15857a99-6103-503f-80c8-175727923a67",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py",
+      "bounds": {
+        "min": [
+          -1.808392882347107,
+          0,
+          -0.1544642448425293
+        ],
+        "max": [
+          1.8083930015563965,
+          1.8803574442863464,
+          0.1544642448425293
+        ]
+      }
+    },
+    {
+      "id": "marca-estudio-calido-v1.png",
+      "uri": "/scene/templates/assets/marca-estudio-calido-v1.png",
+      "name": "Logo reemplazable · Estudio cálido",
+      "category": "Identidad",
+      "type": "FOTO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "d11a8f23dee91726470f764e71ca8f8b5e3d0fc1b4753ab59975daa7b30ebf9a",
+      "catalogVersionId": "fb4e506a-d565-5f11-afee-207cc0d18bc7",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/export_reference_office.py"
+    },
+    {
+      "id": "piso-estudio-calido-v2.glb",
+      "uri": "/scene/templates/assets/piso-estudio-calido-v2.glb",
+      "name": "Piso de roble en tablones · Estudio cálido",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -5.396000146865845,
+          0,
+          -4.796499729156494
+        ],
+        "max": [
+          5.396000146865845,
+          0.017999999225139618,
+          4.796499729156494
+        ]
+      },
+      "sha256": "f8dceaf6cce72f9a4f26edaf28fd307b906ee75b050cb6b65477e8d8ebc3e7d3",
+      "catalogVersionId": "163822d2-67f4-569c-bceb-76c2a141f5ee",
+      "license": "Recurso original Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/refine_reference_collisions.py",
+      "space": {
+        "schema": 1,
+        "colliders": [
+          {
+            "min": [
+              -5.396000146865845,
+              0,
+              -4.796499729156494
+            ],
+            "max": [
+              5.396000146865845,
+              0.017999999225139618,
+              4.796499729156494
+            ]
+          }
+        ],
+        "floors": [
+          {
+            "min": [
+              -5.396000146865845,
+              0,
+              -4.796499729156494
+            ],
+            "max": [
+              5.396000146865845,
+              0.017999999225139618,
+              4.796499729156494
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "detalle-arquitectura-0-v1.glb",
+      "uri": "/scene/templates/assets/detalle-arquitectura-0-v1.glb",
+      "name": "Zocalo posterior · Estudio cálido",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -5.400000095367432,
+          0,
+          -0.017499923706054688
+        ],
+        "max": [
+          5.400000095367432,
+          0.12999999523162842,
+          0.017499923706054688
+        ]
+      },
+      "sha256": "23e03d7b08e0afd8520b8a2cf4c9cb251642bd434a1a21c463fdb44bc06946ee",
+      "catalogVersionId": "354a8b01-f10c-5024-bee9-674cae890fdb",
+      "license": "Recurso original Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/refine_reference_collisions.py"
+    },
+    {
+      "id": "detalle-arquitectura-1-v1.glb",
+      "uri": "/scene/templates/assets/detalle-arquitectura-1-v1.glb",
+      "name": "Marco lateral salon · Estudio cálido",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.022500038146972656,
+          0,
+          -0.022500038146972656
+        ],
+        "max": [
+          0.022500038146972656,
+          1.3000000715255737,
+          0.022500038146972656
+        ]
+      },
+      "sha256": "922459b8eb59dc9f406b218bff0da6c36453e1e71ac3cd9a0956ac3a25cbd4ad",
+      "catalogVersionId": "39037ea3-ba44-538f-883e-15fac2912316",
+      "license": "Recurso original Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/refine_reference_collisions.py"
+    },
+    {
+      "id": "detalle-arquitectura-2-v1.glb",
+      "uri": "/scene/templates/assets/detalle-arquitectura-2-v1.glb",
+      "name": "Marco lateral salon.001 · Estudio cálido",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.022500038146972656,
+          0,
+          -0.022500038146972656
+        ],
+        "max": [
+          0.022500038146972656,
+          1.3000000715255737,
+          0.022500038146972656
+        ]
+      },
+      "sha256": "d41ed1ebe429088edb365a110857a6b96acc716e152352cb6733ec752bb7e937",
+      "catalogVersionId": "1bf3250c-3c3b-575e-81c5-82e6b1361dd8",
+      "license": "Recurso original Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/refine_reference_collisions.py"
+    },
+    {
+      "id": "detalle-arquitectura-3-v1.glb",
+      "uri": "/scene/templates/assets/detalle-arquitectura-3-v1.glb",
+      "name": "Dintel lateral salon · Estudio cálido",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.022500038146972656,
+          0,
+          -1.5499999523162842
+        ],
+        "max": [
+          0.022500038146972656,
+          0.04500007629394531,
+          1.5500001907348633
+        ]
+      },
+      "sha256": "a6336cdb86092691b20b2683274b5cc97687c272013d543099a0ee45091ee8ab",
+      "catalogVersionId": "2bf77aa4-fa73-50dd-a79b-79e12f9b5f79",
+      "license": "Recurso original Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/refine_reference_collisions.py"
+    },
+    {
+      "id": "detalle-arquitectura-4-v1.glb",
+      "uri": "/scene/templates/assets/detalle-arquitectura-4-v1.glb",
+      "name": "Cristal lateral salon · Estudio cálido",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.006000041961669922,
+          0,
+          -1.5
+        ],
+        "max": [
+          0.006000041961669922,
+          1.25,
+          1.5
+        ]
+      },
+      "sha256": "7b89fdd50a7ab4efd49e18156f2e2e55c71247234300c8b24bce83662b37fd62",
+      "catalogVersionId": "f63d70bb-3919-5d85-93a6-d69ba3e09db2",
+      "license": "Recurso original Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/refine_reference_collisions.py"
+    },
+    {
+      "id": "sansevieria-v1.glb",
+      "uri": "/scene/templates/assets/sansevieria-v1.glb",
+      "name": "Lengua de suegra en maceta",
+      "category": "Plantas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.22153165936470032,
+          0.0,
+          -0.26187649369239807
+        ],
+        "max": [
+          0.26717033982276917,
+          1.2857072353363037,
+          0.2505550682544708
+        ]
+      },
+      "sha256": "71ff869f7308c8c0f5b9199037d8f3dc34f38550af591f5b4191f6b058db1e42",
+      "catalogVersionId": "84dfbf63-7f40-5410-9ad0-6dc4f5bb6b8e",
+      "license": "Modelo original ilustrativo creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/lounge_and_services.py"
+    },
+    {
+      "id": "puerta-bano-01-v1.glb",
+      "uri": "/scene/templates/assets/puerta-bano-01-v1.glb",
+      "name": "Puerta baño 01 · representacion",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.5225000381469727,
+          0.0,
+          -0.05000000074505806
+        ],
+        "max": [
+          0.5225000381469727,
+          2.2225000858306885,
+          0.09600000828504562
+        ]
+      },
+      "sha256": "a6527b1c17716fe1c7a3b6ad5acc96d2a636a3902489cbfeb15482c7a85abfbb",
+      "catalogVersionId": "9d948c30-907a-5425-8b29-1641549fff28",
+      "license": "Modelo original ilustrativo creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/lounge_and_services.py"
+    },
+    {
+      "id": "puerta-bano-02-v1.glb",
+      "uri": "/scene/templates/assets/puerta-bano-02-v1.glb",
+      "name": "Puerta baño 02 · representacion",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.5225000381469727,
+          0.0,
+          -0.05000000074505806
+        ],
+        "max": [
+          0.5225000381469727,
+          2.2225000858306885,
+          0.09600000828504562
+        ]
+      },
+      "sha256": "d1bffa64a279214ed0ae516f0fe40d80df66767000f49f11f82b50fe95b5a2bd",
+      "catalogVersionId": "4d31a8a2-ec68-555f-ae43-f7791716ce78",
+      "license": "Modelo original ilustrativo creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/lounge_and_services.py"
+    },
+    {
+      "id": "mueble-smart-tv-v1.glb",
+      "uri": "/scene/templates/assets/mueble-smart-tv-v1.glb",
+      "name": "Mueble bajo para Smart TV",
+      "category": "Descanso",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -1.100000023841858,
+          0.0,
+          -0.23499999940395355
+        ],
+        "max": [
+          1.100000023841858,
+          0.6200000047683716,
+          0.2580000162124634
+        ]
+      },
+      "sha256": "c8f7b3e0636698636f5a997db8143b1117ecfacba51abbc6f1619153243f4ef0",
+      "catalogVersionId": "ad4d8c0a-535f-556c-8bcb-77d7513f555c",
+      "license": "Modelo original ilustrativo creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/lounge_and_services.py"
+    },
+    {
+      "id": "smart-tv-v1.glb",
+      "uri": "/scene/templates/assets/smart-tv-v1.glb",
+      "name": "Smart TV 65 pulgadas",
+      "category": "Tecnologia",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.7400000095367432,
+          0.0,
+          -0.14499999582767487
+        ],
+        "max": [
+          0.7400000095367432,
+          0.9900000095367432,
+          0.1493242084980011
+        ]
+      },
+      "sha256": "cfd93b14415638216d3e1dce758a3cc8652d3e0bca59ba3b34e7076a98dbcda6",
+      "catalogVersionId": "86227285-0aac-562e-a5a0-ccacdad77597",
+      "license": "Modelo original ilustrativo creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/lounge_and_services.py"
+    },
+    {
+      "id": "playstation-5-v1.glb",
+      "uri": "/scene/templates/assets/playstation-5-v1.glb",
+      "name": "PlayStation 5 · modelo ilustrativo",
+      "category": "Tecnologia",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.10500001162290573,
+          0.0,
+          -0.10572949051856995
+        ],
+        "max": [
+          0.10500001162290573,
+          0.4265310764312744,
+          0.11400000005960464
+        ]
+      },
+      "sha256": "5890fd4f193e5982650f9c2561b675a23b0f402bd7e779725f8d8a43168073d7",
+      "catalogVersionId": "115c4f35-e685-56c2-ac7d-5f986c23d1c3",
+      "license": "Modelo original ilustrativo creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/lounge_and_services.py"
+    },
+    {
+      "id": "control-ps5-v1.glb",
+      "uri": "/scene/templates/assets/control-ps5-v1.glb",
+      "name": "Control PS5 · modelo ilustrativo",
+      "category": "Tecnologia",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.08500000089406967,
+          0.0010000000474974513,
+          -0.04500000178813934
+        ],
+        "max": [
+          0.08500000089406967,
+          0.06599999964237213,
+          0.06599999964237213
+        ]
+      },
+      "sha256": "89a542a5b870e688de1febb3f19917ec57eb1494a5690552a2ca2a1ba251a66b",
+      "catalogVersionId": "86fa8c73-bcf7-5f21-836c-fc4138c442d7",
+      "license": "Modelo original ilustrativo creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/lounge_and_services.py"
+    },
+    {
+      "id": "mesa-ajedrez-v1.glb",
+      "uri": "/scene/templates/assets/mesa-ajedrez-v1.glb",
+      "name": "Mesa de centro de roble",
+      "category": "Descanso",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.5300000309944153,
+          -0.004025768954306841,
+          -0.5300000309944153
+        ],
+        "max": [
+          0.5300000309944153,
+          0.5,
+          0.5300000309944153
+        ]
+      },
+      "sha256": "7d314e9a4e556aeab22f2c8b82fa0822f338fd18a074384777d8c1f7ed61fea4",
+      "catalogVersionId": "4b89a29a-af18-58ef-b968-3f49a9ebe3dd",
+      "license": "Modelo original ilustrativo creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/lounge_and_services.py"
+    },
+    {
+      "id": "ajedrez-v1.glb",
+      "uri": "/scene/templates/assets/ajedrez-v1.glb",
+      "name": "Ajedrez completo sobre tablero",
+      "category": "Decoracion",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.2150000035762787,
+          0.0,
+          -0.2150000035762787
+        ],
+        "max": [
+          0.2150000035762787,
+          0.0949999988079071,
+          0.2150000035762787
+        ]
+      },
+      "sha256": "73e42cdf22ada7aa2447a6a09c1d48ccf208445d5737d297f89ddd64321f95de",
+      "catalogVersionId": "df05755e-1b99-5623-9777-b65625a97e80",
+      "license": "Modelo original ilustrativo creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/lounge_and_services.py"
+    },
+    {
+      "id": "puerta-bano-hombre-v1.glb",
+      "uri": "/scene/templates/assets/puerta-bano-hombre-v1.glb",
+      "name": "Puerta de baño · hombre",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.523,
+          0,
+          -0.05
+        ],
+        "max": [
+          0.523,
+          2.223,
+          0.1
+        ]
+      },
+      "sha256": "c94e546ad908b1fa8e749e7cef50230187b03b464d2a325aec3816b9277d0928",
+      "catalogVersionId": "fcebdbb1-9796-58b8-a43d-af19c6e14d94",
+      "license": "Modelo original creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/bathroom_pictograms.py"
+    },
+    {
+      "id": "puerta-bano-mujer-v1.glb",
+      "uri": "/scene/templates/assets/puerta-bano-mujer-v1.glb",
+      "name": "Puerta de baño · mujer",
+      "category": "Arquitectura",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.523,
+          0,
+          -0.05
+        ],
+        "max": [
+          0.523,
+          2.223,
+          0.1
+        ]
+      },
+      "sha256": "72c1e07b6cc5643849a5c5d02c674b7a61390a8edca63a49bf63ab6591ba38e1",
+      "catalogVersionId": "33c52176-3954-5bd2-9a35-99c1dc88b431",
+      "license": "Modelo original creado para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/bathroom_pictograms.py"
+    },
+    {
+      "id": "escritorio-amplio-v1.glb",
+      "uri": "/scene/templates/assets/escritorio-amplio-v1.glb",
+      "name": "Escritorio de roble 220 cm",
+      "category": "Mobiliario",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -1.1000001430511475,
+          0.0,
+          -0.4312499761581421
+        ],
+        "max": [
+          1.0999997854232788,
+          0.8740000128746033,
+          0.4312499761581421
+        ]
+      },
+      "sha256": "6f91dc9ff8432128306b9292752a314cfb6016fef91aa984222cf2f75668b2f1",
+      "catalogVersionId": "638412b7-0f49-59bc-a7a6-7d8d260396c8",
+      "license": "Geometría original para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/workstation_upgrade.py"
+    },
+    {
+      "id": "alfombra-equipo-v1.glb",
+      "uri": "/scene/templates/assets/alfombra-equipo-v1.glb",
+      "name": "Alfombra para isla de trabajo",
+      "category": "Alfombras",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -2.450000286102295,
+          0.0,
+          -1.7999999523162842
+        ],
+        "max": [
+          2.450000286102295,
+          0.01757500134408474,
+          1.7999999523162842
+        ]
+      },
+      "sha256": "6468e3114e0a5827332f3417e5bfa7e7815398b55e6ce03758364162bcdcda51",
+      "catalogVersionId": "870bd668-45cd-5eda-b980-220fc501e977",
+      "license": "Geometría original para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/workstation_upgrade.py"
+    },
+    {
+      "id": "monitor-dell-vertical-v1.glb",
+      "uri": "/scene/templates/assets/monitor-dell-vertical-v1.glb",
+      "name": "Monitor Dell vertical - Nagaira Warm",
+      "category": "Monitores",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "bd0d54262a8a836c998845765a686c687e981ab1981fdf10c15832d4b3f228cf",
+      "catalogVersionId": "077846c9-c754-5ee8-84da-d9cd13416616",
+      "license": "Geometria original para Nagaira Office. Dell es marca de su titular; modelo ilustrativo no oficial.",
+      "author": "Produccion original para Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_monitors.py"
+    },
+    {
+      "id": "monitor-dell-horizontal-v2.glb",
+      "uri": "/scene/templates/assets/monitor-dell-horizontal-v2.glb",
+      "name": "Monitor Dell negro horizontal · código - Nagaira Warm",
+      "category": "Monitores",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "247f9d78ccd5d10c77e9f939c77c6d8015aed701e4d7ca2d27367ea984e2dc32",
+      "catalogVersionId": "32a75b9e-92a8-5178-9e3b-9d7b7bb92990",
+      "license": "Geometria original para Nagaira Office. Dell es marca de su titular; modelo ilustrativo no oficial.",
+      "author": "Produccion original para Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_monitors.py"
+    },
+    {
+      "id": "monitor-dell-vertical-v2.glb",
+      "uri": "/scene/templates/assets/monitor-dell-vertical-v2.glb",
+      "name": "Monitor Dell negro vertical · código - Nagaira Warm",
+      "category": "Monitores",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "de0ac5785f25f7c899a43b03ea009f843fce0c4c469877175673626eaff47292",
+      "catalogVersionId": "9291f087-ed0c-55bf-b686-4c9b97ed2d66",
+      "license": "Geometria original para Nagaira Office. Dell es marca de su titular; modelo ilustrativo no oficial.",
+      "author": "Produccion original para Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_monitors.py"
+    },
+    {
+      "id": "monitor-dell-horizontal-documentos-v2.glb",
+      "uri": "/scene/templates/assets/monitor-dell-horizontal-documentos-v2.glb",
+      "name": "Monitor Dell negro horizontal · documentos - Nagaira Warm",
+      "category": "Monitores",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "84e17f7526479c090f4ce05470d41dbe437a3ec31f670051bda3b51221604190",
+      "catalogVersionId": "6451a6d6-7187-59cb-ad00-9677f5bc8d11",
+      "license": "Geometria original para Nagaira Office. Dell es marca de su titular; modelo ilustrativo no oficial.",
+      "author": "Produccion original para Nagaira Office mediante Blender",
+      "source": "tools/asset-production/warm_office_monitors.py"
+    },
+    {
+      "id": "marca-estudio-calido-v2.png",
+      "uri": "/scene/templates/assets/marca-estudio-calido-v2.png",
+      "name": "Logo Nagaira Code · composición compacta",
+      "category": "Identidad",
+      "type": "FOTO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "24fa67bbc5443f54f7c3a99e361c2108419e918007166cc4b1dd5227c62a34e0",
+      "catalogVersionId": "cc009259-4650-57f6-8efd-004455523282",
+      "license": "Identidad de Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/office_brand_sign.py"
+    },
+    {
+      "id": "accesorios-director-sin-separador-v1.glb",
+      "uri": "/scene/templates/assets/accesorios-director-sin-separador-v1.glb",
+      "name": "Accesorios de escritorio sin separador",
+      "category": "Decoración",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.7710000276565552,
+          0.0,
+          0.15300001204013824
+        ],
+        "max": [
+          0.7950000762939453,
+          0.11000001430511475,
+          0.42799997329711914
+        ]
+      },
+      "sha256": "f980ca5af3c3e775afca9b5a45656863452472b531145d790c57b0dbfa756e4b",
+      "catalogVersionId": "3f68a0d3-e738-5700-8a5c-cbe8318e575d",
+      "license": "Geometría original para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/director_accessories.py"
+    },
+    {
+      "id": "accesorios-limpios-analista-v1.glb",
+      "uri": "/scene/templates/assets/accesorios-limpios-analista-v1.glb",
+      "name": "Accesorios sin cuadernos ? Analista",
+      "category": "Decoración",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.9100000262260437,
+          0.0,
+          -0.4280000627040863
+        ],
+        "max": [
+          0.9100000262260437,
+          0.34000009298324585,
+          0.37300002574920654
+        ]
+      },
+      "sha256": "a05a3af6ff4b964254b4664231dba04db583cb3f1439494a16a2934b78a5e7a9",
+      "catalogVersionId": "86080e5c-a8e7-5704-af06-89fa0d59db38",
+      "license": "Geometría original para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/clean_desk_accessories.py"
+    },
+    {
+      "id": "accesorios-limpios-director-v1.glb",
+      "uri": "/scene/templates/assets/accesorios-limpios-director-v1.glb",
+      "name": "Accesorios sin cuadernos ? Director",
+      "category": "Decoración",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "bounds": {
+        "min": [
+          -0.7710000276565552,
+          0.0,
+          0.15300001204013824
+        ],
+        "max": [
+          0.46999990940093994,
+          0.11000001430511475,
+          0.37300002574920654
+        ]
+      },
+      "sha256": "748f3191d3534bca0df48cd3f108d5ffbc6a49acb141c433f536ed0c6d4105dc",
+      "catalogVersionId": "4c7344ec-12a0-5e84-ae7b-c66f62efc384",
+      "license": "Geometría original para Nagaira Office.",
+      "author": "Nagaira Office",
+      "source": "tools/asset-production/clean_desk_accessories.py"
+    },
+    {
+      "id": "ventana-soleada-posterior-1-v1.glb",
+      "uri": "/scene/templates/assets/ventana-soleada-posterior-1-v1.glb",
+      "name": "Ventana soleada · posterior-1",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "2a11277f179ef5a2516b11f6744dc6369e40f7a9268c7339e1e3278c0d1bf7c7",
+      "catalogVersionId": "3f1bf150-8909-5abe-b9c7-38f878752cf4",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/sunny_windows.py",
+      "bounds": {
+        "min": [
+          -2.6708927750587463,
+          0,
+          -0.1544642448425293
+        ],
+        "max": [
+          2.6708927750587463,
+          1.8803574442863464,
+          0.1544642448425293
+        ]
+      }
+    },
+    {
+      "id": "ventana-soleada-posterior-2-v1.glb",
+      "uri": "/scene/templates/assets/ventana-soleada-posterior-2-v1.glb",
+      "name": "Ventana soleada · posterior-2",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "2de8ffaa041c412caded25d5413afe0abfb63ca800fbe26c8a2184208b024b77",
+      "catalogVersionId": "c5bee2bf-d0e5-5966-b4d3-8f279b538e60",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/sunny_windows.py",
+      "bounds": {
+        "min": [
+          -1.808392882347107,
+          0,
+          -0.1544642448425293
+        ],
+        "max": [
+          1.8083930015563965,
+          1.8803574442863464,
+          0.1544642448425293
+        ]
+      }
+    },
+    {
+      "id": "ventana-soleada-lateral-v1.glb",
+      "uri": "/scene/templates/assets/ventana-soleada-lateral-v1.glb",
+      "name": "Ventana soleada · lateral",
+      "category": "Ventanas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "62337d7e24909ab162f011fee036926536d027172eea60075ec8f5c6ee601a63",
+      "catalogVersionId": "1909185b-a185-55dd-acca-3e92f8e37000",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/sunny_windows.py",
+      "bounds": {
+        "min": [
+          -0.7300000190734863,
+          0.0,
+          -0.05000000074505806
+        ],
+        "max": [
+          0.7300000190734863,
+          1.3500000480562449,
+          0.15000000223517418
+        ]
+      }
+    },
+    {
+      "id": "ventana-soleada-posterior-1-v2.glb",
+      "uri": "/scene/templates/assets/ventana-soleada-posterior-1-v2.glb",
+      "name": "Ventana soleada · posterior-1",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "cdd8ca1fad5389b02af6de059fb546d69b395d262a792a487760d8264091a290",
+      "catalogVersionId": "f8937eff-2879-58d0-856d-6eae2743cf66",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/sunny_windows.py",
+      "bounds": {
+        "min": [
+          -2.6708927750587463,
+          0,
+          -0.1544642448425293
+        ],
+        "max": [
+          2.6708927750587463,
+          1.8803574442863464,
+          0.1544642448425293
+        ]
+      }
+    },
+    {
+      "id": "ventana-soleada-posterior-2-v2.glb",
+      "uri": "/scene/templates/assets/ventana-soleada-posterior-2-v2.glb",
+      "name": "Ventana soleada · posterior-2",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "3ba963b1a473e2e2022ca86079e7672277987db8e9ac42e777c4a21599c14182",
+      "catalogVersionId": "f3ca7b90-874a-5a53-b16c-43211f3757f0",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/sunny_windows.py",
+      "bounds": {
+        "min": [
+          -1.808392882347107,
+          0,
+          -0.1544642448425293
+        ],
+        "max": [
+          1.8083930015563965,
+          1.8803574442863464,
+          0.1544642448425293
+        ]
+      }
+    },
+    {
+      "id": "ventana-soleada-lateral-v2.glb",
+      "uri": "/scene/templates/assets/ventana-soleada-lateral-v2.glb",
+      "name": "Ventana soleada · lateral",
+      "category": "Ventanas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "aedf40f7b5c60311914c1ddc8af38ad626818ad61c5f43ad2086b53e9b0bca16",
+      "catalogVersionId": "2c84d931-04b0-562b-a269-655b640d7bd9",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/sunny_windows.py",
+      "bounds": {
+        "min": [
+          -0.7300000190734863,
+          0.0,
+          -0.05000000074505806
+        ],
+        "max": [
+          0.7300000190734863,
+          1.3500000480562449,
+          0.15000000223517418
+        ]
+      }
+    },
+    {
+      "id": "ventana-controlable-posterior-1-v1.glb",
+      "uri": "/scene/templates/assets/ventana-controlable-posterior-1-v1.glb",
+      "name": "Ventana con persiana regulable · posterior-1",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "4a2463738077b0bd2d487c06ff3a682e2124f28d75e4cce3d3e241da239eee8f",
+      "catalogVersionId": "11437ddd-e955-5b60-87e6-5c18462cccb1",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/controllable_windows.py",
+      "bounds": {
+        "min": [
+          -2.6708927750587463,
+          0,
+          -0.1544642448425293
+        ],
+        "max": [
+          2.6708927750587463,
+          1.8803574442863464,
+          0.1544642448425293
+        ]
+      }
+    },
+    {
+      "id": "ventana-controlable-posterior-2-v1.glb",
+      "uri": "/scene/templates/assets/ventana-controlable-posterior-2-v1.glb",
+      "name": "Ventana con persiana regulable · posterior-2",
+      "category": "Estudio cálido",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "ab31a13f61aad7384f042c5308623566ca6569c209e254b0746a421acc1c3624",
+      "catalogVersionId": "e098920d-6fc8-54e7-ba39-10261ec23edc",
+      "license": "Recurso original Nagaira; plantas de Poly Haven, CC0.",
+      "author": "Nagaira Office; plantas: Poly Haven",
+      "source": "tools/asset-production/controllable_windows.py",
+      "bounds": {
+        "min": [
+          -1.808392882347107,
+          0,
+          -0.1544642448425293
+        ],
+        "max": [
+          1.8083930015563965,
+          1.8803574442863464,
+          0.1544642448425293
+        ]
+      }
+    },
+    {
+      "id": "ventana-controlable-lateral-v1.glb",
+      "uri": "/scene/templates/assets/ventana-controlable-lateral-v1.glb",
+      "name": "Ventana con persiana regulable · lateral",
+      "category": "Ventanas",
+      "type": "OBJETO",
+      "scope": "GLOBAL",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "ffe4f0207ac7e22079f60f59104648384585f08ddf03953b9db710bacaa4f227",
+      "catalogVersionId": "84ea49f6-d8c9-5f4d-8c0e-1d676575539d",
+      "license": "Recurso original producido para el proyecto Nagaira Office.",
+      "author": "Produccion original Nagaira Office mediante Blender",
+      "source": "tools/asset-production/controllable_windows.py",
+      "bounds": {
+        "min": [
+          -0.7300000190734863,
+          0.0,
+          -0.05000000074505806
+        ],
+        "max": [
+          0.7300000190734863,
+          1.3500000480562449,
+          0.15000000223517418
+        ]
+      }
+    }
+  ]
+}

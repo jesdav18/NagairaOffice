@@ -1,0 +1,17 @@
+
+namespace Nagaira.Office.Features.Modelos.Application.Dtos;
+
+public sealed record GuardarModeloDto(
+    Guid ProveedorId,
+    string Nombre,
+    string? Descripcion,
+    string Identificador,
+    decimal? CostoEntrada,
+    decimal? CostoSalida,
+    long? VentanaContexto,
+    int? MaxTokensSalida,
+    decimal? CalidadEstimada,
+    DateTimeOffset? FechaUltimaSincronizacion,
+    string OrigenDatos,
+    string? Moneda = null,
+    long? UnidadPrecioTokens = null);

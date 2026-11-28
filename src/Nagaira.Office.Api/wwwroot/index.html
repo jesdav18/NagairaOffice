@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087f70">
+<title>Nagaira Office</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/scene/scene.css?v=clean-ui-2">
+<link rel="stylesheet" href="/scene/catalog.css?v=clean-ui-2">
+<link rel="stylesheet" href="/scene/editor.css?v=clean-ui-2">
+<link rel="stylesheet" href="/scene/contextual.css?v=clean-ui-2">
+<link rel="stylesheet" href="/scene/loading.css?v=clean-ui-2">
+<script type="module" src="/scene/viewer.js?v=replace-image-1"></script>
+<link rel="stylesheet" href="/forms.css?v=character-panel-layout-1">
+<script src="/ui.js?v=clean-ui-2" defer></script>
+</head>
+<body class="office-loading" data-auth="/api/autenticacion" data-catalog="/api/catalogo-grafico">
+<main id="scene" data-resources="/scene/templates/resources.json" data-state="loading"></main>
+<p id="placement-feedback" role="alert" hidden></p>
+<header class="topbar">
+<div class="identity"><h1 id="office-name">Estudio c&#225;lido</h1></div>
+<div class="top-actions"><div id="ambient-global-controls" role="group" aria-label="Estado de la oficina"><span id="ambient-session" role="status">Conectando...</span><button id="ambient-save" class="primary-action" hidden>Guardar y activar personajes</button><button id="ambient-start" title="Activar las actividades de todos los personajes" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>Activar personajes</button><button id="ambient-stop" title="Detener las actividades de todos los personajes" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Detener personajes</button></div><button id="open-editor" aria-pressed="false">Construir</button><button id="session-button">Ingresar</button><button id="open-ambient">Personajes</button><button id="open-appearances">Mi oficina</button><button id="open-catalog">Catálogo</button><button id="open-settings">Configuración</button></div>
+</header>
+<section class="selection" id="selection" aria-label="Objeto seleccionado" hidden>
+<button class="close" id="deselect" aria-label="Cerrar ficha" title="Cerrar ficha"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button><div class="eyebrow" id="selection-type"></div><h2 id="selection-name"></h2><code id="selection-position"></code><button id="selection-chat" type="button" hidden aria-label="Chatear con el personaje" title="Chatear con el personaje">Chatear</button><p id="selection-description">Selección y ubicación en la escena. Activá Construir para editar este elemento.</p>
+</section>
+<div class="bottom-left"><select id="scene-choice" hidden aria-label="Plantilla"><option value="/scene/templates/estudio-calido.json">Estudio c&#225;lido</option></select><span class="hint">Arrastrá para desplazar · Rueda para acercar · Clic para seleccionar</span></div>
+<nav class="toolbar" aria-label="Controles de cámara">
+<button id="rotate-left" aria-label="Girar cámara a la izquierda" title="Girar a la izquierda"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v6h6M3 9a9 9 0 1 1 0 6"/></svg></button><button id="rotate-right" aria-label="Girar cámara a la derecha" title="Girar a la derecha"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3v6h-6M21 9a9 9 0 1 0 0 6"/></svg></button><span class="separator"></span><button id="zoom-out" aria-label="Alejar" title="Alejar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="home" aria-label="Encuadrar oficina" title="Encuadrar oficina"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z"/></svg></button><button id="zoom-in" aria-label="Acercar" title="Acercar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span class="separator"></span><button id="grid" aria-label="Mostrar cuadrícula" title="Cuadrícula" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
+</nav>
+
+<section id="office-loader" class="office-loader" aria-label="Cargando oficina">
+<div class="loader-content">
+<div class="loader-mark" aria-hidden="true">N</div>
+<p class="loader-brand">NAGAIRA OFFICE</p>
+<h2 id="loader-title">Cargando oficina</h2>
+<p id="load-status" role="status" aria-live="polite" hidden></p>
+<div class="loader-progress" aria-hidden="true"></div>
+
+<button id="retry" hidden>Volver a intentar</button>
+</div>
+</section>
+<a class="credit" href="/scene/assets/LICENSES.txt" target="_blank" rel="noopener">Recursos 3D · Poly Haven / CC0</a>
+<dialog id="character-chat-dialog" aria-labelledby="character-chat-title"><div class="dialog-head"><span id="character-chat-title">Conversación</span><button id="character-chat-close" aria-label="Cerrar conversación">Cerrar</button></div><iframe id="character-chat-frame" title="Conversación con el agente"></iframe></dialog>
+<dialog id="settings" aria-label="Configuración operativa"><div class="dialog-head"><span>Configuración</span><button id="close-settings">Volver a la oficina</button></div><iframe id="settings-frame" title="Configuración conectada al backend" data-src="/settings.html?v=settings-content-scroll-2"></iframe></dialog>
+<dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-title">
+<div class="dialog-head"><span id="auth-title">Tu cuenta en Nagaira</span><button id="auth-close" type="button" aria-label="Cerrar">×</button></div>
+<form id="auth-form"><p id="auth-notice" role="status" aria-live="polite"></p>
+<label id="auth-name-label" hidden>Nombre<input name="nombre" maxlength="150" autocomplete="name"></label>
+<label>Email<input name="email" type="email" required maxlength="254" autocomplete="username"></label>
+<label>Contraseña<input name="password" type="password" required maxlength="256" autocomplete="current-password"></label>
+<button type="submit">Ingresar</button></form></dialog>
+<dialog id="catalog-dialog" class="catalog-dialog" aria-labelledby="catalog-title">
+<div class="dialog-head"><span id="catalog-title">Biblioteca de recursos</span><div><button id="manage-access" type="button" hidden>Accesos</button> <button id="catalog-close" type="button">Volver a la oficina</button></div></div>
+<p id="catalog-notice" role="status" aria-live="polite"></p>
+<div class="catalog-layout">
+<section class="catalog-library"><label>Oficina<select id="catalog-office" aria-label="Oficina del catálogo"></select></label>
+<label>Tipo<select id="catalog-type"><option value="">Todos</option><option value="OBJETO">Mobiliario y objetos</option><option value="TEXTURA">Texturas y pisos</option><option value="FOTO">Fotografías</option><option value="PERSONAJE">Personajes</option><option value="DECORACION">Decoración</option></select></label>
+<div id="catalog-list"></div><div class="catalog-pagination"><button id="catalog-prev" type="button">Anterior</button><span id="catalog-page"></span><button id="catalog-next" type="button">Siguiente</button></div></section>
+<section class="catalog-center">
+<div id="catalog-detail" hidden><h2 id="catalog-name"></h2><select id="catalog-version" aria-label="Versión del recurso"></select><p id="catalog-version-info"></p>
+<div id="catalog-preview" aria-label="Vista previa del recurso"></div>
+<label>Animación de vista previa<select id="catalog-clips"><option value="-1">Sin animación</option></select></label>
+<label class="check-label"><input id="catalog-reviewed" type="checkbox">Revisé escala, orientación, pivote, materiales y apariencia.</label>
+<div class="catalog-actions"><button id="catalog-use" type="button" disabled>Usar en la oficina</button><button id="catalog-publish" type="button" disabled>Publicar versión</button><button id="catalog-archive" type="button">Eliminar del catálogo</button></div>
+<details><summary>Información técnica y licencia</summary><pre id="catalog-report"></pre></details></div>
+<p class="catalog-note">Usá los recursos publicados para construir y decorar la oficina. Las animaciones se previsualizan sin ejecutar agentes ni consumir tokens.</p>
+</section>
+<section class="catalog-import-panel"><div class="import-heading"><h2 id="import-title">Importar recurso nuevo</h2><button id="catalog-new" type="button">Nuevo</button></div>
+<form id="catalog-import"><p id="import-limits"></p>
+<label>Nombre<input name="nombre" required maxlength="150"></label>
+<label>Categoría<select name="categoriaId" id="import-category" required></select></label>
+<div class="editor-row"><button type="button" id="category-new">Nueva categoría</button><button type="button" id="category-edit">Renombrar</button></div>
+<div id="category-editor" hidden><label>Nombre de categoría<input id="category-name" maxlength="100"></label><p id="category-scope"></p><button type="button" id="category-save">Guardar categoría</button><button type="button" id="category-cancel">Cancelar</button></div>
+<label>Tipo<select name="tipo" id="import-type"><option value="OBJETO">Mobiliario / objeto GLB</option><option value="PERSONAJE">Personaje GLB con esqueleto y clips</option><option value="FOTO">Fotografía PNG / JPEG</option><option value="TEXTURA">Textura PNG / JPEG</option></select></label>
+<label>Disponibilidad<select name="oficinaId" id="import-office"></select></label>
+<label>Autor<input name="autor" required maxlength="200"></label>
+<label>Licencia o permiso de uso<input name="licencia" required maxlength="500" placeholder="CC0, CC-BY, creación propia…"></label>
+<label>Archivo<input name="archivo" type="file" accept=".glb,.png,.jpg,.jpeg" required></label>
+<label class="check-label"><input id="import-standard" type="checkbox" required>Tengo derechos de uso. Para GLB: metros, eje Y vertical, frente +Z y pivote de apoyo correcto.</label>
+<button type="submit">Importar y revisar</button></form></section>
+</div></dialog>
+<dialog id="members-dialog" class="auth-dialog" aria-labelledby="members-title"><div class="dialog-head"><span id="members-title">Nueva cuenta de catálogo</span><button id="members-close" type="button" aria-label="Cerrar">×</button></div>
+<form id="member-form"><p id="member-notice" role="status" aria-live="polite"></p>
+<label>Nombre<input name="nombre" required maxlength="150" autocomplete="off"></label>
+<label>Email<input name="email" type="email" required maxlength="254" autocomplete="off"></label>
+<label>Contraseña<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label>
+<label>Oficinas privadas<select id="member-offices" name="oficinas" multiple size="4"></select></label>
+<label>Permiso en esas oficinas<select name="rol"><option value="LECTOR">Consultar recursos publicados</option><option value="EDITOR">Importar, revisar y publicar recursos</option></select></label>
+<button type="submit">Crear cuenta</button></form></dialog>
+<aside id="ambient-panel" class="ambient-panel" hidden aria-label="Personajes y actividades">
+<div class="ambient-heading"><h2>Personajes</h2><div class="ambient-heading-actions"><button id="ambient-info" type="button" class="icon-button" aria-label="Ayuda de personajes y actividades" aria-expanded="false" aria-controls="ambient-help" title="Información"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></svg></button><button id="ambient-close" type="button" class="icon-button" aria-label="Cerrar personajes" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
+<div id="ambient-help" class="ambient-help" hidden><p>Elegí un personaje para configurarlo o indicarle una actividad.</p><p>El ambiente inicia automáticamente. Guardá los cambios desde Construir antes de iniciar las actividades.</p><p>Las actividades ambientales no consumen IA. El estado del agente muestra sus tareas reales.</p></div>
+
+<p id="ambient-notice" role="status"></p>
+<section class="ambient-section"><div class="ambient-section-heading"><label for="ambient-actor">Personaje</label><span id="ambient-add-slot"></span></div><select id="ambient-actor"></select><div class="ambient-character-actions"><button id="ambient-chat" title="Chatear con el agente">Chatear</button><button id="ambient-configure" title="Configurar personaje y agente">Configurar</button></div><div id="ambient-states" aria-live="polite"></div></section>
+<section class="ambient-section"><label for="ambient-action">Actividad</label><select id="ambient-action"></select><div class="ambient-activity-actions"><button id="ambient-do" class="primary-action">Realizar actividad</button><button id="ambient-cancel">Cancelar</button></div></section></aside>
+<dialog id="actor-dialog" class="appearance-dialog" aria-labelledby="actor-title"><div class="dialog-head"><span id="actor-title">Personaje y puesto</span><div class="ambient-heading-actions"><button id="actor-info" type="button" class="icon-button" aria-label="Ayuda de configuración del personaje" aria-expanded="false" aria-controls="actor-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></svg></button><button id="actor-close" type="button" class="icon-button" aria-label="Cerrar configuración del personaje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
+<form id="actor-form" class="appearance-body"><div id="actor-help" class="ambient-help" hidden>Elegí las animaciones del personaje. Para caminar usá una animación sin desplazamiento incorporado. Guardar personaje conserva la configuración y los cambios pendientes de la oficina.</div><p id="actor-notice" role="status"></p><label>Agente real<select name="agentId"></select></label><label>Puesto o cargo<input name="jobTitle" type="text" maxlength="120" placeholder="Ej.: Analista de datos"></label><label>Lugar de trabajo<select name="workplaceId"></select></label>
+<label>Animación de reposo<select name="idleClip" required></select></label><label>Animación de caminar<select name="walkClip" required></select></label>
+<label>Velocidad (m/s)<input name="speed" type="number" min=".1" max="3" step=".1" required></label><label>Radio de separación (m)<input name="radius" type="number" min=".1" max="1" step=".05" required></label>
+<label><span><input name="autonomous" type="checkbox"> Actividades autónomas</span></label><button type="submit">Guardar personaje</button></form></dialog>
+<dialog id="appearances-dialog" class="appearance-dialog simple-appearance" aria-labelledby="appearance-title">
+<div class="dialog-head"><span id="appearance-title">Mi oficina</span><button id="appearances-close" type="button" class="icon-button" aria-label="Volver a la oficina" title="Volver a la oficina"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div class="appearance-body">
+<p id="appearance-notice" role="status" aria-live="polite" hidden></p>
+<label id="appearance-office-field" hidden>Oficina<select id="appearance-office"></select></label>
+<form id="appearance-form">
+<label for="appearance-name">Nombre de la oficina</label>
+<input id="appearance-name" maxlength="150" required autocomplete="organization">
+<div class="editor-row"><button id="appearance-save" type="submit" class="icon-button" aria-label="Guardar" title="Guardar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/></svg></button></div>
+</form>
+
+<section id="saved-designs" hidden><h2>Dise&#241;os guardados</h2>
+<label>Dise&#241;o<select id="appearance-choice"></select></label>
+<button id="appearance-load" type="button" class="icon-button" aria-label="Usar este diseño" title="Usar este diseño"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 10h18l-3 10H5L3 10Z"/></svg></button><button id="appearance-delete" type="button" class="icon-button" aria-label="Eliminar dise?o" title="Eliminar dise?o"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></section>
+<section id="template-selection" hidden><h2>Seleccionar plantilla</h2><div id="office-templates" class="office-templates"></div></section>
+</div></dialog>
+<aside id="editor" class="editor" aria-label="Editor de construcción" hidden>
+<h2>Construir</h2><div id="editor-state">Modo construcción</div>
+<p id="editor-notice" role="status" aria-live="polite">Elegí una herramienta o seleccioná un objeto.</p>
+<div class="editor-row"><button id="editor-undo" disabled>Deshacer</button><button id="editor-redo" disabled>Rehacer</button></div>
+<label>Ajuste a cuadrícula<select id="editor-snap"><option value="0.5">50 cm</option><option value="0.25">25 cm</option><option value="0.1">10 cm</option><option value="0.01">1 cm</option></select></label>
+<details open><summary>Construcción y decoración</summary>
+<div class="editor-grid"><label>Ancho (m)<input id="build-width" type="number" min="0.1" max="100" step=".1" value="4"></label><label>Fondo (m)<input id="build-depth" type="number" min="0.1" max="100" step=".1" value="4"></label><label>Alto pared<input id="build-height" type="number" min="0.1" max="10" step=".1" value="2.8"></label></div>
+<div class="editor-grid two"><label>Acabado<input id="build-color" type="color" value="#e0d5be"></label><label>Apoyo muebles (m)<input id="build-elevation" type="number" min="0" max="100" step=".01" value="0"></label></div>
+<div class="editor-row"><button id="editor-floor">Colocar piso</button><button id="editor-wall">Colocar pared</button><button id="editor-library">Abrir catálogo</button></div>
+<small>Elegí un recurso publicado y pulsá «Usar en la oficina». Las texturas se aplican a la superficie seleccionada. R gira antes de colocar.</small>
+</details>
+<button id="cancel-placement" hidden>Cancelar colocación · Escape</button>
+<section id="placement-size" hidden>
+<label>Tamaño antes de colocar<input id="placement-scale" type="number" min=".1" max="10" step="any" value="1"></label>
+<div class="editor-row"><button id="placement-smaller" type="button">Reducir a la mitad</button><button id="placement-larger" type="button">Duplicar tamaño</button></div>
+<small>1 es el tamaño original; 0.5 es la mitad. Ajustá la vista previa y después hacé clic para colocarlo.</small>
+</section>
+<p id="editor-no-selection">Seleccioná un objeto o superficie para editarlo.</p>
+<form id="edit-properties" hidden>
+<h3>Elemento seleccionado</h3><label>Nombre<input name="name" required maxlength="150"></label>
+<div class="editor-row"><button type="button" id="editor-move">Mover con clic</button><button type="button" id="editor-copy">Duplicar</button><button type="button" id="editor-rotate">Girar 90°</button><button type="button" id="editor-delete">Eliminar</button></div>
+<div class="editor-grid"><label>X (m)<input name="x" type="number" required step="any"></label><label>Altura (m)<input name="y" type="number" required step="any"></label><label>Z (m)<input name="z" type="number" required step="any"></label></div>
+<label>Orientación (grados)<input name="rotation" type="number" required step="any"></label>
+<div id="surface-properties"><div class="editor-grid"><label>Ancho<input name="width" type="number" min=".01" max="100" step="any"></label><label>Alto<input name="height" type="number" min=".01" max="100" step="any"></label><label>Fondo<input name="depth" type="number" min=".01" max="100" step="any"></label></div>
+<div class="editor-grid two"><label>Color<input name="color" type="color"></label><label>Rugosidad<input name="roughness" type="number" min="0" max="1" step="any"></label><label>Opacidad<input name="opacity" type="number" min="0" max="1" step="any"></label><label>Repetir textura<input name="repeat" type="number" min=".01" max="100" step="any"></label></div><button id="editor-remove-texture" type="button">Quitar textura</button></div>
+<div id="instance-properties"><label><span><input name="enabled" type="checkbox" checked> Disponible para actividades</span></label><label>Escala uniforme<input name="scale" type="number" min=".1" max="10" step="any" value="1"></label><button id="editor-interactions" type="button">Configurar interacciones</button></div>
+<p><button type="submit">Aplicar propiedades</button></p></form>
+<small>Guardá tus cambios desde Apariencias. Eliminar mobiliario no elimina agentes, conversaciones ni tareas.</small>
+</aside>
+<dialog id="interactions-dialog" class="interactions-dialog" aria-labelledby="interaction-title">
+<div class="dialog-head"><span id="interaction-title">Interacciones del objeto</span><button id="interaction-close">Volver al editor</button></div>
+<div class="interaction-layout"><p>Configurá acciones y secuencias compatibles. Los puntos usan coordenadas locales del objeto, en metros; la orientación indica hacia dónde mira el personaje. Las acciones con el mismo grupo comparten una plaza. Su ejecución, navegación y ocupación se incorporan en la fase 5.</p>
+<div id="interaction-list"></div><p><button id="interaction-new">Nueva acción</button></p>
+<form id="interaction-form" class="interaction-form">
+<label>Nombre de la acción<input name="name" required maxlength="100" placeholder="Preparar café, sentarse, abrir…"></label>
+<label>Grupo de ocupación / plaza<input name="group" required maxlength="100" value="puesto-1"></label>
+<div class="editor-grid"><label>Punto local X<input name="x" type="number" required step=".01" value="0"></label><label>Punto local Y<input name="y" type="number" required step=".01" value="0"></label><label>Punto local Z<input name="z" type="number" required step=".01" value="0"></label></div>
+<label>Orientación local (grados)<input name="orientation" type="number" required step="1" value="0"></label>
+<label>Personaje compatible<select name="actor"></select></label><small>Para usar sus animaciones, incorporá primero el personaje desde el catálogo.</small>
+<label><span><input name="enabled" type="checkbox" checked> Requiere objeto habilitado</span></label><p>Siempre requiere plaza libre y ruta disponible.</p>
+<h3>Secuencia · duración en segundos</h3><div id="interaction-steps"></div>
+<div class="editor-row"><button id="interaction-add-step" type="button">Agregar paso</button><button id="interaction-remove" type="button">Eliminar acción</button><button type="submit">Añadir acción al borrador</button></div>
+</form><p id="interaction-notice" role="status"></p><button id="interaction-apply">Aplicar acciones al objeto</button></div></dialog>
+<noscript>Activá JavaScript para visualizar la oficina 3D.</noscript>
+</body>
+</html>

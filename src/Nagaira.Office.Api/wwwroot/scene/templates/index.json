@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "estudio-calido",
+      "name": "Nagaira · estudio cálido",
+      "description": "4 puestos y despacho del director · salón y cocina · mobiliario independiente y logo reemplazable.",
+      "scene": "/scene/templates/estudio-calido.json",
+      "resources": "/scene/templates/resources.json",
+      "preview": "/scene/templates/estudio-calido.png"
+    }
+  ]
+}

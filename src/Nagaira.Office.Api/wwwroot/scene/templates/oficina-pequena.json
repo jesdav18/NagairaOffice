@@ -1,0 +1,672 @@
+{
+  "schemaVersion": 1,
+  "environment": {
+    "background": "#e8e3d9",
+    "hdr": "/scene/assets/studio_small_09.hdr",
+    "exposure": 1.1,
+    "sun": [
+      -6,
+      12,
+      6
+    ],
+    "intensity": 3
+  },
+  "camera": {
+    "target": [
+      0,
+      0.5,
+      0
+    ],
+    "distance": 26,
+    "span": 9.5,
+    "minZoom": 0.55,
+    "maxZoom": 3.5
+  },
+  "grid": {
+    "size": 24,
+    "divisions": 48,
+    "color": "#c2b5a0"
+  },
+  "name": "Nagaira · oficina pequeña",
+  "instances": [
+    {
+      "id": "ca2cc727-e90d-51c2-966d-3a0ec354990e",
+      "name": "Ventana del despacho",
+      "resource": "ventana-persiana-v1.glb",
+      "position": [
+        2.5,
+        0.85,
+        -4.5
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "a7affdfa-6c91-53b6-a47e-15942f976709",
+      "name": "Ventana zona de descanso",
+      "resource": "ventana-persiana-v1.glb",
+      "position": [
+        -5.0,
+        0.85,
+        2.25
+      ],
+      "rotation": 90,
+      "scale": 1
+    },
+    {
+      "id": "f102017d-9341-5019-afa9-331b0dc772dd",
+      "name": "Estanteria de roble",
+      "resource": "estanteria-roble-v1.glb",
+      "position": [
+        -4.55,
+        0,
+        -4.25
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "22cd2709-7906-534d-aa67-e6b9de42d514",
+      "name": "Estanteria de roble",
+      "resource": "estanteria-roble-v1.glb",
+      "position": [
+        -1.0,
+        0,
+        -4.25
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "4e6a2c71-3778-5c0d-b445-71f5b7980e7a",
+      "name": "Spot de pared",
+      "resource": "spot-carril-v1.glb",
+      "position": [
+        -4.0,
+        2.4,
+        -4.3
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "1cd3a5f6-5398-582c-a862-bd4ad94e1210",
+      "name": "Spot de pared",
+      "resource": "spot-carril-v1.glb",
+      "position": [
+        -2.5,
+        2.4,
+        -4.3
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "1edf1e42-75c4-55d7-a19a-abde9f991641",
+      "name": "Spot de pared",
+      "resource": "spot-carril-v1.glb",
+      "position": [
+        -1,
+        2.4,
+        -4.3
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "600fd4fd-5589-5e1e-8de8-3e5ef2236eb6",
+      "name": "Escritorio 1",
+      "resource": "escritorio-roble-v1.glb",
+      "position": [
+        -2,
+        0,
+        -1.8
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "ae2df9bb-a4bf-5a4d-987b-775d6bf2e01e",
+      "name": "Silla 1",
+      "resource": "silla-ergonomica-v1.glb",
+      "position": [
+        -2,
+        0,
+        -0.9500000000000001
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "799e06e2-77b2-5240-921f-e987753cd545",
+      "name": "Monitor Dell 1",
+      "resource": "monitor-dell-horizontal-v1.glb",
+      "position": [
+        -2,
+        0.76,
+        -1.92
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "7dd5c1b5-d0ae-5a45-8afc-66b5fe332902",
+      "name": "Retratera 1",
+      "resource": "retratera-v1.glb",
+      "position": [
+        -1.45,
+        0.76,
+        -1.8
+      ],
+      "rotation": 0,
+      "scale": 0.8
+    },
+    {
+      "id": "49197c2d-59a3-5d52-b8eb-ea843e905486",
+      "name": "Escritorio 2",
+      "resource": "escritorio-roble-v1.glb",
+      "position": [
+        0.4,
+        0,
+        -1.8
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "17bddcfd-2549-5253-b68c-fca07452eba7",
+      "name": "Silla 2",
+      "resource": "silla-ergonomica-v1.glb",
+      "position": [
+        0.4,
+        0,
+        -0.9500000000000001
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "9a68fa0d-1afe-5605-b1d5-3a2667012c6d",
+      "name": "Monitor Dell 2",
+      "resource": "monitor-dell-horizontal-v1.glb",
+      "position": [
+        0.4,
+        0.76,
+        -1.92
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "6ef06bee-8f77-51c3-a2bf-5b98770f166b",
+      "name": "Retratera 2",
+      "resource": "retratera-v1.glb",
+      "position": [
+        0.9500000000000001,
+        0.76,
+        -1.8
+      ],
+      "rotation": 0,
+      "scale": 0.8
+    },
+    {
+      "id": "c473b924-2092-5ff8-9595-112adb13c484",
+      "name": "Alfombra descanso",
+      "resource": "alfombra-piedra-v1.glb",
+      "position": [
+        -2.8499999999999996,
+        0.002,
+        2.5
+      ],
+      "rotation": 0,
+      "scale": 1.45
+    },
+    {
+      "id": "4b598c04-07c6-58f3-869e-c272020f01e2",
+      "name": "Sofa descanso",
+      "resource": "sofa-piedra-v1.glb",
+      "position": [
+        -4.2,
+        0.03,
+        2.5
+      ],
+      "rotation": 90,
+      "scale": 1
+    },
+    {
+      "id": "47564acd-426d-569d-9dc6-8ff75bdb87f8",
+      "name": "Mesa de cafe",
+      "resource": "mesa-cafe-v1.glb",
+      "position": [
+        -2.9,
+        0.03,
+        2.5
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "4b27b290-a7ef-5bad-94e3-447a4d38df03",
+      "name": "Puf descanso",
+      "resource": "puf-tejido-v1.glb",
+      "position": [
+        -2.3499999999999996,
+        0.03,
+        3.5
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "10374990-1828-5db6-9067-9e4f63b4e48e",
+      "name": "Planta descanso",
+      "resource": "potted_plant_02:1",
+      "position": [
+        -4.05,
+        0,
+        0.8
+      ],
+      "rotation": 0,
+      "scale": 1.4
+    },
+    {
+      "id": "e0dfb65e-8683-5b13-b01b-2a3c555f6303",
+      "name": "Cocina y fregadero",
+      "resource": "cocina-fregadero-v1.glb",
+      "position": [
+        3.25,
+        0,
+        1.2999999999999998
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "045e69ef-ad03-5391-878a-33c76e239586",
+      "name": "Encimera de cafe",
+      "resource": "barra-roble-v1.glb",
+      "position": [
+        1.0499999999999998,
+        0,
+        1.2999999999999998
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "44323579-80ea-5a82-9437-9ae6566911af",
+      "name": "Refrigerador",
+      "resource": "refri-grafito-v1.glb",
+      "position": [
+        -0.3999999999999999,
+        0,
+        1.2999999999999998
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "20ea966d-191b-5434-b427-37259ed05afa",
+      "name": "Cafetera",
+      "resource": "cafetera-v1.glb",
+      "position": [
+        0.6000000000000001,
+        1.015,
+        1.2999999999999998
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "6796f8d5-6b4a-5e75-bc19-8f90227e06a6",
+      "name": "Microondas",
+      "resource": "microondas-v1.glb",
+      "position": [
+        1.35,
+        1.015,
+        1.2999999999999998
+      ],
+      "rotation": 0,
+      "scale": 0.8
+    },
+    {
+      "id": "81206548-3dff-54d9-9e3f-2d38b841fc19",
+      "name": "Barra cocina",
+      "resource": "barra-roble-v1.glb",
+      "position": [
+        2.45,
+        0,
+        3.0
+      ],
+      "rotation": 0,
+      "scale": 0.9
+    },
+    {
+      "id": "0b4f4735-c6e0-510a-b5ba-76ec6ade39bb",
+      "name": "Lampara colgante",
+      "resource": "lampara-colgante-v1.glb",
+      "position": [
+        2.45,
+        2.0,
+        3.0
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "d0246c0e-bb3b-59c0-ba9d-517d3890d9bb",
+      "name": "Banco cocina",
+      "resource": "banco-terracota-v1.glb",
+      "position": [
+        2.45,
+        0,
+        3.65
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "7fcd7071-6e6c-5d45-973a-9a0c60a843d2",
+      "name": "Barra cocina",
+      "resource": "barra-roble-v1.glb",
+      "position": [
+        4.05,
+        0,
+        3.0
+      ],
+      "rotation": 0,
+      "scale": 0.9
+    },
+    {
+      "id": "82d3ded3-a147-5968-8a07-737320ecf5aa",
+      "name": "Lampara colgante",
+      "resource": "lampara-colgante-v1.glb",
+      "position": [
+        4.05,
+        2.0,
+        3.0
+      ],
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "6202cbde-affd-5018-8e04-67a104c06cdb",
+      "name": "Banco cocina",
+      "resource": "banco-terracota-v1.glb",
+      "position": [
+        4.05,
+        0,
+        3.65
+      ],
+      "rotation": 180,
+      "scale": 1
+    },
+    {
+      "id": "7c874ca2-910a-5904-a357-9e53ed633532",
+      "name": "Planta despacho",
+      "resource": "potted_plant_02:1",
+      "position": [
+        4.35,
+        0,
+        -3.85
+      ],
+      "rotation": 0,
+      "scale": 1.4
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "6f7b32f3-7caa-5f1a-a552-45b25c455199",
+      "name": "Piso de roble",
+      "size": [
+        10,
+        0.12,
+        9
+      ],
+      "position": [
+        0,
+        -0.06,
+        0
+      ],
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "floor",
+      "rotation": 0,
+      "texture": "piso-roble-tablones-v1.png",
+      "repeat": [
+        5.0,
+        4.5
+      ]
+    },
+    {
+      "id": "d6c6422f-2ecc-5fc4-9b68-c0fdfcfefa23",
+      "name": "Pared marca",
+      "size": [
+        5.0,
+        2.8,
+        0.15
+      ],
+      "position": [
+        -2.5,
+        1.4,
+        -4.5
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 0
+    },
+    {
+      "id": "db32ef6f-c0a2-56f4-8273-ac295c38298d",
+      "name": "Ventana del despacho · Antepecho",
+      "size": [
+        5.0,
+        0.85,
+        0.15
+      ],
+      "position": [
+        2.5,
+        0.425,
+        -4.5
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 0
+    },
+    {
+      "id": "0d949b38-e4b2-56da-af96-de6dee663d9c",
+      "name": "Ventana del despacho · Dintel",
+      "size": [
+        5.0,
+        0.6,
+        0.15
+      ],
+      "position": [
+        2.5,
+        2.5,
+        -4.5
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 0
+    },
+    {
+      "id": "e35004aa-b5a3-5464-81cd-01f73a06213b",
+      "name": "Ventana del despacho · lateral",
+      "size": [
+        1.8,
+        1.35,
+        0.15
+      ],
+      "position": [
+        0.8999999999999999,
+        1.525,
+        -4.5
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 0
+    },
+    {
+      "id": "20256a1c-8476-5275-bd80-6b5146207504",
+      "name": "Ventana del despacho · lateral",
+      "size": [
+        1.8,
+        1.35,
+        0.15
+      ],
+      "position": [
+        4.1,
+        1.525,
+        -4.5
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 0
+    },
+    {
+      "id": "fdf39f78-de54-50ad-b143-de96c433cd39",
+      "name": "Ventana zona de descanso · Antepecho",
+      "size": [
+        4.5,
+        0.85,
+        0.15
+      ],
+      "position": [
+        -5.0,
+        0.425,
+        2.25
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 90
+    },
+    {
+      "id": "62877d4f-2c3c-5f7c-8132-ae7746f4fe6d",
+      "name": "Ventana zona de descanso · Dintel",
+      "size": [
+        4.5,
+        0.6,
+        0.15
+      ],
+      "position": [
+        -5.0,
+        2.5,
+        2.25
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 90
+    },
+    {
+      "id": "367b85d9-db11-5e21-aebc-22f9a51dc2ea",
+      "name": "Ventana zona de descanso · lateral",
+      "size": [
+        1.55,
+        1.35,
+        0.15
+      ],
+      "position": [
+        -5.0,
+        1.525,
+        3.725
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 90
+    },
+    {
+      "id": "d63bbd06-b782-576a-9f96-0181339542e5",
+      "name": "Ventana zona de descanso · lateral",
+      "size": [
+        1.55,
+        1.35,
+        0.15
+      ],
+      "position": [
+        -5.0,
+        1.525,
+        0.7749999999999999
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 90
+    },
+    {
+      "id": "99874544-d15d-5092-acbb-a0b83300a7fa",
+      "name": "Pared lateral",
+      "size": [
+        4.5,
+        2.8,
+        0.15
+      ],
+      "position": [
+        -5.0,
+        1.4,
+        -2.25
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 90
+    },
+    {
+      "id": "92c54f5d-55c8-588d-8c69-a1e80872d1f1",
+      "name": "Logo de empresa · reemplazable",
+      "size": [
+        2.5,
+        0.93,
+        0.018
+      ],
+      "position": [
+        -2.5,
+        1.9,
+        -4.41
+      ],
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "photo",
+      "rotation": 0,
+      "texture": "logo-nagaira-v1.png"
+    },
+    {
+      "id": "f643e2c8-50bf-5863-a694-eb68c518202c",
+      "name": "Pared cocina",
+      "size": [
+        5.2,
+        2.8,
+        0.15
+      ],
+      "position": [
+        2.3,
+        1.4,
+        0.7999999999999998
+      ],
+      "color": "#e5ddcb",
+      "roughness": 0.8,
+      "opacity": 1,
+      "kind": "wall",
+      "rotation": 0
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+Bundled license information:
+
+sweetalert2/dist/sweetalert2.all.js:
+  /*!
+  * sweetalert2 v11.26.26
+  * Released under the MIT License.
+  */
+
+three/build/three.core.js:
+three/build/three.module.js:
+  /**
+   * @license
+   * Copyright 2010-2026 Three.js Authors
+   * SPDX-License-Identifier: MIT
+   */

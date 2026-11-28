@@ -1,0 +1,60 @@
+Personajes y rutinas compartidas
+================================
+
+Generación del primer personaje:
+  .work/blender/blender-4.5.9-windows-x64/blender.exe --background --factory-startup --python tools/asset-production/office_agent.py -- assets/drafts/office-agent/v1
+
+Validación/publicación (usar un directorio y versión nuevos para cualquier cambio del GLB publicado):
+  dotnet run --project tools/Nagaira.Office.CatalogImport -- --package assets/drafts/office-agent/v1/catalog-package.json
+  Añadir --apply para registrar el archivo y su versión en el catálogo configurado.
+
+El modelo es un primer asset articulado original, simplificado respecto a la ilustración conceptual.
+preview.png es un render del modelo real. La ilustración aprobada no es un GLB.
+
+Uso:
+  Personajes > Agregar personaje > elegir modelo, agente y puesto > Colocar en la oficina.
+  Hacer clic en suelo libre y guardar la oficina. Luego iniciar el ambiente.
+  El selector Actividad permite órdenes manuales. Configurar personaje permite cambiar autonomía y puesto.
+
+Persistencia:
+  El catálogo guarda metadatos, versión y hash en PostgreSQL; el GLB queda en AlmacenGrafico.
+  El diseño guardado contiene personaje, agente, puesto e interacciones.
+  La sesión ambiental persiste posiciones, rutas, pasos, esperas y reservas en EstadoJson.
+  Ninguna rutina ambiental llama al proveedor IA.
+
+Contrato de animaciones:
+  idle, walk: reposo y marcha sin desplazamiento raíz.
+  sit, stand: transiciones de un segundo; el asiento base está a 0.50 m.
+  work, rest, watch_tv, play, eat_seated: posturas sentadas.
+  prepare_coffee, collect, drink, reach, microwave, eat: actividades de pie.
+  carry_cup, door, greet, think, celebrate, error: clips adicionales.
+  Frente +Z, vertical Y, metros, origen en suelo. Ajustar offsetY al asiento.
+
+Rutinas: domain/office-routines.ts. actorResource vacío significa compartida.
+El motor exige todos los clips de la actividad antes de reservarla. Un modelo incompatible
+no recibe la actividad, aunque otro personaje en la escena la soporte.
+Los clips pueden repetirse durante la duración del paso. Posición y orientación del lugar son locales al mueble.
+Una nueva oficina o un mueble con geometría distinta necesita puntos de interacción revisados;
+los valores iniciales corresponden a Estudio cálido, no a cualquier mueble con igual nombre.
+
+Reservas:
+  El grupo del sofá comparte descanso/TV/Play. deviceId impide usar la misma TV desde dos puestos simultáneos.
+  Espera manual máxima 45 s. Cancelar dentro del asiento mantiene la reserva hasta salir.
+  La marcha usa navegación y colisiones; al finalizar se despeja el acceso y se regresa al origen.
+  Las ejecuciones reales EN_CURSO priorizan el puesto asignado.
+
+Límites de esta primera integración:
+  Los baños de la plantilla son fachadas: la rutina representa el tiempo dentro ocultando el personaje;
+  no existe un baño interior transitable. La hoja de las puertas de baño usa una bisagra visual procedural.
+  TV y juego muestran una pantalla ilustrativa, no reproducen video ni ejecutan videojuegos.
+  El control/taza/comida son accesorios del personaje, no inventario persistente de objetos recogidos.
+  Solo el primer banco de la barra tiene una ruta accesible en la distribución actual.
+  Las rutinas no consumen inventario de alimentos. Conversaciones y reuniones quedan fuera de esta entrega.
+
+Actualizaci?n de interacciones (2026-11-27):
+  La marcha reproduce la ruta autorizada entre respuestas del servidor.
+  El contacto de manos se ajusta a las mallas de teclado y rat?n de la plantilla.
+  La rutina de caf? reserva cafetera y banco; recoge, transporta, bebe sentado y devuelve la taza.
+  targetId y carryCup forman parte de los pasos guardados del dise?o.
+  DestinoPasoId y LlevaTaza persisten en EstadoJson durante la sesi?n.
+  Las revisiones existentes se conservan; la rutina nueva se guarda como una revisi?n nueva.

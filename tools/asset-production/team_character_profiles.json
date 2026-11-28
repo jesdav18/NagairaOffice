@@ -1,0 +1,11 @@
+{
+  "azul-lentes": {"name":"Sudadera azul y lentes","shoulder":0.18,"elbow":0.29,"wrist":0.39,"hand":0.44,"leg":0.13,"body":0.17,"restAngle":0.34},
+  "negra-cargo": {"name":"Sudadera negra y cargo beige","shoulder":0.18,"elbow":0.29,"wrist":0.40,"hand":0.44,"leg":0.14,"body":0.18,"restAngle":0.34},
+  "negra-auriculares": {"name":"Sudadera negra y auriculares","shoulder":0.21,"elbow":0.32,"wrist":0.43,"hand":0.47,"leg":0.14,"body":0.20,"restAngle":0.30},
+  "blanca-negro": {"name":"Blusa blanca y cabello negro","shoulder":0.17,"elbow":0.29,"wrist":0.40,"hand":0.44,"leg":0.13,"body":0.17,"restAngle":0.34},
+  "mezclilla-lentes": {"name":"Camisa de mezclilla y lentes","shoulder":0.28,"elbow":0.43,"wrist":0.55,"hand":0.59,"leg":0.19,"body":0.31,"restAngle":0.20},
+  "amarilla-vincha": {"name":"Suéter amarillo y vincha","shoulder":0.17,"elbow":0.29,"wrist":0.39,"hand":0.43,"leg":0.13,"body":0.18,"restAngle":0.34},
+  "morada-coleta": {"name":"Chaqueta morada y coleta","shoulder":0.18,"elbow":0.30,"wrist":0.40,"hand":0.44,"leg":0.14,"body":0.17,"restAngle":0.34},
+  "blanca-barba": {"name":"Camisa blanca y barba","shoulder":0.20,"elbow":0.31,"wrist":0.41,"hand":0.45,"leg":0.13,"body":0.18,"restAngle":0.34},
+  "verde-tablet": {"name":"Blusa verde y rizos","shoulder":0.17,"elbow":0.29,"wrist":0.39,"hand":0.43,"leg":0.13,"body":0.17,"restAngle":0.34}
+}

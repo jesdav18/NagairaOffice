@@ -1,0 +1,19 @@
+{
+  "name": "nagaira-office-viewer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && esbuild main.ts --bundle --format=esm --minify --outfile=../Nagaira.Office.Api/wwwroot/scene/viewer.js --legal-comments=external"
+  },
+  "dependencies": {
+    "sweetalert2": "11.26.26",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@types/three": "0.187.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
