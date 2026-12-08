@@ -34,7 +34,8 @@ public partial class TransporteExterno
             request.Content.Headers.ContentType = new(tipoContenido);
         }
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-        ReglasRegistro.Requerir(response.IsSuccessStatusCode, "El servidor Git no confirmo la operacion.");
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException("El servidor Git rechazo la solicitud.", null, response.StatusCode);
         await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
         using var bytes = new MemoryStream();
         var buffer = new byte[8192];

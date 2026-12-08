@@ -9,8 +9,14 @@ namespace Nagaira.Office.Features.CapacidadesConfiguracion.Infrastructure;
 [ApiController]
 [Authorize(Roles = "ADMIN")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class CapacidadesConfiguracionController(CapacidadesConfiguracionAppService service) : ControllerBase
+public sealed class CapacidadesConfiguracionController(CapacidadesConfiguracionAppService service, AccesoRepositorioAppService repositorios) : ControllerBase
 {
+    [HttpPost("{oficina:guid}/repositorios/probar")]
+    public Task<ResultadoAccesoRepositorio> ProbarRepositorio(Guid oficina, ProbarAccesoRepositorio datos, CancellationToken ct)
+    {
+        return repositorios.ProbarAsync(oficina, datos, ct);
+    }
+
     [HttpGet("{oficina:guid}")]
     public Task<object> Listar(Guid oficina, CancellationToken ct)
     {

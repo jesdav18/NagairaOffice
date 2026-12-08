@@ -61,7 +61,13 @@ public sealed partial class OrquestacionRepository
             await BloquearAsync(paso, "Se alcanzo el limite de ciclos o tiempo activo.", false, ct);
             return null;
         }
-        if (respuesta is not null) return paso;
+        if (respuesta is not null)
+        {
+            var entradaPersistida = await db.Set<Mensaje>().AsNoTracking()
+                .Where(x => x.EjecucionId == e.Id && x.ClaveOperacion == ClaveCiclo("entrada", e.Id, ciclo))
+                .Select(x => x.Contenido).SingleOrDefaultAsync(ct);
+            return paso with { EntradaPersistida = entradaPersistida };
+        }
         if (await db.Set<LlamadaModelo>().AnyAsync(x => x.EjecucionId == e.Id
             && (x.ClaveOperacion == ClaveCiclo("modelo", e.Id, ciclo) || x.ClaveOperacion == null && ciclo == 1), ct))
         {

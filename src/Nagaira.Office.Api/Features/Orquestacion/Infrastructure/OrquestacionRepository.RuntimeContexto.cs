@@ -61,9 +61,9 @@ public sealed partial class OrquestacionRepository
             var modo = rol.Value.GetProperty("modoAcceso").GetString()!;
             var tipos = rol.Value.GetProperty("tipos").EnumerateArray().Select(x => x.GetString()).ToArray();
             var candidatos = recursos.Where(x => tipos.Contains(x.Tipo)
-                && (x.EntornoEjecucionId == null || x.EntornoEjecucionId == entornoId)).Select(recurso => new
+                && (x.EntornoEjecucionId == null || x.EntornoEjecucionId == entornoId)).Select((recurso, indice) => new
             {
-                recursoId = recurso.Id, recurso.Nombre, recurso.Tipo, modoAcceso = modo,
+                referencia = "r" + (indice + 1), recursoId = recurso.Id, recurso.Nombre, recurso.Tipo, modoAcceso = modo,
                 autorizacion = AutorizacionHerramientas.Evaluar(reglas, new(oficina, agenteId,
                     accion.PermisoRequeridoId, accion.HerramientaId, accion.Id, recurso.Id,
                     entornoId, modo), Ahora).Nivel
@@ -92,7 +92,7 @@ public sealed partial class OrquestacionRepository
         }
         disponibles.Add(new
         {
-            accionId = accion.Id, accion.Nombre, accion.Descripcion,
+            referencia = "h" + (disponibles.Count + 1), adaptador, accionId = accion.Id, accion.Nombre, accion.Descripcion,
             esquemaEntrada = JsonSerializer.SerializeToElement(esquema),
             recursosPorRol = opciones, entornoId,
             autorizacionSinRecurso = opciones.Count == 0 ? nivel : null

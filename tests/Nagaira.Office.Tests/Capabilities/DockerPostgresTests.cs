@@ -134,6 +134,32 @@ public sealed class DockerPostgresTests
         process.VerifyNoOtherCalls(); storage.VerifyNoOtherCalls();
     }
 
+    [OrchestrationPostgresFact]
+    public async Task EjecutableInexistenteFallaSinEfectosNiIncertidumbre()
+    {
+        await using var f = await OrquestacionPostgresTests.Scope.Create();
+        var settings = Options.Create(new DockerWorkerOptions
+        {
+            Ejecutable = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".exe"), Contexto = "test",
+            DirectorioSnapshots = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()),
+            ImagenesAutorizadas = ["sha256:test"], MaxSnapshotBytes = 33554432,
+            MaxArchivos = 100, MaxAlmacenamientoBytes = 67108864, TiempoLimpiezaSegundos = 30
+        });
+        var pedido = await Preparar(f, settings, "PERMITIDO");
+        var storage = new Mock<IAlmacenEspacios>(MockBehavior.Strict);
+        var turno = new Mock<IAsyncDisposable>();
+        turno.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        storage.Setup(x => x.BloquearAsync(It.IsAny<PlanDocker>(), It.IsAny<CancellationToken>())).ReturnsAsync(turno.Object);
+        storage.Setup(x => x.LeerAsync(It.IsAny<PlanDocker>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<Guid, string>());
+        var motor = new MotorHerramientas(new InvocacionHerramientaRepository(f.Db, TimeProvider.System),
+            [new DockerAdaptador(new(settings), new ProcesoDocker(settings), storage.Object)]);
+        var resultado = await motor.EjecutarAsync(f.Office, pedido, default);
+        Assert.Equal("FALLIDA", resultado.Estado);
+        Assert.Equal("PROCESO_NO_INICIADO", resultado.ErrorCodigo);
+        Assert.Equal(0, resultado.CostoContabilizado);
+        storage.Verify(x => x.GuardarAsync(It.IsAny<PlanDocker>(), It.IsAny<IReadOnlyDictionary<Guid, string>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     internal static MotorHerramientas Motor(OfficeDbContext db, IOptions<DockerWorkerOptions> settings)
         => new(new InvocacionHerramientaRepository(db, TimeProvider.System),
             [new DockerAdaptador(new(settings), new ProcesoDocker(settings), new AlmacenEspacios(settings, TimeProvider.System))]);

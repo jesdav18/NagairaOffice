@@ -285,6 +285,12 @@
             });
           }
           const active = form.elements.activo.checked;
+          if (current === "recursos" && active && values.tipo === "REPOSITORIO"
+              && form.elements.resourceProtocol.value === "GIT_HTTPS"
+              && new URL(values.localizador).hostname === "github.com") {
+            button.textContent = "Verificando acceso...";
+            await verifyRepository(values.localizador, values.credencialId, form.elements.gitUser.value || null);
+          }
           const id = saveId;
           if (schemas[current].key) {
             await request(route(schemas[current].key) + "/" + officeId + "/" + id, "PUT", { revision: selected?.revision || 0, activo: active, datos: values });
@@ -307,6 +313,7 @@
           }
         } finally {
           button.disabled = false;
+          button.textContent = "Guardar";
         }
       };
       editor.querySelector("input, select, textarea")?.focus();
@@ -488,6 +495,11 @@
       panel.querySelector("select").onchange = () => update(true);
       update(false);
     }
+    async function verifyRepository(url, credentialId, user) {
+      const result = await request(base + "/repositorios/probar", "POST", { url, credencialId: credentialId || null, usuarioToken: user });
+      if (!result?.exito) throw new Error(result?.mensaje || "No se pudo verificar el acceso al repositorio.");
+      return result;
+    }
     function connectResource() {
       const editor = host.querySelector(".capability-editor");
       editor.hidden = false;
@@ -510,7 +522,7 @@
         </div>
         <p data-manual hidden>Us? la configuraci?n manual para conectar otros servicios, APIs o servidores MCP.</p>
         <p class="capability-error" role="alert" hidden></p>
-        <div class="actions"><button type="submit">Guardar recurso</button><button type="button" class="secondary" data-close>Cancelar</button></div>
+        <div class="actions"><button type="submit">Verificar y guardar recurso</button><button type="button" class="secondary" data-close>Cancelar</button></div>
       </form>`;
       const form = editor.querySelector("form");
       const access = document.createElement("details");
@@ -523,7 +535,7 @@
           <label>Autorización<select name="accessLevel"><option value="REQUIERE_APROBACION">Pedir aprobación antes de ejecutar</option><option value="PERMITIDO">Permitir</option><option value="PROHIBIDO">Prohibir</option></select></label>
         </div>${data.acciones?.length ? "" : '<p class="help">Todavía no hay acciones. Podés registrar el repositorio ahora y configurar sus herramientas después.</p>'}`;
       form.querySelector("[data-github-fields]").append(access);
-      const credentialId = crypto.randomUUID();
+      let credentialId = crypto.randomUUID();
       const resourceId = crypto.randomUUID();
       let storedCredential = null;
       let storedRepository = null;
@@ -545,11 +557,16 @@
         form.elements.token.required = tokenNeeded;
         form.querySelector("[data-token]").hidden = !tokenNeeded;
         form.querySelector("[data-token-help]").hidden = !tokenNeeded;
-        form.querySelector('[type="submit"]').textContent = manual ? "Abrir configuraci?n manual" : "Guardar recurso";
+        form.querySelector('[type="submit"]').textContent = manual ? "Abrir configuraci?n manual" : "Verificar y guardar recurso";
         if (!tokenNeeded) form.elements.token.value = "";
       };
       form.elements.service.onchange = update;
-      form.elements.credential.onchange = update;
+      form.elements.credential.onchange = () => {
+        storedCredential = null;
+        storedRepository = null;
+        if (!form.elements.credential.value) credentialId = crypto.randomUUID();
+        update();
+      };
       form.onsubmit = async event => {
         event.preventDefault();
         if (form.elements.service.value === "manual") {
@@ -592,10 +609,13 @@
             storedRepository = location;
             credential = credentialId;
             form.elements.token.value = "";
-            form.elements.credential.disabled = true;
+            form.elements.credential.add(new Option("Credencial guardada: " + name, credentialId));
+            form.elements.credential.value = credentialId;
             update();
           }
           if (storedRepository && storedRepository !== location) throw new Error("La credencial ya se guard? para el repositorio anterior. Volv? a ese enlace o cerr? el asistente para reutilizarla desde Credenciales.");
+          button.textContent = "Verificando acceso...";
+          await verifyRepository(location, credential, "x-access-token");
           const environment = form.elements.environment.value || null;
           if (!storedResource) await request(route("RecursoTrabajo") + "/" + officeId + "/" + resourceId, "PUT", {
             revision: 0, activo: true, datos: {
@@ -620,15 +640,15 @@
           }
           current = "recursos";
           await load();
-          notice(action ? "Repositorio y acceso guardados." : "Repositorio registrado. Configur? las herramientas y los permisos del agente antes de utilizarlo.");
+          notice(action ? "Lectura verificada. Repositorio y permiso del agente guardados." : "Repositorio guardado con acceso de lectura verificado. Configura los permisos de los agentes para utilizarlo.");
         } catch (error) {
-          errorBox.textContent = (storedResource ? "El repositorio ya se guard?. Reintent? para completar el acceso del agente. " : storedCredential ? "La credencial ya qued? guardada; se reutilizar? al reintentar. " : "") + error.message;
+          errorBox.textContent = (storedResource ? "El repositorio ya se guard?. Reintent? para completar el acceso del agente. " : storedCredential ? "La credencial quedo guardada. Podes seleccionar otra o ingresar un token nuevo. " : "") + error.message;
           errorBox.hidden = false;
         } finally {
           button.disabled = false;
           form.querySelectorAll("input,select,button[data-close]").forEach(input => input.disabled = false);
           if (storedResource) form.querySelectorAll("input,select").forEach(input => input.disabled = true);
-          else if (storedCredential) form.elements.credential.disabled = true;
+          button.textContent = "Verificar y guardar recurso";
         }
       };
       form.elements.repository.focus();

@@ -22,6 +22,44 @@ namespace Nagaira.Office.Tests.Capabilities;
 
 public sealed class ToolEngineTests
 {
+    [OrchestrationPostgresFact]
+    public async Task FalloDeInicioSePersisteSinIncertidumbreNiRepetirIdempotencia()
+    {
+        await using var scope = await OrquestacionPostgresTests.Scope.Create();
+        var pedido = await Preparar(scope, "PERMITIDO");
+        var adaptador = new Mock<IAdaptadorHerramienta>();
+        adaptador.SetupGet(x => x.Codigo).Returns("NATIVO_ARTEFACTOS");
+        adaptador.Setup(x => x.Validar(It.IsAny<ContextoHerramienta>(), It.IsAny<string>())).Returns(new CotizacionHerramienta(0, "USD"));
+        adaptador.Setup(x => x.EjecutarAsync(It.IsAny<ContextoHerramienta>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HerramientaNoIniciadaException());
+        var motor = new MotorHerramientas(new InvocacionHerramientaRepository(scope.Db, TimeProvider.System), [adaptador.Object]);
+        var resultado = await motor.EjecutarAsync(scope.Office, pedido, default);
+        Assert.Equal("FALLIDA", resultado.Estado);
+        Assert.Equal("PROCESO_NO_INICIADO", resultado.ErrorCodigo);
+        Assert.Equal("LIQUIDADA", resultado.EstadoReserva);
+        Assert.Equal(resultado.Id, (await motor.EjecutarAsync(scope.Office, pedido, default)).Id);
+        adaptador.Verify(x => x.EjecutarAsync(It.IsAny<ContextoHerramienta>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [OrchestrationPostgresFact]
+    public async Task RechazoHttpConservaCodigoSinRepetirOperacionIncierta()
+    {
+        await using var scope = await OrquestacionPostgresTests.Scope.Create();
+        var pedido = await Preparar(scope, "PERMITIDO");
+        var adaptador = new Mock<IAdaptadorHerramienta>();
+        adaptador.SetupGet(x => x.Codigo).Returns("NATIVO_ARTEFACTOS");
+        adaptador.Setup(x => x.Validar(It.IsAny<ContextoHerramienta>(), It.IsAny<string>())).Returns(new CotizacionHerramienta(0, "USD"));
+        adaptador.Setup(x => x.EjecutarAsync(It.IsAny<ContextoHerramienta>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("detalle externo que no debe persistirse", null, System.Net.HttpStatusCode.Unauthorized));
+        var motor = new MotorHerramientas(new InvocacionHerramientaRepository(scope.Db, TimeProvider.System), [adaptador.Object]);
+        var resultado = await motor.EjecutarAsync(scope.Office, pedido, default);
+        Assert.Equal("INCIERTA", resultado.Estado);
+        Assert.Equal("HTTP_401", resultado.ErrorCodigo);
+        Assert.Equal("INCIERTA", resultado.EstadoReserva);
+        Assert.Equal(resultado.Id, (await motor.EjecutarAsync(scope.Office, pedido, default)).Id);
+        adaptador.Verify(x => x.EjecutarAsync(It.IsAny<ContextoHerramienta>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Theory]
     [InlineData("{\"type\":\"integer\"}", "1", true)]
     [InlineData("{\"type\":\"integer\"}", "1.5", false)]

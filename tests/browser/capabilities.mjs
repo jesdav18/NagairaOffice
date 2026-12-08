@@ -180,10 +180,14 @@ try {
     assert.equal(await evaluate('document.querySelectorAll("[data-edit]").length'),0);
     await click('.inline-help summary');
     assert.equal(await evaluate('document.querySelector(".inline-help").open'),true);
-    await evaluate(`window.wizardSaved=[];window.failResource=true;
+    await evaluate(`window.wizardSaved=[];window.failResource=true;window.denyGit=true;window.gitChecks=[];
       window.openCapabilities({host:document.querySelector('#content'),officeId:'office',isCurrent:()=>true,
       routes:{CapacidadesConfiguracion:'config',ConexionHerramienta:'conexiones',AccionHerramienta:'acciones',RecursoTrabajo:'recursos',EntornoEjecucion:'entornos',Permiso:'permisos'},
       notice:()=>{},request:async(url,method='GET',body)=>{
+        if(url==='/config/office/repositorios/probar') {
+          window.gitChecks.push(body);
+          return window.denyGit ? {exito:false,mensaje:'GitHub denego el acceso (HTTP 403).'} : {exito:true,mensaje:'Lectura verificada.'};
+        }
         if(method==='PUT'){
           if(url.startsWith('/recursos/') && window.failResource){window.failResource=false;throw new Error('Fallo temporal');}
           window.wizardSaved.push({url,body});return body;
@@ -205,6 +209,12 @@ try {
     await until('window.wizardSaved.length===1');
     assert.equal(await evaluate('document.querySelector("[name=token]").value'),'');
     assert.equal(await evaluate('document.querySelector("[role=alert]").hidden'),false);
+    assert.equal(await evaluate('window.wizardSaved.some(x=>x.url.startsWith("/recursos/"))'),false);
+    assert.equal(await evaluate('document.querySelector("[role=alert]").textContent.includes("403")'),true);
+    assert.equal(await evaluate('window.gitChecks[0].credencialId===window.wizardSaved[0].url.split("/").pop()'),true);
+    await evaluate('window.denyGit=false');
+    await submit('[data-connect-form]');
+    await until('document.querySelector("[role=alert]").textContent.includes("Fallo temporal")');
     await submit('[data-connect-form]');
     await until('window.wizardSaved.length===4');
     assert.equal(await evaluate('window.wizardSaved.filter(x=>x.url.includes("/credenciales/")).length'),1);
@@ -235,6 +245,27 @@ try {
     await evaluate('document.querySelector("[name=service]").dispatchEvent(new Event("change"))');
     await submit('[data-connect-form]');
     assert.equal(await evaluate('!!document.querySelector("[name=tipoAdaptador]")'),true);
+    await evaluate(`window.editSaves=[];window.editDenied=true;
+      window.openCapabilities({host:document.querySelector('#content'),officeId:'office',isCurrent:()=>true,
+      routes:{CapacidadesConfiguracion:'config',ConexionHerramienta:'conexiones',AccionHerramienta:'acciones',RecursoTrabajo:'recursos',EntornoEjecucion:'entornos',Permiso:'permisos'},notice:()=>{},
+      request:async(url,method='GET',body)=>{
+        if(url==='/config/office/repositorios/probar')return {exito:!window.editDenied,mensaje:'GitHub denego el acceso (HTTP 403).'};
+        if(method==='PUT'){window.editSaves.push(body);return body;}
+        if(url==='/config/office')return {herramientas:[],credenciales:[{id:'existing',nombre:'Token guardado',activo:true}],agentes:[]};
+        if(url==='/recursos/office')return [{id:'repo',revision:3,activo:true,codigo:'repo',nombre:'Repositorio',tipo:'REPOSITORIO',localizador:'https://github.com/owner/repo.git',credencialId:'existing',configuracion:JSON.stringify({protocolo:'GIT_HTTPS',usuarioToken:'x-access-token'})}];
+        return [];
+      }});`);
+    await until("!!document.querySelector('[data-tab=recursos]')");
+    await enterAdministration();
+    await click('[data-tab=recursos]');
+    await click('[data-edit]');
+    await submit('.capability-editor form');
+    await until('document.querySelector("[role=alert]").textContent.includes("403")');
+    assert.equal(await evaluate('window.editSaves.length'),0);
+    await evaluate('window.editDenied=false');
+    await submit('.capability-editor form');
+    await until('window.editSaves.length===1');
+    assert.equal(await evaluate('window.editSaves[0].revision'),3);
     await evaluate(`window.environmentSaved=[];
       window.environmentData={codigo:'template',nombre:'Perfil',tipoAdaptador:'DOCKER',credencialId:null,
         configuracion:JSON.stringify({imagen:'sha256:authorized',maxSolicitudesGit:12,maxBytesGit:65536}),

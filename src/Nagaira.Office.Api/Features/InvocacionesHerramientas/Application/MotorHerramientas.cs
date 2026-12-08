@@ -30,6 +30,16 @@ public sealed class MotorHerramientas(IInvocacionHerramientaRepository repositor
             ReglasConfiguracion.JsonSeguro(resultado.Json, "resultado");
             ReglasRegistro.Requerir(resultado.Costo >= 0, "Costo invalido.");
         }
+        catch (HerramientaNoIniciadaException)
+        {
+            resultado = null;
+            error = "PROCESO_NO_INICIADO";
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode.HasValue)
+        {
+            resultado = null;
+            error = "HTTP_" + (int)ex.StatusCode.Value;
+        }
         catch (Exception)
         {
             resultado = null;

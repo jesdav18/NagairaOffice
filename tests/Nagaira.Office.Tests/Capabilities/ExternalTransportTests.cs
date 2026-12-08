@@ -10,6 +10,22 @@ namespace Nagaira.Office.Tests.Capabilities;
 
 public sealed class ExternalTransportTests
 {
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task GitConservaEstadoHttpSinExponerCuerpo(HttpStatusCode estado)
+    {
+        var transport = new TransportePrueba(SinSecreto(), _ => new(estado)
+        {
+            Content = new StringContent("contenido externo sensible")
+        });
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() => transport.EnviarAsync(
+            Peticion(), null, "application/x-git-upload-pack-request", null, default));
+        Assert.Equal(estado, error.StatusCode);
+        Assert.DoesNotContain("contenido externo sensible", error.Message);
+    }
+
     [Fact]
     public async Task TransporteInyectaSecretoSoloEnCabeceraYRedactaEco()
     {

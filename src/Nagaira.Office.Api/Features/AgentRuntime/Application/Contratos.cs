@@ -4,7 +4,10 @@ using Nagaira.Office.Features.InvocacionesHerramientas.Domain;
 namespace Nagaira.Office.Features.AgentRuntime.Application;
 
 public sealed record PasoRuntime(Guid OficinaId, Guid EjecucionId, Guid Token, int Ciclo,
-    int MaxCorrecciones, int Correcciones, SolicitudRouter? Solicitud, string? Respuesta, double SegundosRestantes);
+    int MaxCorrecciones, int Correcciones, SolicitudRouter? Solicitud, string? Respuesta, double SegundosRestantes)
+{
+    public string? EntradaPersistida { get; init; }
+}
 
 public interface IRuntimeRepository
 {

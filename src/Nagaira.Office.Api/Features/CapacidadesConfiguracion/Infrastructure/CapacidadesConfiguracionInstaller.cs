@@ -11,5 +11,6 @@ public sealed class CapacidadesConfiguracionInstaller : IInstaller
         services.AddScoped<ICapacidadesConfiguracionRepository, CapacidadesConfiguracionRepository>();
         services.AddScoped<ReglasCapacidades>();
         services.AddScoped<CapacidadesConfiguracionAppService>();
+        services.AddScoped<AccesoRepositorioAppService>();
     }
 }

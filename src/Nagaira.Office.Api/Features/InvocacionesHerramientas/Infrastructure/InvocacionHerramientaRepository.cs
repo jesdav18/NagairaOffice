@@ -146,7 +146,8 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
         await Bloquear(oficina, ct);
         var invocacion = await db.Set<InvocacionHerramienta>().SingleAsync(x => x.OficinaId == oficina && x.Id == id, ct);
         if (invocacion.Estado != "EN_CURSO" || invocacion.TokenArrendamiento != token) return invocacion;
-        if (resultado is null) invocacion.MarcarIncierta(token, error ?? "RESULTADO_NO_CONFIRMADO", Ahora);
+        if (resultado is null && error == "PROCESO_NO_INICIADO") invocacion.FallarSinIniciar(token, Ahora);
+        else if (resultado is null) invocacion.MarcarIncierta(token, error ?? "RESULTADO_NO_CONFIRMADO", Ahora);
         else
         {
             var ejecucion = await db.Set<Ejecucion>().AsNoTracking().SingleAsync(x => x.Id == invocacion.EjecucionId, ct);

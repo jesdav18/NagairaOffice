@@ -39,9 +39,13 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
         DecisionHerramientaRuntime? decision;
         try
         {
-            decision = DecisionRuntime.Leer(paso.Respuesta!);
+            decision = DecisionRuntime.Leer(paso.Respuesta!, paso.EntradaPersistida);
         }
-        catch (Exception ex) when (ex is JsonException or DomainValidationException or KeyNotFoundException or InvalidOperationException)
+        catch (DomainValidationException ex)
+        {
+            return await Corregir(repository, paso, ex.Message, ct);
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
         {
             return await Corregir(repository, paso, "Respuesta invalida: devuelve una accion JSON del protocolo.", ct);
         }
@@ -57,9 +61,9 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
             await repository.FinalizarAsync(paso, ct);
             return false;
         }
-        catch (DomainValidationException)
+        catch (DomainValidationException ex)
         {
-            return await Corregir(repository, paso, "La decision no cumple las reglas vigentes de la solicitud.", ct);
+            return await Corregir(repository, paso, ex.Message, ct);
         }
     }
 
@@ -81,7 +85,14 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
             }
             if (invocacion.Estado is "INCIERTA" or "EN_CURSO")
             {
-                await repository.BloquearAsync(paso, "La herramienta tiene un resultado sin confirmar; no se repetira.", true, ct);
+                var motivo = invocacion.ErrorCodigo switch
+                {
+                    "HTTP_401" => "El servidor rechazo la autenticacion de la herramienta (HTTP 401). Revisa la credencial configurada. No se repetira la operacion.",
+                    "HTTP_403" => "El servidor denego el acceso de la herramienta (HTTP 403). Revisa los permisos de la credencial. No se repetira la operacion.",
+                    "HTTP_404" => "El servidor no encontro el recurso o no permite verlo con esta credencial (HTTP 404). Revisa el destino y su acceso. No se repetira la operacion.",
+                    _ => "La herramienta tiene un resultado sin confirmar; no se repetira."
+                };
+                await repository.BloquearAsync(paso, motivo, true, ct);
                 return false;
             }
             await repository.ResultadoAsync(paso, invocacion, ct);
@@ -89,9 +100,9 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
             await repository.BloquearAsync(paso, "Se alcanzo el limite de correcciones del agente.", false, ct);
             return false;
         }
-        catch (DomainValidationException)
+        catch (DomainValidationException ex)
         {
-            return await Corregir(repository, paso, "La herramienta no pudo iniciarse. Copia accionId y entornoId exactos de herramientas. Revisa esquemaEntrada y recursosPorRol: los identificadores son UUID, no nombres ni URLs. Los parametros deben coincidir con los recursos y roles declarados. Revisa tambien permisos y limites.", ct);
+            return await Corregir(repository, paso, ex.Message, ct);
         }
     }
 

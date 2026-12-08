@@ -94,7 +94,7 @@ public sealed class AgentRuntimeTests
             if(n == 2)
             {
                 Assert.Contains("ERROR_RUNTIME", r.Texto);
-                Assert.Contains("entornoId exactos", r.Texto);
+                Assert.Contains("Entorno no disponible", r.Texto);
                 return Task.FromResult(Decision(pedido));
             }
             Assert.Contains("documento real", r.Texto);
@@ -118,7 +118,7 @@ public sealed class AgentRuntimeTests
             {
                 Assert.Contains(pedido.AccionId.ToString(), r.Texto);
                 Assert.DoesNotContain("Localizador", r.Texto);
-                return Task.FromResult(Decision(pedido));
+                return Task.FromResult("""{"accion":"herramienta","referencia":"h1","parametros":{}}""");
             }
             Assert.Contains("documento real", r.Texto);
             return Task.FromResult("{\"accion\":\"entregar\",\"texto\":\"Documento leido y verificado\"}");

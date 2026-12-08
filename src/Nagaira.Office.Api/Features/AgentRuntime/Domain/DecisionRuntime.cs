@@ -11,7 +11,7 @@ public sealed record DecisionHerramientaRuntime(string Accion, Guid AccionId, Gu
 
 public static class DecisionRuntime
 {
-    public static DecisionHerramientaRuntime? Leer(string texto)
+    public static DecisionHerramientaRuntime? Leer(string texto, string? entradaPersistida = null)
     {
         using var doc = JsonDocument.Parse(JsonOperacion.Canonico(texto));
         if (doc.RootElement.GetProperty("accion").GetString() != "herramienta")
@@ -19,6 +19,8 @@ public static class DecisionRuntime
             ReglasDecision.Leer(texto);
             return null;
         }
+        if (doc.RootElement.TryGetProperty("referencia", out _))
+            return ResolverReferenciaRuntime.Resolver(doc.RootElement, entradaPersistida);
         var decision = JsonSerializer.Deserialize<DecisionHerramientaRuntime>(texto,
             new JsonSerializerOptions(JsonSerializerDefaults.Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow });
         ReglasRegistro.Requerir(decision is not null && decision.AccionId != Guid.Empty

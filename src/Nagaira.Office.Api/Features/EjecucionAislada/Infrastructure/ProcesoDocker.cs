@@ -18,7 +18,14 @@ public sealed class ProcesoDocker(IOptions<DockerWorkerOptions> options, ITransp
         using var detencion = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var token = detencion.Token;
         using var proceso = Crear(Argumentos(plan, nombre));
-        proceso.Start();
+        try
+        {
+            proceso.Start();
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            throw new Nagaira.Office.Features.InvocacionesHerramientas.Application.HerramientaNoIniciadaException();
+        }
         var maxRespuesta = checked((long)plan.MaxSnapshot * plan.Espacios.Count * 2 + plan.MaxSalida * 8L + 65536);
         var salida = Vigilar(LeerMensajes(proceso, plan, maxRespuesta, token), detencion);
         var errores = Vigilar(LeerLimitado(proceso.StandardError, plan.MaxSalida, token), detencion);

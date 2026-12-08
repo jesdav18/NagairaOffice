@@ -109,6 +109,19 @@ public sealed class InvocacionHerramienta
         Version++;
     }
 
+    public void FallarSinIniciar(Guid token, DateTimeOffset ahora)
+    {
+        Exigir(Estado == "EN_CURSO" && TokenArrendamiento == token);
+        Estado = "FALLIDA";
+        EstadoReserva = "LIQUIDADA";
+        CostoConfirmado = 0;
+        ErrorCodigo = "PROCESO_NO_INICIADO";
+        FechaFin = ahora;
+        TokenArrendamiento = null;
+        ArrendamientoHasta = null;
+        Version++;
+    }
+
     public void MarcarIncierta(Guid? token, string codigo, DateTimeOffset ahora)
     {
         Exigir(Estado == "EN_CURSO" && TokenArrendamiento == token);
