@@ -178,6 +178,11 @@ public sealed partial class OrquestacionRepository
         {
             Exigir(c.Estado is "CANCELADA" or "ACEPTADA" or "BLOQUEADA", "Cancela la solicitud antes de eliminarla.");
             Exigir(!await db.Set<Ejecucion>().AnyAsync(e=>e.ConversacionId==c.Id&&(e.Estado=="EN_CURSO"||e.Estado=="PAUSA_SOLICITADA"||e.Estado=="PENDIENTE"||e.ArrendamientoHasta>Ahora),ct), "Espera a que termine la ejecuci\u00f3n en curso antes de eliminar la solicitud.");
+            Exigir(!await db.Set<Ejecucion>().IgnoreQueryFilters().AnyAsync(e=>e.ConversacionId==c.Id&&e.Estado=="INCIERTA",ct), "La solicitud tiene una ejecucion sin confirmar. Resuelve su resultado antes de eliminarla.");
+            Exigir(!await (from i in db.Set<Nagaira.Office.Features.InvocacionesHerramientas.Domain.InvocacionHerramienta>()
+                join e in db.Set<Ejecucion>().IgnoreQueryFilters() on i.EjecucionId equals e.Id
+                where e.ConversacionId==c.Id && (i.Estado=="EN_CURSO"||i.Estado=="INCIERTA"||i.EstadoReserva=="INCIERTA")
+                select i.Id).AnyAsync(ct), "La solicitud tiene operaciones o costos sin confirmar. Resuelvelos antes de eliminarla; sus recursos siguen reservados.");
             await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Conversaciones" SET "Activo"=false,"FechaModificacion"={Ahora} WHERE "Id"={c.Id}""",ct);
             if(c.SolicitudId.HasValue)
                 await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Solicitudes" SET "Activo"=false,"Version"="Version"+1,"FechaModificacion"={Ahora} WHERE "Id"={c.SolicitudId}""",ct);

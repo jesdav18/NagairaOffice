@@ -23,6 +23,26 @@ namespace Nagaira.Office.Tests.Capabilities;
 public sealed class ToolEngineTests
 {
     [OrchestrationPostgresFact]
+    public async Task EliminarNoOcultaOperacionInciertaAunqueSeCanceleSuEjecucion()
+    {
+        await using var f = await OrquestacionPostgresTests.Scope.Create();
+        var pedido = await Preparar(f, "PERMITIDO");
+        var adaptador = new Mock<IAdaptadorHerramienta>();
+        adaptador.SetupGet(x => x.Codigo).Returns("NATIVO_ARTEFACTOS");
+        adaptador.Setup(x => x.Validar(It.IsAny<ContextoHerramienta>(), It.IsAny<string>())).Returns(new CotizacionHerramienta(0, "USD"));
+        adaptador.Setup(x => x.EjecutarAsync(It.IsAny<ContextoHerramienta>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new IOException());
+        var motor = new MotorHerramientas(new InvocacionHerramientaRepository(f.Db, TimeProvider.System), [adaptador.Object]);
+        Assert.Equal("INCIERTA", (await motor.EjecutarAsync(f.Office, pedido, default)).Estado);
+        var id = (await f.Db.Set<Ejecucion>().AsNoTracking().SingleAsync()).ConversacionId!.Value;
+        await f.Repo.Controlar(f.Office, f.User, id, "cancelar", default);
+        var error = await Assert.ThrowsAsync<DomainValidationException>(() => f.Repo.Controlar(f.Office, f.User, id, "eliminar", default));
+        Assert.Contains("operaciones o costos sin confirmar", error.Message);
+        await using var db = f.NewDb();
+        Assert.True((await db.Set<Nagaira.Office.Features.Conversaciones.Domain.Entities.Conversacion>().SingleAsync()).Activo);
+        Assert.Equal("INCIERTA", (await db.Set<InvocacionHerramienta>().SingleAsync()).Estado);
+        Assert.NotEmpty(await db.Set<InvocacionHerramientaRecurso>().ToArrayAsync());
+    }
+    [OrchestrationPostgresFact]
     public async Task FalloDeInicioSePersisteSinIncertidumbreNiRepetirIdempotencia()
     {
         await using var scope = await OrquestacionPostgresTests.Scope.Create();

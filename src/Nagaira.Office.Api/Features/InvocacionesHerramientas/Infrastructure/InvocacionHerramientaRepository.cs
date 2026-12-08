@@ -130,12 +130,17 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
                 where uso.OficinaId == ejecucion.OficinaId && uso.RecursoId == recurso.Recurso.Id
                     && (i.Estado == "EN_CURSO" || i.Estado == "INCIERTA")
                     && (uso.ModoAcceso != "LECTURA" || recurso.Uso.ModoAcceso != "LECTURA")
-                select uso).AnyAsync(ct);
-            ReglasRegistro.Requerir(!ocupacion, "El recurso tiene una operacion incompatible en curso o sin confirmar.");
+                select new { i.Id, i.Estado }).FirstOrDefaultAsync(ct);
+            if (ocupacion is not null)
+                throw new DomainConflictException(
+                    $"El recurso {recurso.Recurso.Id} esta ocupado por la invocacion {ocupacion.Id} ({ocupacion.Estado}). "
+                    + (ocupacion.Estado == "INCIERTA"
+                        ? "Revisa el resultado de esa operacion antes de reintentar esta solicitud."
+                        : "Espera a que termine esa operacion antes de reintentar esta solicitud."));
         }
         var ocupadas = await db.Set<InvocacionHerramienta>().CountAsync(x => x.OficinaId == ejecucion.OficinaId
             && (x.Estado == "EN_CURSO" || x.Estado == "INCIERTA"), ct);
-        ReglasRegistro.Requerir(ocupadas < politica.MaxHerramientasConcurrentes, "No hay capacidad disponible para herramientas.");
+        if (ocupadas >= politica.MaxHerramientasConcurrentes) throw new DomainConflictException("No hay capacidad disponible para herramientas. Revisa las invocaciones en curso o sin confirmar antes de reintentar.");
     }
 
     public async Task<InvocacionHerramienta> FinalizarAsync(Guid oficina, Guid id, Guid token,

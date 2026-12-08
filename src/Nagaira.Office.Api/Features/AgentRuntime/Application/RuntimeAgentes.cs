@@ -100,6 +100,12 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
             await repository.BloquearAsync(paso, "Se alcanzo el limite de correcciones del agente.", false, ct);
             return false;
         }
+        catch (DomainConflictException ex)
+        {
+            // La herramienta no inicio: el conflicto externo no se corrige consultando al modelo.
+            await repository.BloquearAsync(paso, ex.Message, false, ct);
+            return false;
+        }
         catch (DomainValidationException ex)
         {
             return await Corregir(repository, paso, ex.Message, ct);

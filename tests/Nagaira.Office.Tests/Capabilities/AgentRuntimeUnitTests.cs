@@ -1,3 +1,4 @@
+using Nagaira.Office.Features.Shared.Domain;
 using Moq;
 using Nagaira.Office.Features.AgentRuntime.Application;
 using Nagaira.Office.Features.InvocacionesHerramientas.Application;
@@ -55,4 +56,35 @@ public sealed class AgentRuntimeUnitTests
         repository.Verify(x => x.BloquearAsync(It.IsAny<PasoRuntime>(), It.IsAny<string>(), true, It.IsAny<CancellationToken>()), Times.Once);
         repository.Verify(x => x.GuardarRespuestaAsync(It.IsAny<PasoRuntime>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
-}
+    [Fact]
+    public async Task RecursoOcupadoBloqueaSinPedirCorreccionesAlModelo()
+    {
+        var router = new Mock<IRouterAppService>(MockBehavior.Strict);
+        var repository = new Mock<IRuntimeRepository>();
+        var tools = new Mock<IInvocacionHerramientaRepository>();
+        var ejecucion = Guid.NewGuid();
+        var token = Guid.NewGuid();
+        var oficina = Guid.NewGuid();
+        var respuesta = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            accion = "herramienta", accionId = Guid.NewGuid(),
+            parametros = new { }, recursos = Array.Empty<object>()
+        });
+        var paso = new PasoRuntime(oficina, ejecucion, token, 1, 2, 0, null, respuesta, 60);
+        repository.Setup(x => x.CargarPasoAsync(ejecucion, token,
+            It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>())).ReturnsAsync(paso);
+        const string motivo = "El recurso esta ocupado por una invocacion INCIERTA.";
+        tools.Setup(x => x.PrepararAsync(oficina, It.IsAny<SolicitarHerramienta>(),
+            It.IsAny<IReadOnlyDictionary<string, IAdaptadorHerramienta>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DomainConflictException(motivo));
+
+        var runtime = new RuntimeAgentes(router.Object, new MotorHerramientas(tools.Object, []));
+        await runtime.EjecutarAsync(repository.Object, ejecucion, token, default);
+
+        repository.Verify(x => x.BloquearAsync(paso, motivo, false, It.IsAny<CancellationToken>()), Times.Once);
+        repository.Verify(x => x.ObservarAsync(It.IsAny<PasoRuntime>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()), Times.Never);
+        tools.Verify(x => x.PrepararAsync(oficina, It.IsAny<SolicitarHerramienta>(),
+            It.IsAny<IReadOnlyDictionary<string, IAdaptadorHerramienta>>(), It.IsAny<CancellationToken>()), Times.Once);
+        router.VerifyNoOtherCalls();
+    }}
