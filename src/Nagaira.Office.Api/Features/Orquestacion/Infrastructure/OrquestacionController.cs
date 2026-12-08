@@ -15,6 +15,8 @@ public sealed class OrquestacionController(OrquestacionAppService service):Contr
     [HttpPost("{office:guid}/solicitudes")] public Task<object> Create(Guid office,CrearSolicitud data,CancellationToken ct)=>service.Crear(office,Usuario,data,ct);
     [HttpGet("{office:guid}/solicitudes")] public Task<object> List(Guid office,CancellationToken ct)=>service.Listar(office,Usuario,ct);
     [HttpGet("{office:guid}/solicitudes/{id:guid}")] public Task<object> Detail(Guid office,Guid id,CancellationToken ct)=>service.Detalle(office,Usuario,id,ct);
+    [HttpDelete("{office:guid}/solicitudes/{id:guid}")]
+    public async Task<IActionResult> Delete(Guid office,Guid id,CancellationToken ct){await service.Controlar(office,Usuario,id,"eliminar",ct);return NoContent();}
     [HttpPost("{office:guid}/solicitudes/{id:guid}/{operation:regex(^(pausar|reanudar|cancelar)$)}")]
     public async Task<IActionResult> Control(Guid office,Guid id,string operation,CancellationToken ct){await service.Controlar(office,Usuario,id,operation,ct);return NoContent();}
     [HttpPost("{office:guid}/aprobaciones/{id:guid}")]

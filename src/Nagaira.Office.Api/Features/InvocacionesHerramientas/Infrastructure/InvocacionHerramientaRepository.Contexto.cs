@@ -22,7 +22,7 @@ public sealed partial class InvocacionHerramientaRepository
     private async Task<ContextoHerramienta> Contexto(Ejecucion ejecucion, SolicitarHerramienta pedido, CancellationToken ct)
     {
         var oficina = ejecucion.OficinaId;
-        var accion = await db.Set<AccionHerramienta>().SingleAsync(x => x.Id == pedido.AccionId && x.OficinaId == oficina && x.Activo, ct);
+        var accion = await db.Set<AccionHerramienta>().SingleOrDefaultAsync(x => x.Id == pedido.AccionId && x.OficinaId == oficina && x.Activo, ct) ?? throw new DomainValidationException("Accion no disponible. Usa accionId del catalogo.");
         var herramienta = await db.Set<Herramienta>().SingleAsync(x => x.Id == accion.HerramientaId && (x.OficinaId == oficina || x.OficinaId == null), ct);
         ReglasRegistro.Requerir(herramienta.Activo && await db.Set<Agente>().AnyAsync(x => x.Id == ejecucion.AgenteId && x.OficinaId == oficina, ct)
             && await db.Set<AgenteHerramienta>().AnyAsync(x => x.AgenteId == ejecucion.AgenteId && x.HerramientaId == herramienta.Id && x.OficinaId == oficina && x.Activo, ct),
@@ -34,7 +34,7 @@ public sealed partial class InvocacionHerramientaRepository
             "La ejecucion esta vinculada a otro entorno.");
         EntornoEjecucion? entorno = null;
         if (pedido.EntornoId.HasValue)
-            entorno = await db.Set<EntornoEjecucion>().SingleAsync(x => x.Id == pedido.EntornoId && x.OficinaId == oficina && x.Activo, ct);
+            entorno = await db.Set<EntornoEjecucion>().SingleOrDefaultAsync(x => x.Id == pedido.EntornoId && x.OficinaId == oficina && x.Activo, ct) ?? throw new DomainValidationException("Entorno no disponible. Usa entornoId exacto del catalogo.");
         ReglasRegistro.Requerir(!accion.RequiereEntorno || entorno is not null, "La accion requiere un entorno.");
         ReglasConfiguracion.JsonSeguro(pedido.Parametros, "parametros");
         EsquemaHerramienta.Validar(accion.EsquemaEntrada, pedido.Parametros);
@@ -49,7 +49,7 @@ public sealed partial class InvocacionHerramientaRepository
         {
             ReglasRegistro.Requerir(roles.RootElement.TryGetProperty(uso.Rol, out _), "Rol de recurso no declarado.");
             var rol = roles.RootElement.GetProperty(uso.Rol);
-            var recurso = await db.Set<RecursoTrabajo>().SingleAsync(x => x.Id == uso.RecursoId && x.OficinaId == oficina && x.Activo, ct);
+            var recurso = await db.Set<RecursoTrabajo>().SingleOrDefaultAsync(x => x.Id == uso.RecursoId && x.OficinaId == oficina && x.Activo, ct) ?? throw new DomainValidationException("Recurso no disponible. Usa recursoId exacto del catalogo.");
             ReglasRegistro.Requerir(rol.GetProperty("tipos").EnumerateArray().Any(x => x.GetString() == recurso.Tipo)
                 && rol.GetProperty("modoAcceso").GetString() == uso.ModoAcceso, "El recurso no cumple el contrato del rol.");
             ReglasRegistro.Requerir(recurso.ModoComparticion != "INDIVIDUAL" || recurso.AgentePropietarioId == ejecucion.AgenteId,

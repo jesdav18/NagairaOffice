@@ -111,6 +111,29 @@ public sealed class DockerPostgresTests
         Assert.False(Directory.Exists(settings.Value.DirectorioSnapshots));
     }
 
+    [OrchestrationPostgresFact]
+    public async Task ParametrosConNombreEnLugarDeUuidFallanAntesDeInvocarDocker()
+    {
+        await using var f = await OrquestacionPostgresTests.Scope.Create();
+        var settings = Options.Create(new DockerWorkerOptions
+        {
+            Ejecutable = Path.GetFullPath("docker-test.exe"), Contexto = "test",
+            DirectorioSnapshots = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString()),
+            ImagenesAutorizadas = ["sha256:test"], MaxSnapshotBytes = 33554432,
+            MaxArchivos = 100, MaxAlmacenamientoBytes = 67108864, TiempoLimpiezaSegundos = 30
+        });
+        var pedido = await Preparar(f, settings, "PERMITIDO");
+        var process = new Mock<IProcesoDocker>(MockBehavior.Strict);
+        var storage = new Mock<IAlmacenEspacios>(MockBehavior.Strict);
+        var motor = new MotorHerramientas(new InvocacionHerramientaRepository(f.Db, TimeProvider.System),
+            [new DockerAdaptador(new(settings), process.Object, storage.Object)]);
+        var invalid = pedido with { Parametros = JsonSerializer.Serialize(new { recursoId = pedido.Recursos[0].RecursoId, repositorioId = "jesdav18/Naga" }) };
+        var error = await Assert.ThrowsAsync<DomainValidationException>(() => motor.EjecutarAsync(f.Office, invalid, default));
+        Assert.Contains("repositorioId", error.Message);
+        Assert.Empty(await f.Db.Set<InvocacionHerramienta>().ToArrayAsync());
+        process.VerifyNoOtherCalls(); storage.VerifyNoOtherCalls();
+    }
+
     internal static MotorHerramientas Motor(OfficeDbContext db, IOptions<DockerWorkerOptions> settings)
         => new(new InvocacionHerramientaRepository(db, TimeProvider.System),
             [new DockerAdaptador(new(settings), new ProcesoDocker(settings), new AlmacenEspacios(settings, TimeProvider.System))]);

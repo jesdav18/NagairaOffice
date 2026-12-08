@@ -68,8 +68,8 @@ public sealed partial class OrquestacionRepository
             await BloquearAsync(paso, "Existe una llamada sin respuesta persistida. No se reenviara.", true, ct);
             return null;
         }
-        var herramientas = await CatalogoRuntime(e, adaptadores, ct);
-        var entrada = await PrepararEntrada(c, e, ciclo, herramientas, ct);
+        var herramientas = await CatalogoRuntime(e.OficinaId, e.AgenteId, e.EntornoEjecucionId, adaptadores, ct);
+        var entrada = await PrepararEntrada(c, e, ciclo, herramientas, adaptadores, ct);
         var credenciales = await db.Set<ProveedorCredencial>().AsNoTracking()
             .Where(x => x.OficinaId == e.OficinaId && x.Activo && x.ProveedorId != null
                 && (x.FechaExpiracion == null || x.FechaExpiracion > DateTimeOffset.UtcNow))

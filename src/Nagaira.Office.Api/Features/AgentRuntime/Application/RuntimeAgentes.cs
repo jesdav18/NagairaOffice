@@ -91,7 +91,7 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
         }
         catch (DomainValidationException)
         {
-            return await Corregir(repository, paso, "La herramienta no pudo iniciarse. Revisa contrato, permisos, recursos y limites del contexto.", ct);
+            return await Corregir(repository, paso, "La herramienta no pudo iniciarse. Copia accionId y entornoId exactos de herramientas. Revisa esquemaEntrada y recursosPorRol: los identificadores son UUID, no nombres ni URLs. Los parametros deben coincidir con los recursos y roles declarados. Revisa tambien permisos y limites.", ct);
         }
     }
 

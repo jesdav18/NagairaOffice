@@ -115,6 +115,25 @@ public sealed class OrquestacionPostgresTests
         Assert.Equal(0, await f.Db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM "TrabajosOrquestacion" """).SingleAsync());
     }
     [OrchestrationPostgresFact]
+    public async Task EliminarOcultaSolicitudConservaHistorialYExigePropietarioYEstadoSeguro()
+    {
+        await using var f = await Scope.Create(); var id = Guid.NewGuid();
+        await f.Repo.Crear(f.Office, f.User, new(id, "Solicitud eliminable"), default);
+        await Assert.ThrowsAsync<ResourceNotFoundException>(() => f.Repo.Controlar(f.Office, Guid.NewGuid(), id, "eliminar", default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => f.Repo.Controlar(f.Office, f.User, id, "eliminar", default));
+        await f.Repo.Controlar(f.Office, f.User, id, "cancelar", default);
+        await f.Repo.Controlar(f.Office, f.User, id, "eliminar", default);
+        await using var db = f.NewDb();
+        Assert.Empty(await db.Set<Conversacion>().ToArrayAsync());
+        Assert.Empty(await db.Set<Solicitud>().ToArrayAsync());
+        Assert.False((await db.Set<Conversacion>().IgnoreQueryFilters().SingleAsync()).Activo);
+        Assert.NotEmpty(await db.Set<Mensaje>().ToArrayAsync());
+        Assert.Equal("CANCELADA", (await db.Set<Ejecucion>().SingleAsync()).Estado);
+        Assert.Equal("[]", JsonSerializer.Serialize(await f.Repo.Listar(f.Office, f.User, default), Json));
+        await Assert.ThrowsAsync<ResourceNotFoundException>(() => f.Repo.Detalle(f.Office, f.User, id, default));
+        Assert.False(await f.Repo.Procesar(default));
+    }
+    [OrchestrationPostgresFact]
     public async Task IdempotenciaYMultiplesSolicitudesConcurrentes()
     {
         await using var f = await Scope.Create(); var id = Guid.NewGuid();

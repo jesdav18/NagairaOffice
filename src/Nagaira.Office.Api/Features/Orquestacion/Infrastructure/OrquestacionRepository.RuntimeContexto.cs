@@ -14,46 +14,45 @@ namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 
 public sealed partial class OrquestacionRepository
 {
-    private async Task<object> CatalogoRuntime(Ejecucion ejecucion, IReadOnlyCollection<string> adaptadores, CancellationToken ct)
+    private async Task<IReadOnlyList<object>> CatalogoRuntime(Guid oficina, Guid agenteId, Guid? entornoEjecucionId, IReadOnlyCollection<string> adaptadores, CancellationToken ct)
     {
-        var oficina = ejecucion.OficinaId;
         var acciones = await (from accion in db.Set<AccionHerramienta>()
             join herramienta in db.Set<Herramienta>() on accion.HerramientaId equals herramienta.Id
             join asignacion in db.Set<AgenteHerramienta>() on herramienta.Id equals asignacion.HerramientaId
             join conexion in db.Set<ConexionHerramienta>() on herramienta.ConexionId equals conexion.Id
             where accion.OficinaId == oficina && accion.Activo && herramienta.Activo
                 && (herramienta.OficinaId == oficina || herramienta.OficinaId == null)
-                && asignacion.OficinaId == oficina && asignacion.AgenteId == ejecucion.AgenteId && asignacion.Activo
+                && asignacion.OficinaId == oficina && asignacion.AgenteId == agenteId && asignacion.Activo
                 && conexion.OficinaId == oficina && conexion.Activo
                 && adaptadores.Contains(conexion.TipoAdaptador)
-            select accion).AsNoTracking().Distinct().ToArrayAsync(ct);
+            select new { accion, conexion.TipoAdaptador }).AsNoTracking().Distinct().ToArrayAsync(ct);
         var recursos = await db.Set<RecursoTrabajo>().AsNoTracking().Where(x => x.OficinaId == oficina && x.Activo
-            && (x.ModoComparticion != "INDIVIDUAL" || x.AgentePropietarioId == ejecucion.AgenteId)).ToArrayAsync(ct);
-        var reglas = await db.Set<AgentePermiso>().AsNoTracking().Where(x => x.OficinaId == oficina && x.AgenteId == ejecucion.AgenteId).ToArrayAsync(ct);
+            && (x.ModoComparticion != "INDIVIDUAL" || x.AgentePropietarioId == agenteId)).ToArrayAsync(ct);
+        var reglas = await db.Set<AgentePermiso>().AsNoTracking().Where(x => x.OficinaId == oficina && x.AgenteId == agenteId).ToArrayAsync(ct);
         var entornos = await db.Set<EntornoEjecucion>().AsNoTracking()
             .Where(x => x.OficinaId == oficina && x.Activo
-                && (ejecucion.EntornoEjecucionId == null || x.Id == ejecucion.EntornoEjecucionId))
+                && (entornoEjecucionId == null || x.Id == entornoEjecucionId))
             .Select(x => x.Id).ToArrayAsync(ct);
         var disponibles = new List<object>();
-        foreach (var accion in acciones)
+        foreach (var item in acciones)
         {
+            var accion = item.accion;
             IEnumerable<Guid?> candidatosEntorno = accion.RequiereEntorno
                 ? entornos.Select(x => (Guid?)x)
-                : ejecucion.EntornoEjecucionId.HasValue
+                : entornoEjecucionId.HasValue
                     ? entornos.Select(x => (Guid?)x)
                     : new Guid?[] { null };
             foreach (var entornoId in candidatosEntorno)
             {
-                AgregarOpcionRuntime(ejecucion, accion, entornoId, recursos, reglas, disponibles);
+                AgregarOpcionRuntime(oficina, agenteId, accion, item.TipoAdaptador, entornoId, recursos, reglas, disponibles);
             }
         }
         return disponibles;
     }
 
-    private void AgregarOpcionRuntime(Ejecucion ejecucion, AccionHerramienta accion, Guid? entornoId,
+    private void AgregarOpcionRuntime(Guid oficina, Guid agenteId, AccionHerramienta accion, string adaptador, Guid? entornoId,
         IReadOnlyCollection<RecursoTrabajo> recursos, AgentePermiso[] reglas, List<object> disponibles)
     {
-        var oficina = ejecucion.OficinaId;
         using var roles = JsonDocument.Parse(accion.RolesRecursos);
         var opciones = new List<object>();
         var completa = true;
@@ -65,7 +64,7 @@ public sealed partial class OrquestacionRepository
                 && (x.EntornoEjecucionId == null || x.EntornoEjecucionId == entornoId)).Select(recurso => new
             {
                 recursoId = recurso.Id, recurso.Nombre, recurso.Tipo, modoAcceso = modo,
-                autorizacion = AutorizacionHerramientas.Evaluar(reglas, new(oficina, ejecucion.AgenteId,
+                autorizacion = AutorizacionHerramientas.Evaluar(reglas, new(oficina, agenteId,
                     accion.PermisoRequeridoId, accion.HerramientaId, accion.Id, recurso.Id,
                     entornoId, modo), Ahora).Nivel
             }).Where(x => x.autorizacion != "PROHIBIDO").ToArray();
@@ -73,14 +72,28 @@ public sealed partial class OrquestacionRepository
             opciones.Add(new { rol = rol.Name, recursos = candidatos });
         }
         if (!completa) return;
-        var nivel = AutorizacionHerramientas.Evaluar(reglas, new(oficina, ejecucion.AgenteId,
+        var nivel = AutorizacionHerramientas.Evaluar(reglas, new(oficina, agenteId,
             accion.PermisoRequeridoId, accion.HerramientaId, accion.Id, null,
             entornoId, accion.ClaseEfecto), Ahora).Nivel;
         if (opciones.Count == 0 && nivel == "PROHIBIDO") return;
+        var esquema = System.Text.Json.Nodes.JsonNode.Parse(accion.EsquemaEntrada)!;
+        if (adaptador == "DOCKER" && esquema["properties"] is System.Text.Json.Nodes.JsonObject propiedades)
+        {
+            var rolesDisponibles = JsonSerializer.SerializeToElement(opciones, Json);
+            foreach (var (parametro, rolNombre) in new[] { ("recursoId", "espacio"), ("repositorioId", "repositorio") })
+            {
+                if (propiedades[parametro] is not System.Text.Json.Nodes.JsonObject propiedad) continue;
+                var ids = rolesDisponibles.EnumerateArray().Where(r => r.GetProperty("rol").GetString() == rolNombre)
+                    .SelectMany(r => r.GetProperty("recursos").EnumerateArray()).Select(r => r.GetProperty("recursoId").GetString()).Distinct().ToArray();
+                if (ids.Length == 0) continue;
+                propiedad["enum"] = JsonSerializer.SerializeToNode(ids);
+                propiedad["description"] = $"UUID exacto del recurso con rol {rolNombre} en recursosPorRol. No usar nombres ni URLs.";
+            }
+        }
         disponibles.Add(new
         {
             accionId = accion.Id, accion.Nombre, accion.Descripcion,
-            esquemaEntrada = JsonSerializer.Deserialize<JsonElement>(accion.EsquemaEntrada),
+            esquemaEntrada = JsonSerializer.SerializeToElement(esquema),
             recursosPorRol = opciones, entornoId,
             autorizacionSinRecurso = opciones.Count == 0 ? nivel : null
         });

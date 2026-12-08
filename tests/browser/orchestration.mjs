@@ -126,6 +126,22 @@ try {
     await until('window.toolRetry!==null');
     assert.equal(await evaluate('window.toolRetry'),'/api/herramientas/invocaciones/office/uncertain/reintentar');
     assert.deepEqual(await evaluate('window.errors'),[]);
+    await evaluate(`window.deleted=false;window.confirmDelete=false;window.Swal={fire:async()=>({isConfirmed:window.confirmDelete})};window.openOrchestration({host:document.querySelector('#content'),officeId:'office',mode:'work',isCurrent:()=>true,notice:async(t,e)=>{if(e)window.errors.push(t)},request:async(url,method='GET')=>{
+      if(method==='DELETE'){window.deleted=true;return null;}
+      if(url.endsWith('/solicitudes'))return window.deleted?[]:[{id:'delete-job',objetivo:'Eliminar prueba',estado:'CANCELADA'}];
+      if(url.includes('/solicitudes/'))return {conversacion:{id:'delete-job',estado:'CANCELADA'},solicitud:{titulo:'Eliminar prueba',estado:'CANCELADA'},tareas:[],mensajes:[],ejecuciones:[],aprobaciones:[]};
+      return {politica:{activo:true},agentes:[],permisos:[]};
+    }})`);
+    await until("!!document.querySelector('[data-job=delete-job]')");
+    await click('[data-job=delete-job]');
+    await until("!!document.querySelector('[data-delete-request]')");
+    await click('[data-delete-request]');
+    assert.equal(await evaluate('window.deleted'),false);
+    await evaluate('window.confirmDelete=true');
+    await click('[data-delete-request]');
+    await until("window.deleted && !document.querySelector('[data-job=delete-job]')");
+    assert.equal(await evaluate("document.querySelector('#orchestration-detail').textContent.includes('Solicitud eliminada')"),true);
+    assert.deepEqual(await evaluate('window.errors'),[]);
     // Existing active limits must survive the compact form unchanged.
     await evaluate(`window.openOrchestration({host:document.querySelector('#content'),officeId:'office',isCurrent:()=>true,notice:async()=>{},request:async(url,method='GET',body)=>{
      if(method==='PUT'){window.resaved=body;return null;}

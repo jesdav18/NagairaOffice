@@ -38,7 +38,9 @@ public sealed class PlanificadorDocker(IOptions<DockerWorkerOptions> options)
         ReglasRegistro.Requerir(operacion.Operacion is "leer" or "listar" or "escribir" or "ejecutar" or "git_clonar" or "git_actualizar" or "git_publicar"
             && permisos.Acciones.Contains(operacion.Operacion) && operacion.CostoMaximo >= 0
             && operacion.Moneda == moneda, "Operacion o costo no autorizado.");
-        var parametros = JsonDocker.Leer<ParametrosDocker>(contexto.Parametros);
+        ParametrosDocker parametros;
+        try { parametros = JsonDocker.Leer<ParametrosDocker>(contexto.Parametros); }
+        catch (JsonException) { throw new DomainValidationException("Parametros Docker invalidos: recursoId debe ser el UUID del espacio y repositorioId el UUID del repositorio, no su nombre ni URL."); }
         var espacios = Espacios(contexto, perfil.GetProperty("Id").GetGuid(), entorno.ModoPersistencia);
         ReglasRegistro.Requerir(espacios.Any(x => x.Id == parametros.RecursoId), "El recurso destino no fue autorizado.");
         var modifica = operacion.Operacion is "escribir" or "ejecutar" or "git_clonar" or "git_actualizar" or "git_publicar";

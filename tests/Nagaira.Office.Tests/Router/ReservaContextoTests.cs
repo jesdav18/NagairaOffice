@@ -38,6 +38,16 @@ public sealed class ReservaContextoTests
         var request = new SolicitudRouter(scope.Office, execution.Id, "Revisá Naga", 1024, ["TEXTO"], [model.Credencial.Id], TokenProcesamiento: lease);
         LlamadaModelo Call(int attempt) => LlamadaModelo.Crear(new(scope.Office, execution.Id, model.Id, model.ProveedorId, model.Credencial.Id, billing.Policy, "TEST", attempt, "EN_CURSO", null, null, null, .0000001m, .0000005m, "USD", null, null), DateTimeOffset.UtcNow);
         var budget = new PresupuestoOrquestacion(scope.Db);
+        var missingContext = await Assert.ThrowsAsync<DomainValidationException>(() => budget.Iniciar(Call(1), request, model with { VentanaContexto = null }, default));
+        Assert.Contains("Ventana de contexto", missingContext.Message);
+        Assert.Contains(model.Identificador, missingContext.Message);
+        var missingPrice = await Assert.ThrowsAsync<DomainValidationException>(() => budget.Iniciar(Call(1), request, model with { PrecioEntrada = null }, default));
+        Assert.Contains("Costo de entrada", missingPrice.Message);
+        var missingUnit = await Assert.ThrowsAsync<DomainValidationException>(() => budget.Iniciar(Call(1), request, model with { UnidadPrecioTokens = null }, default));
+        Assert.Contains("Tokens por unidad", missingUnit.Message);
+        var wrongCurrency = await Assert.ThrowsAsync<DomainValidationException>(() => budget.Iniciar(Call(1), request, model with { Moneda = "EUR" }, default));
+        Assert.Contains("EUR", wrongCurrency.Message);
+        Assert.Empty(await scope.Db.Set<LlamadaModelo>().ToArrayAsync());
         var call = Call(1);
         await budget.Iniciar(call, request, model, default);
         scope.Db.ChangeTracker.Clear();

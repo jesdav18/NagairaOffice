@@ -139,7 +139,7 @@
         const expanded = area.dataset.detailId === id ? new Set([...area.querySelectorAll("details[open]>summary")].map(x => x.textContent)) : new Set();
         const scroll = area.dataset.detailId === id ? area.scrollTop : 0;
         area.dataset.detailId = id;
-        area.innerHTML = `<h3>${esc(s?.titulo ?? "Conversacion directa")}</h3><p><strong>${esc(states[s?.estado ?? c.estado] ?? c.estado)}</strong></p><div class="orchestration-actions">${!["ACEPTADA", "CANCELADA"].includes(c.estado) ? `${c.estado === "PAUSADA" ? '<button data-control="reanudar">Reanudar</button>' : c.estado === "ACTIVA" ? '<button data-control="pausar">Pausar</button>' : ""}<button data-control="cancelar">Cancelar</button>` : ""}</div>${data.tareas.length ? `<h4>Tareas</h4><ul>${data.tareas.map((t) => `<li>${esc(t.nombre)}: ${esc(states[t.estado] ?? t.estado)}</li>`).join("")}</ul>` : ""}${data.aprobaciones.filter((a) => a.estado === "PENDIENTE").map((a) => `<section class="orchestration-approval"><strong>${esc(a.accion)}</strong><p>${esc(a.parametrosAccion)}</p>${!a.agenteAprobadorId && c.estado === "ACTIVA" ? `<label>Motivo de la decision<textarea data-reason="${a.id}" rows="2"></textarea></label><button data-approve="${a.id}" data-value="true">Aprobar</button><button data-approve="${a.id}" data-value="false">Rechazar</button>` : "<p>Pendiente de revision por el agente asignado.</p>"}</section>`).join("")}${(data.invocaciones ?? []).length ? `<h4>Herramientas</h4>${data.invocaciones.map((i) => `<details><summary>Operacion ${esc(i.secuencia)} &middot; ${esc(states[i.estado] ?? i.estado)}</summary><p>Ejecucion: ${esc(i.ejecucionId)}</p><p>Reserva: ${esc(i.costoReservado ?? 0)} ${esc(i.moneda ?? "")} &middot; Costo confirmado: ${esc(i.costoConfirmado ?? "Pendiente")}</p>${i.errorCodigo ? `<p>${esc(i.errorCodigo)}. No se repetira automaticamente.</p><button type="button" data-tool-retry="${i.id}">Solicitar reintento seguro</button>` : ""}${i.resultadoArtefactoId ? `<pre>${esc((data.artefactos ?? []).find((a) => a.id === i.resultadoArtefactoId)?.ubicacion ?? i.resultadoArtefactoId)}</pre>` : ""}</details>`).join("")}` : ""}<h4>Historial</h4>${data.mensajes.map((m) => `<details><summary>${esc(m.tipo ?? "Mensaje")} &middot; ${esc(new Date(m.fechaEnvio).toLocaleString())}</summary><pre>${esc(m.contenido)}</pre></details>`).join("")}<details><summary>Ejecuciones tecnicas</summary><ul>${data.ejecuciones.map((e) => `<li>${esc(e.tipo)}: ${esc(states[e.estado] ?? e.estado)}</li>`).join("")}</ul></details>`;
+        area.innerHTML = `<h3>${esc(s?.titulo ?? "Conversacion directa")}</h3><p><strong>${esc(states[s?.estado ?? c.estado] ?? c.estado)}</strong></p><div class="orchestration-actions">${!["ACEPTADA", "CANCELADA"].includes(c.estado) ? `${c.estado === "PAUSADA" ? '<button data-control="reanudar">Reanudar</button>' : c.estado === "ACTIVA" ? '<button data-control="pausar">Pausar</button>' : ""}<button data-control="cancelar">Cancelar</button>` : ""}${["ACEPTADA", "CANCELADA", "BLOQUEADA"].includes(c.estado) ? '<button type="button" class="danger" data-delete-request>Eliminar solicitud</button>' : ""}</div>${data.tareas.length ? `<h4>Tareas</h4><ul>${data.tareas.map((t) => `<li>${esc(t.nombre)}: ${esc(states[t.estado] ?? t.estado)}</li>`).join("")}</ul>` : ""}${data.aprobaciones.filter((a) => a.estado === "PENDIENTE").map((a) => `<section class="orchestration-approval"><strong>${esc(a.accion)}</strong><p>${esc(a.parametrosAccion)}</p>${!a.agenteAprobadorId && c.estado === "ACTIVA" ? `<label>Motivo de la decision<textarea data-reason="${a.id}" rows="2"></textarea></label><button data-approve="${a.id}" data-value="true">Aprobar</button><button data-approve="${a.id}" data-value="false">Rechazar</button>` : "<p>Pendiente de revision por el agente asignado.</p>"}</section>`).join("")}${(data.invocaciones ?? []).length ? `<h4>Herramientas</h4>${data.invocaciones.map((i) => `<details><summary>Operacion ${esc(i.secuencia)} &middot; ${esc(states[i.estado] ?? i.estado)}</summary><p>Ejecucion: ${esc(i.ejecucionId)}</p><p>Reserva: ${esc(i.costoReservado ?? 0)} ${esc(i.moneda ?? "")} &middot; Costo confirmado: ${esc(i.costoConfirmado ?? "Pendiente")}</p>${i.errorCodigo ? `<p>${esc(i.errorCodigo)}. No se repetira automaticamente.</p><button type="button" data-tool-retry="${i.id}">Solicitar reintento seguro</button>` : ""}${i.resultadoArtefactoId ? `<pre>${esc((data.artefactos ?? []).find((a) => a.id === i.resultadoArtefactoId)?.ubicacion ?? i.resultadoArtefactoId)}</pre>` : ""}</details>`).join("")}` : ""}<h4>Historial</h4>${data.mensajes.map((m) => `<details><summary>${esc(m.tipo ?? "Mensaje")} &middot; ${esc(new Date(m.fechaEnvio).toLocaleString())}</summary><pre>${esc(m.contenido)}</pre></details>`).join("")}<details><summary>Ejecuciones tecnicas</summary><ul>${data.ejecuciones.map((e) => `<li>${esc(e.tipo)}: ${esc(states[e.estado] ?? e.estado)}</li>`).join("")}</ul></details>`;
         area.querySelectorAll("[data-reason]").forEach(x => { x.value = drafts.get(x.dataset.reason) || ""; });
         area.querySelectorAll("details").forEach(x => { x.open = expanded.has(x.querySelector("summary")?.textContent); });
         area.scrollTop = scroll;
@@ -155,6 +155,24 @@
             b.disabled = false;
           }
         });
+        const deleteButton = area.querySelector("[data-delete-request]");
+        if (deleteButton) deleteButton.onclick = async () => {
+          const confirmation = await Swal.fire({ title: "\u00bfEliminar solicitud?", text: "Se quitar\u00e1 de tu lista. El historial t\u00e9cnico y los consumos se conservar\u00e1n.", icon: "warning", showCancelButton: true, confirmButtonText: "Eliminar", cancelButtonText: "Volver", heightAuto: false });
+          if (!confirmation.isConfirmed || !current() || selected !== id) return;
+          deleteButton.disabled = true;
+          try {
+            await request(url + "/solicitudes/" + id, "DELETE", {});
+            if (!current() || selected !== id) return;
+            selected = null;
+            lastDetail = "";
+            area.innerHTML = '<p class="empty">Solicitud eliminada. Selecciona otra solicitud para ver sus avances.</p>';
+            await refresh();
+          } catch (error) {
+            await notice(error.message, true);
+          } finally {
+            deleteButton.disabled = false;
+          }
+        };
         area.querySelectorAll("[data-control]").forEach((b) => b.onclick = async () => {
           b.disabled = true;
           try {

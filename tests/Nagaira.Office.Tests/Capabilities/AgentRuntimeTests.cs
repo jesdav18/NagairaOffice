@@ -47,6 +47,66 @@ public sealed class AgentRuntimeTests
     }
 
     [OrchestrationPostgresFact]
+    public async Task CoordinadorDescubreRecursosDelegablesSinRecibirAccesoDirecto()
+    {
+        await using var f = await OrquestacionPostgresTests.Scope.Create();
+        var pedido = await Preparar(f, "PERMITIDO");
+        var assignment = await f.Db.Set<Nagaira.Office.Features.AgentesHerramientas.Domain.Entities.AgenteHerramienta>().SingleAsync();
+        assignment.DarDeBaja(DateTimeOffset.UtcNow);
+        f.Db.Add(Nagaira.Office.Features.AgentesHerramientas.Domain.Entities.AgenteHerramienta.Crear(new(f.Office, f.Member, assignment.HerramientaId), DateTimeOffset.UtcNow));
+        var action = await f.Db.Set<Nagaira.Office.Features.AccionesHerramientas.Domain.AccionHerramienta>().SingleAsync();
+        var grant = Nagaira.Office.Features.AgentesPermisos.Domain.Entities.AgentePermiso.Crear(new(f.Member, action.PermisoRequeridoId, "PERMITIDO", f.Office), DateTimeOffset.UtcNow);
+        grant.ConfigurarAlcance(f.Office, action.HerramientaId, action.Id, pedido.Recursos[0].RecursoId, null, "{}", null, null, true, grant.Version);
+        f.Db.Add(grant); await f.Db.SaveChangesAsync();
+        f.Respond(r =>
+        {
+            using var input = JsonDocument.Parse(r.Texto);
+            var root = input.RootElement;
+            if(root.GetProperty("tipo").GetString() == "COORDINACION")
+            {
+                Assert.Empty(root.GetProperty("herramientas").EnumerateArray());
+                var delegated = Assert.Single(root.GetProperty("capacidadesDelegables").EnumerateArray());
+                Assert.Equal(f.Member, delegated.GetProperty("agenteId").GetGuid());
+                Assert.Contains(pedido.Recursos[0].RecursoId.ToString(), delegated.ToString());
+                Assert.DoesNotContain("artefacto:", delegated.ToString());
+                Assert.DoesNotContain("documento real", delegated.ToString());
+                return Task.FromResult(new Nagaira.Office.Features.Orquestacion.Domain.DecisionAgente("delegar", f.Member, Texto: "Revisar el documento disponible", Criterios: "Explicar su contenido"));
+            }
+            Assert.Empty(root.GetProperty("capacidadesDelegables").EnumerateArray());
+            Assert.Contains(pedido.AccionId.ToString(), root.GetProperty("herramientas").ToString());
+            return Task.FromResult(new Nagaira.Office.Features.Orquestacion.Domain.DecisionAgente("entregar", Texto: "Resultado de prueba"));
+        });
+        Assert.True(await f.Repo.Procesar(default));
+        Assert.Equal(f.Member, (await f.Db.Set<Nagaira.Office.Features.Tareas.Domain.Entities.Tarea>().AsNoTracking().SingleAsync()).AgenteId);
+        Assert.True(await f.Repo.Procesar(default));
+        Assert.Equal(2, f.Calls);
+        Assert.False(await f.Db.Set<Nagaira.Office.Features.AgentesHerramientas.Domain.Entities.AgenteHerramienta>().AnyAsync(x => x.AgenteId == f.Coordinator));
+    }
+
+    [OrchestrationPostgresFact]
+    public async Task EntornoInventadoSeCorrigeSinBloquearNiDuplicarLaHerramienta()
+    {
+        await using var f = await OrquestacionPostgresTests.Scope.Create();
+        var pedido = await Preparar(f, "PERMITIDO");
+        Respuestas(f, (r, n) =>
+        {
+            if(n == 1) return Task.FromResult(Decision(pedido with { EntornoId = Guid.NewGuid() }));
+            if(n == 2)
+            {
+                Assert.Contains("ERROR_RUNTIME", r.Texto);
+                Assert.Contains("entornoId exactos", r.Texto);
+                return Task.FromResult(Decision(pedido));
+            }
+            Assert.Contains("documento real", r.Texto);
+            return Task.FromResult("{\"accion\":\"entregar\",\"texto\":\"Lectura confirmada\"}");
+        });
+        Assert.True(await f.Repo.Procesar(default));
+        Assert.Equal(3, f.Calls);
+        Assert.Single(await f.Db.Set<InvocacionHerramienta>().ToArrayAsync());
+        Assert.Equal("EN_REVISION", (await f.Db.Set<Solicitud>().SingleAsync()).Estado);
+    }
+
+    [OrchestrationPostgresFact]
     public async Task HerramientaRealContinuaMismaEjecucionHastaAceptacion()
     {
         await using var f = await OrquestacionPostgresTests.Scope.Create();

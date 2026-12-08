@@ -174,6 +174,15 @@ public sealed partial class OrquestacionRepository
     {
         var c=await Propia(office,user,id,ct);await UsuarioActivo(office,user,ct);
         await using var tx=await db.Database.BeginTransactionAsync(ct);await Bloquear(c.Id,ct);db.ChangeTracker.Clear();c=await Propia(office,user,id,ct);
+        if(action=="eliminar")
+        {
+            Exigir(c.Estado is "CANCELADA" or "ACEPTADA" or "BLOQUEADA", "Cancela la solicitud antes de eliminarla.");
+            Exigir(!await db.Set<Ejecucion>().AnyAsync(e=>e.ConversacionId==c.Id&&(e.Estado=="EN_CURSO"||e.Estado=="PAUSA_SOLICITADA"||e.Estado=="PENDIENTE"||e.ArrendamientoHasta>Ahora),ct), "Espera a que termine la ejecuci\u00f3n en curso antes de eliminar la solicitud.");
+            await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Conversaciones" SET "Activo"=false,"FechaModificacion"={Ahora} WHERE "Id"={c.Id}""",ct);
+            if(c.SolicitudId.HasValue)
+                await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Solicitudes" SET "Activo"=false,"Version"="Version"+1,"FechaModificacion"={Ahora} WHERE "Id"={c.SolicitudId}""",ct);
+            await tx.CommitAsync(ct);db.ChangeTracker.Clear();return;
+        }
         Exigir(c.Estado!="ACEPTADA","La solicitud ya fue aceptada.");
         var executions=await db.Set<Ejecucion>().AsNoTracking().Where(e=>e.ConversacionId==c.Id).ToArrayAsync(ct);
         string status;

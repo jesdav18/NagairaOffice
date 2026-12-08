@@ -23,7 +23,11 @@ public sealed class PresupuestoOrquestacion(OfficeDbContext db)
         ReglasRegistro.Requerir(current.Estado=="EN_CURSO"&&current.TokenArrendamiento!=null&&current.TokenArrendamiento==solicitud.TokenProcesamiento&&current.ArrendamientoHasta>DateTimeOffset.UtcNow,"La ejecucion perdio su turno.");
         ReglasRegistro.Requerir(!await db.Set<LlamadaModelo>().AnyAsync(l=>l.EjecucionId==execution.Id&&l.NumeroIntento==llamada.NumeroIntento&&l.ClaveOperacion==solicitud.ClaveOperacion,ct), "Este intento ya fue registrado; no se reenviara.");
         var p=await db.Set<PoliticaOrquestacion>().SingleAsync(p=>p.Id==c.PoliticaOrquestacionId,ct);
-        ReglasRegistro.Requerir(modelo.VentanaContexto>solicitud.MaxTokensSalida&&modelo.PrecioEntrada>=0&&modelo.PrecioSalida>=0&&modelo.UnidadPrecioTokens>0&&modelo.Moneda==p.MonedaPresupuesto,"No hay una cota de consumo y precio compatible con el presupuesto.");
+        var configuracion = $"Configura el modelo {modelo.Identificador} en Modelos.";
+        ReglasRegistro.Requerir(modelo.VentanaContexto is > 0, $"Falta Ventana de contexto (tokens). {configuracion}");
+        ReglasRegistro.Requerir(modelo.PrecioEntrada is >= 0 && modelo.PrecioSalida is >= 0, $"Falta Costo de entrada o Costo de salida. {configuracion}");
+        ReglasRegistro.Requerir(modelo.UnidadPrecioTokens is > 0, $"Falta Tokens por unidad de precio. {configuracion}");
+        ReglasRegistro.Requerir(modelo.Moneda == p.MonedaPresupuesto, $"La moneda del modelo {modelo.Identificador} ({modelo.Moneda ?? "sin configurar"}) debe coincidir con la del presupuesto ({p.MonedaPresupuesto}).");
         var tokens = SeleccionModelo.PresupuestoConservador(solicitud);
         ReglasRegistro.Requerir(tokens <= modelo.VentanaContexto,
             "El contexto y la salida solicitada exceden la ventana del modelo.");
