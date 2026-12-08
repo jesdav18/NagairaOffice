@@ -7,7 +7,7 @@ public sealed record SolicitudRouter(
     int MaxTokensSalida,
     IReadOnlyList<string> Capacidades,
     IReadOnlyList<Guid> Credenciales,
-    string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null);
+    string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null, int? LimiteIntentos = null, Guid? TokenProcesamiento = null, string? ClaveOperacion = null);
 
 public sealed record PoliticaRouter(Guid Id, string Estrategia, bool PermitirFallback, int IntentosMaximos);
 

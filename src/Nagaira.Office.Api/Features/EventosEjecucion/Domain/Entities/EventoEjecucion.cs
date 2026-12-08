@@ -4,6 +4,10 @@ namespace Nagaira.Office.Features.EventosEjecucion.Domain.Entities;
 
 public sealed class EventoEjecucion : IRegistro<Guid, EventoEjecucionDatos>
 {
+    public Guid? InvocacionHerramientaId { get; private set; }
+    public long? Secuencia { get; private set; }
+    public string? Datos { get; private set; }
+
     private EventoEjecucion()
     {
     }
@@ -37,13 +41,15 @@ public sealed class EventoEjecucion : IRegistro<Guid, EventoEjecucionDatos>
 
     public void Actualizar(EventoEjecucionDatos datos, DateTimeOffset fecha)
     {
-        ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
+        ReglasRegistro.Requerir(InvocacionHerramientaId is null, "El historial de herramientas es inmutable.");
+        ReglasRegistro.Requerir(Disponible, "El registro estÃ¡ inactivo.");
         Aplicar(datos);
     }
 
     public void DarDeBaja(DateTimeOffset fecha)
     {
-        ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
+        ReglasRegistro.Requerir(InvocacionHerramientaId is null, "El historial de herramientas es inmutable.");
+        ReglasRegistro.Requerir(Disponible, "El registro estÃ¡ inactivo.");
     }
 
     private void Aplicar(EventoEjecucionDatos datos)
@@ -61,4 +67,11 @@ public sealed class EventoEjecucion : IRegistro<Guid, EventoEjecucionDatos>
         ReglasRegistro.Texto(datos.Tipo, nameof(Tipo));
         ReglasRegistro.Texto(datos.Detalle, nameof(Detalle));
     }
+
+    internal void VincularHerramienta(Guid invocacion, long secuencia)
+    {
+        InvocacionHerramientaId = invocacion;
+        Secuencia = secuencia;
+    }
+
 }

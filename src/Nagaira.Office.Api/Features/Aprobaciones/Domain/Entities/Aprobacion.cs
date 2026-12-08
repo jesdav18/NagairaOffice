@@ -4,6 +4,26 @@ namespace Nagaira.Office.Features.Aprobaciones.Domain.Entities;
 
 public sealed class Aprobacion : IRegistro<Guid, AprobacionDatos>
 {
+    public Guid? InvocacionHerramientaId { get; private set; }
+    public string? HashOperacion { get; private set; }
+    public DateTimeOffset? FechaVencimiento { get; private set; }
+    public DateTimeOffset? FechaConsumo { get; private set; }
+
+    public Guid? SolicitudId { get; private set; }
+    public Guid? UsuarioAprobadorId { get; private set; }
+    public Guid? ArtefactoId { get; private set; }
+    public string? ClaveOperacion { get; private set; }
+    public string? ParametrosAccion { get; private set; }
+
+    internal void ConfigurarOrquestacion(Guid? solicitudId, Guid? usuarioAprobadorId, Guid? artefactoId, string? claveOperacion, string? parametrosAccion)
+    {
+        SolicitudId = solicitudId;
+        UsuarioAprobadorId = usuarioAprobadorId;
+        ArtefactoId = artefactoId;
+        ClaveOperacion = claveOperacion;
+        ParametrosAccion = parametrosAccion;
+    }
+
     private Aprobacion()
     {
     }
@@ -49,13 +69,15 @@ public sealed class Aprobacion : IRegistro<Guid, AprobacionDatos>
 
     public void Actualizar(AprobacionDatos datos, DateTimeOffset fecha)
     {
-        ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
+        ReglasRegistro.Requerir(ClaveOperacion is null, "Utiliza las operaciones del flujo para preservar su historial.");
+        ReglasRegistro.Requerir(Disponible, "El registro estÃ¡ inactivo.");
         Aplicar(datos);
     }
 
     public void DarDeBaja(DateTimeOffset fecha)
     {
-        ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
+        ReglasRegistro.Requerir(ClaveOperacion is null, "Utiliza las operaciones del flujo para preservar su historial.");
+        ReglasRegistro.Requerir(Disponible, "El registro estÃ¡ inactivo.");
     }
 
     private void Aplicar(AprobacionDatos datos)
@@ -82,6 +104,32 @@ public sealed class Aprobacion : IRegistro<Guid, AprobacionDatos>
         ReglasRegistro.Identificador(datos.AgenteAprobadorId, nameof(AgenteAprobadorId));
         ReglasRegistro.Texto(datos.Accion, nameof(Accion));
         ReglasRegistro.Texto(datos.Estado, nameof(Estado));
-        ReglasRegistro.Requerir(datos.TareaId is not null || datos.EjecucionId is not null, "La aprobación requiere tarea o ejecución.");
+        ReglasRegistro.Requerir(datos.TareaId is not null || datos.EjecucionId is not null, "La aprobaciÃ³n requiere tarea o ejecuciÃ³n.");
     }
+
+    internal void VincularHerramienta(Guid invocacion, string hash, DateTimeOffset vencimiento)
+    {
+        InvocacionHerramientaId = invocacion;
+        HashOperacion = hash;
+        FechaVencimiento = vencimiento;
+        ClaveOperacion = "herramienta:" + invocacion;
+    }
+
+    internal void DecidirHerramienta(Guid usuario, bool aprobar, DateTimeOffset ahora, string? motivo)
+    {
+        ReglasRegistro.Requerir(InvocacionHerramientaId.HasValue && Estado == "PENDIENTE"
+            && FechaVencimiento > ahora, "La aprobacion no esta pendiente o vencio.");
+        Estado = aprobar ? "APROBADA" : "RECHAZADA";
+        UsuarioAprobadorId = usuario;
+        Motivo = motivo;
+        FechaDecision = ahora;
+    }
+
+    internal void ConsumirHerramienta(string hash, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(Estado == "APROBADA" && HashOperacion == hash
+            && FechaConsumo is null && FechaVencimiento > ahora, "La aprobacion no autoriza esta operacion.");
+        FechaConsumo = ahora;
+    }
+
 }

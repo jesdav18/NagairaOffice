@@ -7,9 +7,9 @@ public sealed class IntegridadReferencias(IIntegridadRepository repository)
     public async Task ExigirAsync<TEntity>(
         Expression<Func<TEntity, bool>> filtro,
         string campo,
-        CancellationToken cancellationToken) where TEntity : class
+        CancellationToken cancellationToken, bool incluirInactivos = false) where TEntity : class
     {
-        if (!await repository.ExisteAsync(filtro, cancellationToken))
+        if (!await repository.ExisteAsync(filtro, cancellationToken, incluirInactivos))
         {
             throw new DomainValidationException($"{campo} no existe, está inactivo o pertenece a otro ámbito.");
         }

@@ -1,0 +1,128 @@
+﻿FASE 5 - EJECUCION AISLADA Y GIT
+
+Implementacion
+El runtime existente utiliza el adaptador DOCKER de la Feature EjecucionAislada.
+PlanificadorDocker valida el contrato, imagen, entorno, comandos y cada recurso.
+DockerAdaptador coordina bloqueo, restauracion, ejecucion y persistencia.
+ProcesoDocker controla el contenedor y el canal de mensajes del worker.
+AlmacenEspacios conserva snapshots por oficina, entorno y recurso. Los espacios
+EFIMERO se separan ademas por ejecucion; REANUDABLE permite continuar entre
+invocaciones y ejecuciones. INDIVIDUAL y COMPARTIDO conservan los permisos existentes.
+TransporteGit reutiliza el transporte externo y el gestor de credenciales existentes.
+No se agregaron entidades, tablas ni SQL. El ER sigue en orquestacion-er.mmd.
+Los snapshots son archivos del recurso, no entidades paralelas de orquestacion.
+
+Operaciones
+leer, listar, escribir, ejecutar, git_clonar, git_actualizar, git_publicar.
+Los comandos reciben argumentos estructurados y directorio dentro del recurso.
+Compilacion, pruebas y commits usan ejecutar: no hay roles profesionales especiales.
+git_actualizar obtiene cambios en FETCH_HEAD; no realiza una fusion automatica.
+git_publicar publica HEAD en una rama sin force. Clonar y obtener cambios requieren
+lectura del remoto y lectura/escritura del espacio. Publicar requiere tambien
+lectura/escritura del remoto. Cada recurso se autoriza individualmente.
+Un codigo de salida distinto de cero se devuelve al agente para que pueda corregir.
+Una respuesta del modelo no implica que el usuario haya aceptado el trabajo.
+
+Aislamiento
+Contenedores Linux sin red, sin montajes del host y sin socket Docker. Raiz de solo
+lectura, no-new-privileges, limites de CPU, memoria, procesos, disco y tiempo.
+Solo /workspace es escribible y ejecutable, con nosuid y nodev.
+El inicializador de confianza usa CHOWN,FOWNER,SETUID,SETGID para restaurar espacios;
+antes de ejecutar cualquier accion elimina grupos y cambia irrevocablemente a UID
+65534. Los espacios de lectura pertenecen a root y no permiten chmod por el agente.
+No se admiten enlaces simbolicos, hardlinks, archivos especiales ni rutas que escapen.
+Los procesos secundarios se detienen antes de obtener snapshots. El worker incorpora
+su propio timeout, ademas del timeout del servidor y del contrato de la accion.
+El modelo no puede elegir imagen arbitraria, montar carpetas ni habilitar internet.
+Autorizar /bin/sh o un interprete permite codigo arbitrario DENTRO del contenedor;
+la lista de comandos no sustituye al aislamiento del kernel.
+
+Git y credenciales
+Un puente local intercambia peticiones Git con la API. El contenedor permanece sin
+red y nunca recibe tokens. El servidor valida recurso, servicio Git, metodo, ruta,
+cuenta, version de credencial, destino HTTPS publico y limites de bytes/peticiones.
+No sigue redirecciones ni permite red privada, proxy o destinos suministrados por
+el proceso. La credencial se resuelve en el servidor para el destino autorizado.
+Las instrucciones de archivos y resultados siguen siendo datos no confiables.
+
+Configuracion local
+Docker Desktop y WSL2 instalados. Contexto desktop-linux.
+Imagen local: nagaira/agent-worker:phase5, autorizada por su identificador sha256.
+DockerWorker esta configurado en appsettings.Development.json, archivo ignorado.
+El almacenamiento local es App_Data/workspaces, tambien ignorado por Git.
+Limites locales: snapshot 32 MiB, 10000 entradas, almacen 1 GiB y limpieza 15 s.
+Son opciones del servidor, no constantes del motor. La imagen de desarrollo tiene
+.NET SDK, Git y Python. Otras especialidades pueden usar otras imagenes autorizadas.
+No se conectaron cuentas privadas ni se altero la base de datos operativa.
+La API debe cargar la nueva compilacion para ofrecer el adaptador.
+
+Construccion de imagen
+El administrador proporciona una imagen base confiable y fijada por digest:
+  docker build --build-arg BASE_IMAGE=<imagen@sha256:digest> -t nagaira/agent-worker:phase5 tools/agent-worker
+  docker image inspect nagaira/agent-worker:phase5 --format '{{.Id}}'
+Registrar ese Id exacto en DockerWorker.ImagenesAutorizadas y en el entorno.
+La ejecucion usa --pull never; no descarga imagenes seleccionadas por agentes.
+Cambiar worker.py requiere reconstruir y autorizar el nuevo Id.
+
+Configuracion desde Capacidades
+1. Conexion: adaptador DOCKER, sin credencial, configuracion {}.
+2. Herramienta generica asociada a esa conexion.
+3. Entorno DOCKER: imagen autorizada, CPU/memoria/disco/procesos/tiempo, persistencia,
+   operaciones y comandos permitidos. El formulario prepara SIN_RED y /workspace.
+   Para Git definir maxSolicitudesGit y maxBytesGit; cero deshabilita el puente.
+4. Recurso de espacio: tipo definido por el usuario, entorno, modo INDIVIDUAL o
+   COMPARTIDO y propietario cuando corresponde. No insertar credenciales.
+5. Recurso remoto Git: URL HTTPS terminada en .git, sin modo de espacio, credencial
+   opcional y configuracion {"protocolo":"GIT_HTTPS","usuarioToken":"x-access-token"}.
+   La credencial tiene destino autorizado https://github.com y el token se guarda
+   mediante el gestor existente; nunca en configuracion, variables o instrucciones.
+6. Accion nueva: seleccionar herramienta y utilizar Preparar contrato Docker.
+   Elegir operacion, tipos de recurso, moneda y costo maximo; revisar contrato,
+   timeout, resultado maximo y capacidad requerida antes de guardar.
+7. Asignar herramienta al agente y conceder permisos por accion, recurso y entorno.
+   Para publicar, puede utilizarse REQUIERE_APROBACION. La aprobacion vincula los
+   parametros exactos, recursos y configuracion; una revocacion se revisa al ejecutar.
+8. Crear una solicitud. El runtime descubre las capacidades autorizadas, llama al
+   modelo y ejecuta acciones reales. El resultado queda disponible para revisar y
+   aceptar mediante el flujo existente de solicitudes.
+
+Pull requests
+Se reutiliza REST de fase 4: conexion HTTPS api.github.com con credencial limitada,
+accion POST /repos/{owner}/{repo}/pulls con owner/repo fijos autorizados y entrada
+{title,head,base,body}. Vincular el recurso del repositorio y un permiso especifico
+REQUIERE_APROBACION; nunca una URL arbitraria generada por el modelo.
+La API externa no garantiza idempotencia para crear PR: usar SIN_GARANTIA y revisar
+el estado remoto ante resultado incierto, sin repetir automaticamente.
+No se incorpora un adaptador profesional ni una tabla nueva para pull requests.
+
+Recuperacion y limites conocidos
+Las invocaciones conservan las claves, aprobaciones, eventos y presupuestos del motor.
+El almacen serializa escrituras del mismo recurso; recursos distintos pueden avanzar
+en paralelo. El indice se reemplaza atomicamente despues de escribir snapshots.
+Una interrupcion o confirmacion perdida deja una operacion incierta; no se reintenta
+un push automaticamente. Se debe conciliar el efecto remoto mediante el flujo existente.
+El contenedor no descarga dependencias de internet: deben incluirse en la imagen.
+Los repositorios con symlinks no son compatibles con este worker.
+Retencion vencida bloquea la reutilizacion y exige revision administrativa; no borra
+archivos automaticamente. EFIMERO significa alcance por ejecucion, no borrado inmediato.
+Un corte durante persistencia puede dejar archivos huerfanos que cuentan contra la
+cuota. No hay recoleccion automatica de esos archivos en esta fase.
+La disponibilidad, copia de seguridad y permisos del directorio de snapshots son
+responsabilidad del administrador del servidor. Docker comparte el kernel Linux;
+no equivale al aislamiento de una maquina virtual por agente.
+
+Verificacion 2026-11-28
+Suite local final: 168 aprobadas, 46 omitidas por depender de servicios externos.
+Ejecutadas aparte: 7 pruebas Docker reales y 3 PostgreSQL+Docker, todas aprobadas.
+Docker: persistencia generica, aislamiento entre oficinas, solo lectura, limites
+reales de memoria/procesos, traversal/symlinks, cancelacion, bloqueo compartido,
+compilacion y ejecucion .NET, commit Git y clonacion publica real desde GitHub.
+PostgreSQL: solicitud -> herramienta real -> revision -> aceptacion; replay
+idempotente; aprobacion con concurrencia; revocacion antes de ejecutar.
+Las pruebas PostgreSQL usan esquemas temporales y no modifican datos operativos.
+Seis pruebas adicionales del transporte verifican destino fijo, version de
+credencial, prohibicion de push sin escritura, rutas, recursos y exceso de bytes.
+Interfaz: pruebas de escritorio/movil y formulario Docker aprobadas.
+No se verificaron push privado ni creacion de PR contra una cuenta real del usuario:
+requieren sus credenciales y un repositorio elegido para la prueba.
+No se inicio la fase 6.

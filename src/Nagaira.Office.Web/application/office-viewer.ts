@@ -142,6 +142,14 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
         if (!frame.getAttribute('src')) frame.src = frame.dataset.src!;
         settings.showModal();
     });
+    const requests = element<HTMLDialogElement>('requests');
+    element('open-requests').addEventListener('click', async () => {
+        if (!await ensureSession()) return;
+        element<HTMLIFrameElement>('requests-frame').src = '/requests.html?v=4';
+        requests.showModal();
+    });
+    element('close-requests').addEventListener('click', () => requests.close());
+    requests.addEventListener('close', () => element<HTMLIFrameElement>('requests-frame').src = 'about:blank');
     element('close-settings').addEventListener('click', () => settings.close());
     return {
         controlRoom: (zone: string | undefined, kind: 'light' | 'blind', active: boolean) => editor.controlRoom(zone, kind, active),

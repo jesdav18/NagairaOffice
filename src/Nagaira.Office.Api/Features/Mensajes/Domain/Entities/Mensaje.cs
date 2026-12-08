@@ -4,6 +4,28 @@ namespace Nagaira.Office.Features.Mensajes.Domain.Entities;
 
 public sealed class Mensaje : IRegistro<Guid, MensajeDatos>
 {
+    public Guid? InvocacionHerramientaId { get; private set; }
+    public string? FormatoContenido { get; private set; }
+
+    public string? Tipo { get; private set; }
+    public Guid? UsuarioEmisorId { get; private set; }
+    public Guid? AgenteDestinatarioId { get; private set; }
+    public Guid? EjecucionId { get; private set; }
+    public Guid? TareaId { get; private set; }
+    public long? Secuencia { get; private set; }
+    public string? ClaveOperacion { get; private set; }
+
+    internal void ConfigurarOrquestacion(string? tipo, Guid? usuarioEmisorId, Guid? agenteDestinatarioId, Guid? ejecucionId, Guid? tareaId, long? secuencia, string? claveOperacion)
+    {
+        Tipo = tipo;
+        UsuarioEmisorId = usuarioEmisorId;
+        AgenteDestinatarioId = agenteDestinatarioId;
+        EjecucionId = ejecucionId;
+        TareaId = tareaId;
+        Secuencia = secuencia;
+        ClaveOperacion = claveOperacion;
+    }
+
     private Mensaje()
     {
     }
@@ -12,7 +34,7 @@ public sealed class Mensaje : IRegistro<Guid, MensajeDatos>
 
     public Guid ConversacionId { get; private set; }
 
-    public Guid AgenteEmisorId { get; private set; }
+    public Guid? AgenteEmisorId { get; private set; }
 
     public string Contenido { get; private set; } = string.Empty;
 
@@ -40,12 +62,14 @@ public sealed class Mensaje : IRegistro<Guid, MensajeDatos>
 
     public void Actualizar(MensajeDatos datos, DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(ClaveOperacion is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         Aplicar(datos);
     }
 
     public void DarDeBaja(DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(ClaveOperacion is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         Activo = false;
     }

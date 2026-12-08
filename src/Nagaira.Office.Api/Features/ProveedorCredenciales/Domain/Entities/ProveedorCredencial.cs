@@ -11,7 +11,7 @@ public sealed class ProveedorCredencial : IRegistro<Guid, ProveedorCredencialDat
 
     public Guid Id { get; private set; }
 
-    public Guid ProveedorId { get; private set; }
+    public Guid? ProveedorId { get; private set; }
 
     public Guid OficinaId { get; private set; }
 
@@ -24,6 +24,35 @@ public sealed class ProveedorCredencial : IRegistro<Guid, ProveedorCredencialDat
     public DateTimeOffset FechaRegistro { get; private set; }
 
     public DateTimeOffset? FechaModificacion { get; private set; }
+
+    public string TipoCredencial { get; private set; } = "API_KEY";
+    public string DestinoAutorizado { get; private set; } = "{}";
+    public Guid? UsuarioPropietarioId { get; private set; }
+    public long Version { get; private set; } = 1;
+    public DateTimeOffset? FechaExpiracion { get; private set; }
+
+    public void Configurar(string tipo, string destino, Guid? propietario, DateTimeOffset? expiracion, long version)
+    {
+        ReglasRegistro.Requerir(version == Version, "La credencial cambio. Actualiza antes de guardar.");
+        ReglasRegistro.Texto(tipo, nameof(tipo));
+        ReglasConfiguracion.JsonSeguro(destino, nameof(destino));
+        TipoCredencial = tipo;
+        DestinoAutorizado = destino;
+        UsuarioPropietarioId = propietario;
+        FechaExpiracion = expiracion;
+        Version++;
+    }
+
+    internal void Identificar(Guid id)
+    {
+        ReglasRegistro.Requerir(id != Guid.Empty, "Identificador obligatorio.");
+        Id = id;
+    }
+
+    internal void ConfigurarDisponibilidad(bool activo)
+    {
+        Activo = activo;
+    }
 
     public Guid Clave => Id;
 
@@ -50,6 +79,7 @@ public sealed class ProveedorCredencial : IRegistro<Guid, ProveedorCredencialDat
         ReglasRegistro.Requerir(OficinaId == datos.OficinaId, "OficinaId no se puede cambiar después de crear el registro.");
         ReglasRegistro.Requerir(ProveedorId == datos.ProveedorId, "ProveedorId no se puede cambiar después de crear el registro.");
         Aplicar(datos);
+        Version++;
         FechaModificacion = fecha.ToUniversalTime();
     }
 

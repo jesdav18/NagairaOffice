@@ -1,3 +1,4 @@
+using Nagaira.Office.Features.Orquestacion.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Nagaira.Office.Features.Agentes.Domain.Entities;
 using Nagaira.Office.Features.AgentesModelos.Domain.Entities;
@@ -16,7 +17,7 @@ using Nagaira.Office.Infrastructure.Persistence;
 
 namespace Nagaira.Office.Features.Router.Infrastructure.Persistence;
 
-public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository catalogo, TimeProvider reloj) : IRouterRepository
+public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository catalogo, TimeProvider reloj, PresupuestoOrquestacion presupuesto) : IRouterRepository
 {
     public async Task<ContextoRouter> CargarAsync(SolicitudRouter solicitud, CancellationToken cancellationToken)
     {
@@ -58,8 +59,8 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             null, null, PrecioPorToken(modelo.PrecioEntrada, modelo.UnidadPrecioTokens),
             PrecioPorToken(modelo.PrecioSalida, modelo.UnidadPrecioTokens), modelo.Moneda, null, null);
         var llamada = LlamadaModelo.Crear(datos, reloj.GetUtcNow());
-        context.Add(llamada);
-        await context.SaveChangesAsync(cancellationToken);
+        llamada.IdentificarOperacion(solicitud.ClaveOperacion);
+        await presupuesto.Iniciar(llamada, solicitud, modelo, cancellationToken);
         context.Entry(llamada).State = EntityState.Detached;
         return llamada.Id;
     }
@@ -72,6 +73,7 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             llamada.MotivoSeleccion, llamada.NumeroIntento, estado, error, consumo.Entrada, consumo.Salida,
             llamada.CostoEntradaAplicado, llamada.CostoSalidaAplicado, llamada.Moneda, consumo.Costo, reloj.GetUtcNow());
         llamada.Actualizar(datos, reloj.GetUtcNow());
+        PresupuestoOrquestacion.Liquidar(llamada, consumo);
         await context.SaveChangesAsync(cancellationToken);
         context.Entry(llamada).State = EntityState.Detached;
     }
@@ -97,7 +99,8 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
     {
         var ids = solicitud.Credenciales.Distinct().ToArray();
         var credenciales = await context.Set<ProveedorCredencial>().AsNoTracking()
-            .Where(item => ids.Contains(item.Id) && item.OficinaId == solicitud.OficinaId).ToListAsync(cancellationToken);
+            .Where(item => ids.Contains(item.Id) && item.OficinaId == solicitud.OficinaId && item.ProveedorId != null
+                && (item.FechaExpiracion == null || item.FechaExpiracion > DateTimeOffset.UtcNow)).ToListAsync(cancellationToken);
         ReglasRegistro.Requerir(credenciales.Count == ids.Length, "Una credencial no est\u00e1 disponible en esta oficina.");
         return credenciales;
     }
@@ -127,7 +130,7 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
 
     private static CredencialRouter MapearCredencial(ProveedorCredencial credencial)
     {
-        return new CredencialRouter(credencial.Id, credencial.OficinaId, credencial.ProveedorId, credencial.SecretoReferencia);
+        return new CredencialRouter(credencial.Id, credencial.OficinaId, credencial.ProveedorId ?? throw new DomainValidationException("La credencial no es de un proveedor IA."), credencial.SecretoReferencia);
     }
 
     private static decimal? PrecioPorToken(decimal? precio, long? unidad)

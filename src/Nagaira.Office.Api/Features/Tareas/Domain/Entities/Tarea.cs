@@ -4,6 +4,17 @@ namespace Nagaira.Office.Features.Tareas.Domain.Entities;
 
 public sealed class Tarea : IRegistro<Guid, TareaDatos>
 {
+    public string? CriteriosAceptacion { get; private set; }
+    public Guid? MensajeOrigenId { get; private set; }
+    public int? IndiceEnDecision { get; private set; }
+
+    internal void ConfigurarOrquestacion(string? criteriosAceptacion, Guid? mensajeOrigenId, int? indiceEnDecision)
+    {
+        CriteriosAceptacion = criteriosAceptacion;
+        MensajeOrigenId = mensajeOrigenId;
+        IndiceEnDecision = indiceEnDecision;
+    }
+
     private Tarea()
     {
     }
@@ -54,6 +65,7 @@ public sealed class Tarea : IRegistro<Guid, TareaDatos>
 
     public void Actualizar(TareaDatos datos, DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(MensajeOrigenId is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         ReglasRegistro.Cronologia(FechaModificacion ?? FechaRegistro, fecha, nameof(FechaModificacion));
         ReglasRegistro.Requerir(OficinaId == datos.OficinaId, "OficinaId no se puede cambiar después de crear el registro.");
@@ -64,6 +76,7 @@ public sealed class Tarea : IRegistro<Guid, TareaDatos>
 
     public void DarDeBaja(DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(MensajeOrigenId is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         ReglasRegistro.Cronologia(FechaModificacion ?? FechaRegistro, fecha, nameof(FechaModificacion));
         Activo = false;

@@ -8,11 +8,13 @@
 <link rel="stylesheet" href="/office.css?v=clean-ui-2">
 <script src="/vendor/sweetalert2.all.min.js" defer></script>
 <script src="/behavior.js?v=compact-profile-1" defer></script>
-<script src="/office.js?chat=2&v=office-icon-1" defer></script>
+<script src="/orchestration.js?v=phase6" defer></script>
+<script src="/capabilities.js?v=guided-forms" defer></script>
+<script src="/office.js?v=model-context-1" defer></script>
 <link rel="stylesheet" href="/behavior.css?v=compact-profile-1">
 <link rel="stylesheet" href="/forms.css?v=clean-ui-2">
 <script src="/ui.js?v=clean-ui-2" defer></script>
-<link rel="stylesheet" href="/settings.css?v=settings-content-scroll-2">
+<link rel="stylesheet" href="/settings.css?v=guided-forms">
 <script src="/chat.js?v=5" defer></script><link rel="stylesheet" href="/chat.css?v=1">
 </head>
 <body class="settings-page">
@@ -25,6 +27,8 @@
 <button data-page="providers">Proveedores</button>
 <button data-page="models">Modelos</button>
 <button data-page="agents">Agentes</button>
+<button data-page="capabilities">Herramientas y accesos</button>
+<button data-page="orchestration">OrquestaciÃ³n</button>
 <button data-page="behavior">Comportamiento</button>
 
 <button data-page="history">Historial</button>
@@ -32,7 +36,7 @@
 
 </aside>
 <main>
-<header class="settings-tools"><button id="refresh" class="secondary">Actualizar</button><details id="page-help"><summary aria-label="Información de esta pantalla" title="Información de esta pantalla"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></svg></summary><p id="page-description"></p></details></header>
+<header class="settings-tools"><button id="refresh" class="secondary">Actualizar</button><details id="page-help"><summary aria-label="InformaciÃ³n de esta pantalla" title="InformaciÃ³n de esta pantalla"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></svg></summary><p id="page-description"></p></details></header>
 <section id="content" aria-live="polite"><div class="empty">Conectando con tu oficina...</div></section>
 </main>
 <dialog id="office-dialog">

@@ -82,7 +82,7 @@ public sealed class ChatController(OfficeDbContext db, IAccesoCatalogo acceso, I
                 Require(turns.Last().Id == existing.Id, "Solo puedes reintentar el ultimo mensaje.");
             }
             else Require(turns.Count == 0 || turns.Last().Estado == "COMPLETADA", "Resuelve el ultimo mensaje o abre otra conversacion.");
-            var credentials = await db.Database.SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "ProveedorCredenciales" WHERE "OficinaId"={office} AND "Activo" """).ToArrayAsync(ct);
+            var credentials = await db.Database.SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "Credenciales" WHERE "OficinaId"={office} AND "Activo" AND "ProveedorId" IS NOT NULL AND ("FechaExpiracion" IS NULL OR "FechaExpiracion">CURRENT_TIMESTAMP) """).ToArrayAsync(ct);
             await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "TurnosConversacion" ("Id","ConversacionId","Solicitud","Estado") VALUES({body.Id},{id},{body.Texto},'EN_CURSO') ON CONFLICT ("Id") DO NOTHING""", ct);
             Require(await db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM "TurnosConversacion" WHERE "Id"={body.Id} AND "ConversacionId"={id}""").SingleAsync(ct) == 1, "Identificador de mensaje no disponible.");
             await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "TurnosConversacion" SET "Estado"='EN_CURSO',"Error"=NULL WHERE "Id"={body.Id}""", ct);

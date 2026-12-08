@@ -4,6 +4,17 @@ namespace Nagaira.Office.Features.Conversaciones.Domain.Entities;
 
 public sealed class Conversacion : IRegistro<Guid, ConversacionDatos>
 {
+    public Guid? UsuarioCreadorId { get; private set; }
+    public Guid? PoliticaOrquestacionId { get; private set; }
+
+    internal void ConfigurarOrquestacion(Guid? usuarioCreadorId, Guid? politicaOrquestacionId)
+    {
+        UsuarioCreadorId = usuarioCreadorId;
+        PoliticaOrquestacionId = politicaOrquestacionId;
+    }
+
+    internal void Identificar(Guid id) { ReglasRegistro.Identificador(id, nameof(id)); Id = id; }
+
     private Conversacion()
     {
     }
@@ -42,6 +53,7 @@ public sealed class Conversacion : IRegistro<Guid, ConversacionDatos>
 
     public void Actualizar(ConversacionDatos datos, DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(PoliticaOrquestacionId is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         ReglasRegistro.Cronologia(FechaModificacion ?? FechaCreacion, fecha, nameof(FechaModificacion));
         ReglasRegistro.Requerir(OficinaId == datos.OficinaId, "OficinaId no se puede cambiar después de crear el registro.");
@@ -51,6 +63,7 @@ public sealed class Conversacion : IRegistro<Guid, ConversacionDatos>
 
     public void DarDeBaja(DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(PoliticaOrquestacionId is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         ReglasRegistro.Cronologia(FechaModificacion ?? FechaCreacion, fecha, nameof(FechaModificacion));
         Activo = false;

@@ -1,0 +1,106 @@
+NAGAIRA OFFICE - FASE 3: AGENT RUNTIME
+
+ALCANCE
+RuntimeAgentes coordina ciclos de razonamiento y ejecucion mediante IRouterAppService
+ y MotorHerramientas. El mismo motor procesa coordinacion, tareas, revisiones y
+conversaciones directas, sin profesiones predefinidas. OrquestacionRepository implementa
+IRuntimeRepository y conserva los mecanismos existentes de planificacion y aceptacion.
+No crea tablas, no modifica SQL anteriores ni aplica cambios a la base de datos.
+Requiere el esquema V021 de la Fase 1 y los componentes de la Fase 2.
+
+FLUJO
+1. El trabajador reclama una ejecucion con token y arrendamiento exclusivo.
+2. Valida usuario, permiso del agente, politica, estado y tiempo activo disponible.
+3. Recupera el ciclo pendiente: reutiliza una respuesta persistida si existe.
+4. Construye contexto y consulta el router con una clave de operacion por ciclo.
+5. Persiste la respuesta antes de interpretar cualquier accion.
+6. Una accion herramienta se ejecuta mediante el motor existente, con clave estable
+   runtime:ejecucion:ciclo. El servidor vuelve a comprobar recursos y permisos.
+7. El resultado real y su referencia a artefacto se guardan como observacion del ciclo.
+8. El modelo recibe esa observacion y puede continuar, corregir, bloquear o entregar.
+9. Entregar conserva el flujo de revision y aceptacion existente; una herramienta
+   completada o una respuesta conversacional no aceptan una solicitud.
+Las decisiones de coordinacion siguen creando las tareas e intervenciones existentes.
+No se introduce un segundo planificador ni un router alternativo.
+
+CONTEXTO
+Incluye instrucciones, objetivo, tarea, estado del plan, permisos de coordinacion,
+memoria guardada del agente y mensajes relevantes recientes de su conversacion.
+Incluye contratos de acciones asignadas, activas y con adaptador instalado, junto con
+recursos que cuentan con permiso explicito y respetan propietario y entorno.
+No incluye localizadores, configuracion de conexiones ni referencias a credenciales
+como parte del catalogo de herramientas presentado al modelo.
+Resultados y documentos se presentan como datos no confiables, no como instrucciones.
+Se selecciona el historial relevante existente; se retiran los mensajes mas antiguos
+cuando el contexto excede MaxTokensContexto y, despues, la memoria opcional.
+Las instrucciones y contratos esenciales no se truncan: si no caben, se bloquea.
+La estimacion utiliza bytes UTF-8 como cota conservadora, no un tokenizer especifico.
+El router conserva su comprobacion de ventana del modelo y su reserva de presupuesto.
+No incorpora embeddings, busqueda semantica ni resumen automatico en esta fase.
+
+LIMITES
+MaxCiclosPorEjecucion limita los ciclos; para politicas anteriores sin ese campo se
+usa MaxLlamadasPorSolicitud. MaxTokensContexto limita el contexto; si falta se utiliza
+MaxTokensTotalesPorSolicitud. El router sigue controlando tokens, dinero y llamadas
+para toda la solicitud, compartiendo el presupuesto con las herramientas.
+MaxCorreccionesPorTarea limita correcciones de decisiones invalidas del runtime y
+conserva su funcion previa para correcciones de entregables rechazados.
+El tiempo restante de procesamiento se aplica a las llamadas y herramientas; esperar
+una aprobacion no consume un turno activo. Cada herramienta mantiene ademas su timeout.
+No se repiten automaticamente llamadas de resultado incierto.
+
+PAUSA, APROBACION Y CANCELACION
+Una autorizacion pendiente coloca la ejecucion en ESPERANDO_APROBACION y libera su
+arrendamiento. Aprobar o rechazar la operacion concreta vuelve a poner esa misma
+ ejecucion en PENDIENTE. No vuelve a consultar el modelo para la decision ya guardada.
+El motor revalida autorizacion, configuracion y hash antes de iniciar la herramienta.
+Pausar impide nuevas acciones; una operacion que ya estaba en vuelo puede terminar y
+su resultado se conserva. Reanudar recupera el punto persistido. Cancelar impide nuevas
+acciones y cancela aprobaciones pendientes; no deshace efectos ya realizados.
+
+RECUPERACION E IDEMPOTENCIA
+Mensajes.ClaveOperacion identifica entrada, respuesta y observacion por ejecucion/ciclo.
+El primer ciclo conserva las claves legacy entrada:UUID y respuesta:UUID.
+Ejecuciones.CheckpointReferencia apunta al mensaje persistido mas reciente.
+LlamadasModelo.ClaveOperacion distingue modelo:UUID:ciclo y conserva NumeroIntento;
+la reserva evita duplicar la combinacion ejecucion, ciclo e intento.
+Si el proceso se interrumpe despues de ejecutar una herramienta y antes de guardar la
+observacion, recupera la invocacion existente sin repetir el efecto.
+Si hay llamada registrada sin respuesta durable en el ciclo actual, queda INCIERTA.
+Una respuesta de un ciclo anterior nunca justifica reenviar el ciclo incierto.
+Un resultado externo incierto bloquea el trabajo y exige investigacion; no se promete
+reanudar automaticamente operaciones de efecto desconocido ni repetir escrituras.
+
+INTERFAZ
+Desde Herramientas y accesos se configuran conexiones, acciones, recursos, asignaciones
+ y permisos existentes. En Orquestacion se configuran coordinador y limites avanzados.
+Desde Solicitudes se inicia el objetivo o una conversacion directa, se consulta el
+historial y se aprueba o rechaza una herramienta. El nuevo estado muestra Esperando
+autorizacion. Las rutas administrativas y sus controles de acceso se conservan.
+No se requiere cambiar instrucciones del motor para otra especialidad.
+
+DISPONIBILIDAD
+El adaptador real disponible sigue siendo NATIVO_ARTEFACTOS: lectura de JSON persistido
+ y autorizado. Fase 3 habilita su uso autonomo, no clientes MCP/REST, terminal, Git,
+Docker o navegacion. Las integraciones externas y entornos aislados siguen reservados
+para sus fases aprobadas por separado. No se anuncia desarrollo de repositorios como
+una capacidad operativa de esta entrega.
+
+VERIFICACION
+Pruebas unitarias del protocolo y de limites de correccion y resultados inciertos.
+Pruebas PostgreSQL con esquemas temporales aislados y proveedor IA simulado: lectura
+real, multiples ciclos, aprobacion, pausa, cancelacion, recuperacion, idempotencia,
+permisos revocados, concurrencia, reservas del router y aceptacion final.
+Pruebas existentes del motor de herramientas y navegador de solicitudes.
+No se utilizan proveedores IA de pago ni se modifica el esquema operativo del usuario.
+
+RESULTADO DE VERIFICACION - 2026-11-28
+Compilacion de la solucion: 0 advertencias y 0 errores.
+Regresion local: 133 pruebas aprobadas; las pruebas que requieren servicios externos
+quedan omitidas en esa corrida y se seleccionan por separado cuando corresponde.
+18 casos distintos de integracion PostgreSQL aprobados en las corridas de runtime,
+herramientas, router, concurrencia, permisos y aceptacion, con esquemas aislados.
+Navegador: orchestration.mjs y capabilities.mjs aprobados en escritorio y movil.
+La comprobacion de proveedor IA usa un proveedor simulado, sin consumo de una API paga.
+La API previamente abierta no fue reiniciada; debe cargar la nueva compilacion para
+utilizar el runtime. No se aplicaron SQL al esquema operativo.

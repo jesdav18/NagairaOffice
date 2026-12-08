@@ -15,7 +15,11 @@ public static class OfficePipelineExtensions
         var contentTypes = new FileExtensionContentTypeProvider();
         contentTypes.Mappings[".glb"] = "model/gltf-binary";
         contentTypes.Mappings[".hdr"] = "application/octet-stream";
-        application.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypes });
+        application.UseStaticFiles(new StaticFileOptions
+        {
+            ContentTypeProvider = contentTypes,
+            OnPrepareResponse = RevalidateInterface
+        });
         application.UseRouting();
         application.UseRateLimiter();
         application.UseAuthentication();
@@ -30,5 +34,13 @@ public static class OfficePipelineExtensions
             routes.MapHealthChecks(endpoints.Readiness);
         });
         return application;
+    }
+    private static void RevalidateInterface(StaticFileResponseContext context)
+    {
+        var extension = Path.GetExtension(context.File.Name);
+        if (extension is ".html" or ".js" or ".css")
+        {
+            context.Context.Response.Headers.CacheControl = "no-cache";
+        }
     }
 }

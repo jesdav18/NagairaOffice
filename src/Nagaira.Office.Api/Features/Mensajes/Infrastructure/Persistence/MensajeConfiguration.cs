@@ -21,7 +21,7 @@ public sealed class MensajeConfiguration : IEntityTypeConfiguration<Mensaje>
         builder.HasKey(entidad => entidad.Id);
         builder.Property(entidad => entidad.Id).HasColumnType("uuid").ValueGeneratedNever().IsRequired();
         builder.Property(entidad => entidad.ConversacionId).HasColumnType("uuid").IsConcurrencyToken().IsRequired();
-        builder.Property(entidad => entidad.AgenteEmisorId).HasColumnType("uuid").IsConcurrencyToken().IsRequired();
+        builder.Property(entidad => entidad.AgenteEmisorId).HasColumnType("uuid").IsConcurrencyToken();
         builder.Property(entidad => entidad.Contenido).HasColumnType("text").IsConcurrencyToken().IsRequired();
         builder.Property(entidad => entidad.FechaEnvio).HasColumnType("timestamp with time zone").IsConcurrencyToken().IsRequired();
         builder.Property(entidad => entidad.Activo).HasColumnType("boolean").IsConcurrencyToken().IsRequired();

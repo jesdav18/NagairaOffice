@@ -1,0 +1,134 @@
+NAGAIRA OFFICE - FASE 2: TOOL ENGINE
+
+ALCANCE IMPLEMENTADO
+InvocacionHerramientaAppService verifica acceso administrativo y delega al motor.
+MotorHerramientas no depende de HTTP, para reutilizarlo desde el futuro runtime;
+siempre valida los permisos efectivos del agente mediante IInvocacionHerramientaRepository e
+IAdaptadorHerramienta. Reutiliza las seis entidades de V021, Ejecuciones, Aprobaciones,
+Artefactos, EventosEjecucion y PoliticasOrquestacion. No agrega tablas ni requiere otro
+SQL. V021 debe estar aplicado antes de iniciar esta version. No se ejecutaron migraciones
+sobre los datos de la aplicacion.
+
+No implementa el ciclo autonomo de modelos (Fase 3), clientes MCP/REST/OpenAPI (Fase 4)
+ni terminal, Git, contenedores o workers externos (Fase 5). No anuncia estos mecanismos
+como operativos. El router actual sigue separado del motor de herramientas.
+
+ADAPTADOR REAL DISPONIBLE
+NATIVO_ARTEFACTOS lee contenido JSON persistido de Artefactos de la misma oficina.
+El recurso usa Localizador artefacto:UUID. Solo lee ubicaciones json:; nunca descarga
+URLs, abre archivos ni interpreta instrucciones del contenido. No usa credenciales,
+ni entornos aprovisionados. Su costo externo es cero. Otros adaptadores pueden
+registrarse por IAdaptadorHerramienta; una conexion con un tipo no instalado se rechaza.
+El codigo del adaptador es una capacidad de plataforma, no un rol profesional.
+
+CONFIGURACION DESDE LA INTERFAZ
+En Herramientas y accesos:
+1. Conexion activa: TipoAdaptador NATIVO_ARTEFACTOS, Configuracion {}, sin credencial.
+2. Herramienta activa asociada a esa conexion.
+3. Accion versionada: ClaseEfecto LECTURA; RequiereRecurso activado; sin entorno.
+   EsquemaEntrada: {"type":"object","additionalProperties":false}
+   EsquemaSalida: {"type":"object"}
+   RolesRecursos: {"origen":{"tipos":["documentos"],"modoAcceso":"LECTURA"}}
+   ConfiguracionOperacion: {}; timeout y limite de resultado definidos por el admin.
+4. Recurso activo: tipo documentos; Localizador artefacto:UUID; Configuracion {}.
+5. Asignar herramienta al agente y otorgar la capacidad requerida para ese recurso.
+   Elegir PERMITIDO o REQUIERE_APROBACION. PROHIBIDO siempre prevalece.
+6. Configurar MaxInvocacionesPorSolicitud, MaxHerramientasConcurrentes y, si se usara,
+   MaxReintentosSeguros en los limites avanzados de orquestacion.
+No hace falta recompilar para asignar esta capacidad a otro agente o tipo de actividad.
+Las ejecuciones autonomas invocaran este motor cuando se implemente la Fase 3.
+En esta fase la entrada operativa es la API administrativa, no un chat que simule ejecutar.
+
+CONTRATO DE ENTRADA
+POST /api/herramientas/invocaciones/{oficina}
+{
+  "ejecucionId":"UUID", "accionId":"UUID", "entornoId":null,
+  "claveIdempotencia":"clave-estable-de-la-operacion", "parametros":"{}",
+  "recursos":[{"recursoId":"UUID","rol":"origen","modoAcceso":"LECTURA"}]
+}
+La ejecucion debe estar EN_CURSO, sin pausa, dentro de una conversacion ACTIVA con
+politica operativa. Se comprueba oficina, agente, asignacion activa, accion inmutable,
+conexion, recursos y permisos vigentes. Se rechazan capacidades no instaladas.
+Las rutas exigen ADMIN autenticado, acceso vigente a oficina y proteccion de escritura
+X-Nagaira-Request: 1. No se aceptan identidades de aprobador suministradas por el cliente.
+
+PERMISOS Y CONTRATOS
+Denegacion por defecto; PROHIBIDO prevalece; despues REQUIERE_APROBACION; finalmente
+PERMITIDO. Cada recurso requiere una regla aplicable que lo identifique expresamente;
+un permiso general o una asignacion de herramienta no habilita todos los recursos.
+Las reglas generales restrictivas tambien se aplican a los recursos concretos.
+Restricciones soportadas: {} o {"modoAcceso":"LECTURA|ESCRITURA|LECTURA_ESCRITURA"}.
+Cualquier restriccion desconocida bloquea. Los espacios individuales exigen propietario;
+los compartidos no conceden derechos implicitos. Se verifican todos los roles declarados.
+No se aceptan destinos ocultos en parametros del adaptador nativo.
+
+Se valida entrada y salida con un subconjunto cerrado de JSON Schema: type, properties,
+required, additionalProperties booleano, items, enum, minimum, maximum, minLength,
+maxLength, minItems, maxItems, title y description. No se ignoran palabras desconocidas:
+$ref, $schema, combinadores y formatos no soportados se rechazan. No se resuelven URLs.
+El protocolo del motor usa objetos JSON de entrada y resultado. No se afirma soporte
+completo de JSON Schema. Se rechazan propiedades JSON duplicadas y claves convencionales
+de secretos. Esto no es un detector universal de informacion sensible: los adaptadores
+no deben incluir secretos en resultados; las integraciones externas todavia no existen.
+
+PERSISTENCIA, APROBACION Y AUDITORIA
+Parametros y configuracion efectiva se guardan como artefactos JSON inmutables con SHA256.
+La identidad de la operacion incluye ejecucion, agente, contrato, versiones de conexion,
+herramienta, entorno, recursos y parametros. Cada recurso guarda su version, rol, modo
+y evidencia de autorizacion. El orden de propiedades JSON no altera el hash.
+Invocacion LISTA o PENDIENTE_APROBACION, o DENEGADA si falta permiso. Una denegacion de
+permiso valida deja evidencia; contratos o referencias invalidos se rechazan antes de
+crear una invocacion. Cada transicion operativa crea EventoEjecucion inmutable.
+
+POST /api/herramientas/invocaciones/{oficina}/{invocacion}/decision
+{"aprobar":true,"motivo":"Alcance revisado"}
+La aprobacion queda asociada a invocacion, hash, usuario, decision, motivo y vencimiento.
+Su vigencia usa TiempoMaximoProcesamientoSegundos de la politica de la conversacion.
+Aprobar no ejecuta: se repite el POST original con la misma clave. Antes de enviar se
+revalidan configuracion y permisos. Cambiar el destino o revocar permisos impide ejecutar.
+La aprobacion se consume atomicamente al iniciar; no autoriza otra invocacion ni acepta
+el entregable. El resolvedor antiguo de orquestacion rechaza aprobaciones de herramientas.
+Solicitudes muestra aprobaciones y el historial de herramientas, resultados y costos.
+
+COSTOS, CONCURRENCIA Y RECUPERACION
+El adaptador debe proporcionar una cota de costo antes de invocar; no se acepta un costo
+arbitrario enviado por el usuario. Se reserva antes de ejecutar. Modelo y herramienta
+usan el mismo bloqueo presupuestario y suman reservas y consumos por SolicitudId; si no
+hay solicitud, por conversacion. Se conservan reservas de resultados inciertos.
+El limite de herramientas concurrentes se comprueba en la oficina. Los accesos que
+implican escritura se excluyen sobre un recurso ocupado; lecturas compatibles coexisten.
+Una operacion incierta conserva la ocupacion para evitar efectos concurrentes peligrosos.
+
+EN_CURSO guarda token y vencimiento. El adaptador se llama fuera de la transaccion.
+Al completar se registra el artefacto real y costo; fallos, timeout o perdida de turno
+quedan INCIERTA, sin reenviar efectos. La recuperacion se realiza al solicitar otra
+operacion o reintento, no mediante un worker autonomo nuevo. Las respuestas tardias de
+un turno perdido no pueden sobrescribir el estado. Pausa/cancelacion impiden iniciar
+nuevas operaciones; una operacion ya enviada puede completar y conservar su evidencia.
+
+GET /api/herramientas/invocaciones/{oficina}/{ejecucion}
+POST /api/herramientas/invocaciones/{oficina}/{invocacion}/reintentar
+El reintento es explicito, conserva la invocacion y agrega auditoria. Solo se permite
+para lecturas sin costo reservado cuyo adaptador garantice repeticion segura, con
+configuracion y permisos vigentes y dentro de MaxReintentosSeguros. El dato configurable
+ModoIdempotencia por si solo NO autoriza reenvios. Para efectos externos inciertos sera
+necesaria conciliacion del adaptador concreto, a implementar con esas integraciones.
+Una repeticion normal de la clave devuelve el estado existente. Otra carga con esa
+clave se rechaza; solicitudes concurrentes no adquieren dos turnos.
+
+VERIFICACION
+Pruebas unitarias, PostgreSQL en esquemas temporales separados, autorizacion HTTP y
+regresion de interfaz. Los dobles de adaptador/modelo solo se usan en pruebas.
+No se envio ninguna llamada pagada ni se aplico SQL a las tablas de la aplicacion.
+
+RESULTADOS DE VERIFICACION
+- Regresion sin PostgreSQL: 128 aprobadas; se omiten en esa ejecucion cuatro pruebas
+  del motor con PostgreSQL y una prueba opcional de proveedor real pagado.
+- ToolEngineTests: 11 aprobadas, incluidas cuatro pruebas con PostgreSQL real aislado.
+- Verificacion HTTP final y reglas de contrato: 8 aprobadas.
+- Presupuesto concurrente del router y aprobacion generica existente: aprobadas.
+- Navegador: orchestration.mjs y capabilities.mjs aprobados; incluye endpoints de
+  decision y reintento de herramientas, escritorio y movil.
+Las cantidades de suites se superponen; no representan una suma de pruebas distintas.
+Logs locales de verificacion: .work/phase2-final-tools.log, .work/phase2-api-final.log,
+.work/phase2-regression-final.log y .work/phase2-final-integration.log.

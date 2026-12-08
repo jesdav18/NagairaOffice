@@ -26,6 +26,10 @@ public sealed class RouterAppService(
         var contexto = await repository.CargarAsync(solicitud, cancellationToken);
         solicitud = solicitud with { Instrucciones = solicitud.Instrucciones ?? contexto.Instrucciones };
         var politica = seleccion.ResolverPolitica(contexto);
+        if (solicitud.LimiteIntentos is { } limite) {
+            if (limite < 1) throw new DomainValidationException("Limite de intentos invalido.");
+            politica = politica with { IntentosMaximos = Math.Min(politica.IntentosMaximos, limite) };
+        }
         var modelos = seleccion.Ordenar(solicitud, contexto, politica, _options.MonedaComparacion);
         ResultadoIntento? resultado = null;
         for (var intento = 1; intento <= politica.IntentosMaximos; intento++)

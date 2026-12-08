@@ -29,7 +29,7 @@ public sealed class PersistenceModelTests
     }
 
     [Fact]
-    public void ModeloPostgresConservaLasOchoPropiedadesDelEr()
+    public void ModeloPostgresIncluyePoliticaOrquestacionSinMigracionesAutomaticas()
     {
         using var factory = new OfficeApiFactory();
         var options = new DbContextOptionsBuilder<OfficeDbContext>()
@@ -39,7 +39,7 @@ public sealed class PersistenceModelTests
         var entity = context.Model.FindEntityType(typeof(Oficina))!;
 
         Assert.Equal("Oficinas", entity.GetTableName());
-        Assert.Equal(8, entity.GetProperties().Count());
+        Assert.Equal(9, entity.GetProperties().Count());
         Assert.Equal("uuid", entity.FindProperty(nameof(Oficina.Id))!.GetColumnType());
         Assert.Equal("timestamp with time zone", entity.FindProperty(nameof(Oficina.FechaCreacion))!.GetColumnType());
         Assert.True(entity.FindProperty(nameof(Oficina.FechaModificacion))!.IsConcurrencyToken);

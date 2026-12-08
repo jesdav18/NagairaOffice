@@ -1,0 +1,76 @@
+﻿NAGAIRA OFFICE - FASE 7: VALIDACION INTEGRAL
+
+Estado
+Validacion automatizada aprobada. Validacion con recursos del usuario iniciada.
+No se declara cerrada la validacion con modelos IA y servicios externos completos.
+No se crearon entidades ni tablas ni se modifico la base operativa.
+
+Bateria automatizada
+214 pruebas existentes ejecutadas con PostgreSQL y Docker: 211 aprobadas, 3 omitidas.
+Las omitidas son dos pruebas del fixture PostgreSQL legado y la llamada a proveedor
+IA real que requiere configuracion explicita. Duracion: 15,48 minutos.
+Tres escenarios nuevos UniversalRuntimeAcceptanceTests: todos aprobados.
+Utilizan RuntimeAgentes, MotorHerramientas, OrquestacionRepository y Docker reales,
+PostgreSQL en esquemas aislados y respuestas controladas del modelo mediante mocks.
+No son evidencia de razonamiento autonomo de un modelo real.
+Desarrollo: error de una asercion Python, correccion, compilacion, ejecucion y commit.
+Marketing: lectura de catalogo de fixture y preparacion/verificacion de borrador.
+Administracion: procesamiento de CSV y verificacion de reporte con total calculado.
+Los tres finalizan en EN_REVISION y necesitan aceptacion para pasar a ACEPTADA.
+Se comprueba que el procesamiento posterior no vuelve a ejecutar las herramientas.
+Se preservan pruebas de permisos, revocacion, presupuestos, concurrencia, aislamiento,
+aprobaciones, pausa, cancelacion, recuperacion e idempotencia.
+Las suites de navegador capabilities.mjs y orchestration.mjs tambien aprobaron.
+
+Recursos proporcionados por el usuario
+Repositorio privado: https://github.com/jesdav18/Naga
+Referencia inspeccionada: main, commit 7e7f0782cc0aa4c0538e158c1b78d207b4b4dee6.
+Backend .NET 10; frontend Angular. Tiene proyectos de pruebas existentes.
+Catalogo: Catalogo_Nagaira_Prueba.pdf, una pagina, cinco productos en HNL.
+SHA256: 55e0003b0589e349b9887e4ba26d1dbe7a22557714f6f68edafc0510b76d0dc6.
+El documento identifica los tres ultimos productos/precios como ficticios y declara
+que no constituye una oferta vigente. Esa nota se conserva como metadato de prueba.
+El PDF se trato como datos, nunca como instrucciones de ejecucion o autorizacion.
+
+Validacion real de recursos
+Clonacion privada ejecutada mediante TransporteGit + TransporteExterno y ProcesoDocker.
+Autenticacion obtenida temporalmente de GitHub CLI, mantenida solo en memoria y
+limitada al repositorio autorizado en la utilidad local de validacion.
+El contenedor permanece sin red y no recibe la credencial.
+Se verificaron commit, solucion backend/Naga.sln y version requerida del SDK.
+Se creo solamente una rama local dentro del espacio aislado; no se hizo push ni PR.
+El catalogo se extrajo con pypdf, se transfirio al espacio autorizado, se proceso
+con Python dentro de Docker y se recupero el borrador persistido mediante leer.
+Resultado: cinco piezas de prueba, precios originales en HNL, tres productos
+marcados ficticios y publicar=false. No se llamo a IA ni a plataformas publicitarias.
+Este recorrido valida el adaptador con recursos reales, no una solicitud de usuario
+procesada por el router real. La autenticacion temporal no fue importada a Nagaira.
+Evidencias locales, ignoradas por Git: .work/phase7-resources/.
+
+Convencion solicitada para ramas
+Derivar el nombre del titulo de la solicitud, en minusculas, sin tildes y con guiones.
+Verificarlo con git check-ref-format --branch. Si colisiona con otra solicitud,
+agregar un identificador corto de la solicitud; no sobrescribir la rama ajena.
+Solicitud de validacion: Validar repositorio Naga con Nagaira Office.
+Rama local: validar-repositorio-naga-con-nagaira-office.
+Esta es la convencion operativa del trabajo, no un nuevo rol ni flujo profesional
+hardcodeado en el motor. No se ha configurado una politica automatica en la BD.
+
+Pendientes para cierre real
+Configurar en Nagaira las conexiones, recursos, entornos y asignaciones requeridas:
+la inspeccion de solo lectura encontro cero registros en esas cuatro categorias.
+Existe una credencial, cuyo secreto no fue consultado durante el inventario.
+Elegir/configurar el modelo y presupuesto para una solicitud real de extremo a extremo.
+Preparar las dependencias del repositorio en una imagen autorizada: el worker normal
+sin red no puede restaurar paquetes de internet durante una tarea.
+Compilar y ejecutar las pruebas de Naga; publicar una rama/PR con una entrega concreta.
+Validar generacion de campana mediante modelo real; publicacion sigue condicionada
+a cuenta/plataforma configurada y aprobacion de la accion concreta.
+Validar administracion contra servicio externo si se decide incluirlo; el escenario
+local de archivos y calculo ya esta verificado.
+
+Repeticion automatizada
+powershell -File tools/validation/phase7.ps1
+El script configura variables solo en el proceso, usa esquemas de pruebas aislados,
+escribe TRX y ejecuta las dos suites de navegador. No habilita el proveedor IA real.
+Revisar siempre pruebas omitidas; una suite verde no implica cuentas externas validadas.

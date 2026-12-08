@@ -33,6 +33,11 @@ public sealed class IntegridadCoherencia(IIntegridadRepository repository, Integ
             return;
         }
 
+        if (ejecucion.SolicitudId.HasValue)
+        {
+            ReglasRegistro.Requerir(artefactos.All(a => a.SolicitudId == ejecucion.SolicitudId), "Artefacto de otra solicitud.");
+            return;
+        }
         var tareas = await repository.ListarAsync<Tarea>(registro => registro.Id == ejecucion.TareaId,
             cancellationToken, incluirInactivos: true);
         var tarea = tareas.SingleOrDefault();
@@ -48,6 +53,11 @@ public sealed class IntegridadCoherencia(IIntegridadRepository repository, Integ
         }
 
         var ejecucion = await repository.ObtenerAsync<Ejecucion>(registro => registro.Id == artefacto.EjecucionId, cancellationToken);
+        if (ejecucion?.SolicitudId is not null)
+        {
+            ReglasRegistro.Requerir(ejecucion.SolicitudId == artefacto.SolicitudId && ejecucion.OficinaId == artefacto.OficinaId && (artefacto.TareaId is null || ejecucion.TareaId == artefacto.TareaId), "Artefacto incompatible con su ejecucion.");
+            return;
+        }
         ReglasRegistro.Requerir(ejecucion?.TareaId is not null,
             "La ejecución del artefacto debe tener una tarea de la solicitud indicada.");
         await referencias.ExigirAsync<Tarea>(registro => registro.Id == ejecucion!.TareaId

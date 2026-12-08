@@ -84,9 +84,5 @@ public sealed class LlamadaModeloConfiguration : IEntityTypeConfiguration<Llamad
             .HasForeignKey(entidad => new { entidad.ProveedorId, entidad.ModeloId })
             .HasPrincipalKey(principal => new { principal.ProveedorId, principal.Id })
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<ProveedorCredencial>().WithMany()
-            .HasForeignKey(entidad => new { entidad.ProveedorId, entidad.ProveedorCredencialId })
-            .HasPrincipalKey(principal => new { principal.ProveedorId, principal.Id })
-            .OnDelete(DeleteBehavior.Restrict);
     }
 }

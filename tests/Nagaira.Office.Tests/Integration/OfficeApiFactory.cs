@@ -33,6 +33,7 @@ public sealed class OfficeApiFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration((_, configuration) => configuration.AddConfiguration(TestConfiguration));
         builder.ConfigureTestServices(services =>
         {
+            services.AddAuthentication("Test").AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, TestAuthenticationHandler>("Test", _ => { });
             services.RemoveAll<IOficinaRepository>();
             services.AddSingleton(Repository.Object);
         });

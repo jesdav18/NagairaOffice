@@ -59,7 +59,7 @@ public sealed class AccesoApiConvention : IApplicationModelConvention
         foreach (var controller in application.Controllers)
         {
             var policy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser();
-            if (controller.ControllerName is not ("Autenticacion" or "CatalogoGrafico" or "Apariencias" or "Ambiente")) policy.RequireRole("ADMIN");
+            if (controller.ControllerName is not ("Autenticacion" or "CatalogoGrafico" or "Apariencias" or "Ambiente" or "Orquestacion")) policy.RequireRole("ADMIN");
             controller.Filters.Add(new AuthorizeFilter(policy.Build()));
         }
     }

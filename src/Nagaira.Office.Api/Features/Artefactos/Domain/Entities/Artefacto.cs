@@ -4,6 +4,18 @@ namespace Nagaira.Office.Features.Artefactos.Domain.Entities;
 
 public sealed class Artefacto : IRegistro<Guid, ArtefactoDatos>
 {
+    public string? TipoMime { get; private set; }
+    public long? TamanoBytes { get; private set; }
+    public string? Metadatos { get; private set; }
+    public DateTimeOffset? FechaExpiracion { get; private set; }
+
+    public string? HashContenido { get; private set; }
+
+    internal void ConfigurarOrquestacion(string? hashContenido)
+    {
+        HashContenido = hashContenido;
+    }
+
     private Artefacto()
     {
     }
@@ -48,12 +60,14 @@ public sealed class Artefacto : IRegistro<Guid, ArtefactoDatos>
 
     public void Actualizar(ArtefactoDatos datos, DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(HashContenido is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         Aplicar(datos);
     }
 
     public void DarDeBaja(DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(HashContenido is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         Activo = false;
     }

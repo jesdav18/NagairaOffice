@@ -1,0 +1,34 @@
+VALIDACION DE LA REFACTORIZACION - 2026-11-28
+
+Compilacion: correcta, sin errores ni advertencias.
+Suite completa: 121 correctas, 0 fallos, 3 omitidas (124 casos).
+Incluye 14 pruebas PostgreSQL de la orquestacion, ejecutadas en esquemas temporales independientes.
+Tras los ultimos ajustes de contexto y cola se repitieron y aprobaron:
+- DosTrabajadoresNoDuplicanLaMismaEjecucion.
+- RevisionPorAgenteYProhibicionDeAutoaceptacion.
+- RouterRealReservaLiquidaYPermiteAceptacionConProveedorSimulado.
+Interfaz: node tests/browser/orchestration.mjs, correcta.
+Recursos web: npm run build en src/Nagaira.Office.Web, correcto.
+
+Cobertura comprobada:
+- Solicitud, incorporacion dinamica, delegacion, entrega, revision y aceptacion final.
+- Rechazo, conservacion de entregables y limite de correcciones.
+- Separacion de autorizacion generica y aceptacion; revision por agente y prohibicion de autoaceptacion.
+- Comunicacion agente-agente sin solicitud ni tarea; destinatario de respuesta y continuacion tras autorizacion.
+- Permisos revocados, acceso HTTP no autenticado y modificacion de permisos restringida a administrador.
+- Duplicados de creacion/aprobacion, varios trabajadores y varias solicitudes simultaneas.
+- Pausa, reanudacion del checkpoint, cancelacion, recuperacion antes del envio y bloqueo de resultado incierto.
+- Reservas de presupuesto concurrentes, liquidacion del consumo y router real con proveedor simulado.
+- Migracion V019 repetida sin duplicar ni fabricar aceptacion; archivo de datos legacy y rechazo del retiro sin confirmacion.
+
+Omitidas por requerir configuracion externa independiente:
+- PostgresPersistenceTests.ActualizacionObsoletaProduceConflictoDeConcurrencia.
+- PostgresPersistenceTests.RepositorioPersisteActualizaYDesactivaDentroDeTransaccionRevertida.
+- ProveedorRealTests.EjecutaProveedorConfiguradoExplicitamente.
+No se hicieron llamadas pagadas a proveedores.
+
+Estado de despliegue:
+V018/V019 no se aplicaron al esquema de la aplicacion. V020 no se ejecuto para retirar tablas.
+Las pruebas crearon y eliminaron exclusivamente sus propios esquemas temporales.
+No se reinicio la API con el modelo nuevo. Seguir orquestacion-operacion.txt para el corte manual.
+Los SQL permanecen excluidos de Git por la regla existente para database/.

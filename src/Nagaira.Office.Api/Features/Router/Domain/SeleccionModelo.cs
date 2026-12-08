@@ -81,8 +81,7 @@ public sealed class SeleccionModelo
             && (!modelo.VentanaContexto.HasValue || PresupuestoConservador(solicitud) <= modelo.VentanaContexto.Value);
     }
 
-    // UTF-8 bytes provide a deliberately conservative allowance for text plus message framing.
-    private static long PresupuestoConservador(SolicitudRouter solicitud) => solicitud.MaxTokensSalida + 256L
+    public static long PresupuestoConservador(SolicitudRouter solicitud) => solicitud.MaxTokensSalida + 256L
         + System.Text.Encoding.UTF8.GetByteCount(solicitud.Instrucciones ?? "")
         + (solicitud.Mensajes ?? [new MensajeContexto("user", solicitud.Texto)])
             .Sum(m => (long)System.Text.Encoding.UTF8.GetByteCount(m.Texto) + 64);

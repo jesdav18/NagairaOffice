@@ -4,6 +4,13 @@ namespace Nagaira.Office.Features.Oficinas.Domain.Entities;
 
 public sealed class Oficina
 {
+    public Guid? PoliticaOrquestacionId { get; private set; }
+
+    internal void ConfigurarOrquestacion(Guid? politicaOrquestacionId)
+    {
+        PoliticaOrquestacionId = politicaOrquestacionId;
+    }
+
     private Oficina()
     {
     }

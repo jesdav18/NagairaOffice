@@ -4,6 +4,23 @@ namespace Nagaira.Office.Features.LlamadasModelo.Domain.Entities;
 
 public sealed class LlamadaModelo : IRegistro<Guid, LlamadaModeloDatos>
 {
+    internal void IdentificarOperacion(string? clave) => ClaveOperacion = clave;
+
+    public string? ClaveOperacion { get; private set; }
+
+    public string? IdentificadorProveedor { get; private set; }
+    public long? TokensReservados { get; private set; }
+    public decimal? CostoReservado { get; private set; }
+    public string? EstadoReserva { get; private set; }
+
+    internal void ConfigurarOrquestacion(string? identificadorProveedor, long? tokensReservados, decimal? costoReservado, string? estadoReserva)
+    {
+        IdentificadorProveedor = identificadorProveedor;
+        TokensReservados = tokensReservados;
+        CostoReservado = costoReservado;
+        EstadoReserva = estadoReserva;
+    }
+
     private LlamadaModelo()
     {
     }

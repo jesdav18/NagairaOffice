@@ -11,7 +11,7 @@ public sealed class AgentePermisoMapper : IAgentePermisoMapper
         return new AgentePermisoDatos(
             solicitud.AgenteId,
             solicitud.PermisoId,
-            solicitud.Permitido);
+            solicitud.NivelAutorizacion);
     }
 
     public AgentePermisoDto MapearRespuesta(AgentePermiso entidad)
@@ -19,7 +19,7 @@ public sealed class AgentePermisoMapper : IAgentePermisoMapper
         return new AgentePermisoDto(
             entidad.AgenteId,
             entidad.PermisoId,
-            entidad.Permitido,
+            entidad.NivelAutorizacion,
             entidad.FechaRegistro);
     }
 }

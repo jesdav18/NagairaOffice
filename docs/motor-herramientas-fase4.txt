@@ -1,0 +1,170 @@
+NAGAIRA OFFICE - FASE 4: INTEGRACIONES EXTERNAS
+
+ALCANCE
+REST y MCP_HTTP son adaptadores del MotorHerramientas existente. Agent Runtime,
+permisos, aprobaciones, reservas de presupuesto, artefactos, recuperacion y auditoria
+siguen usando las entidades anteriores. No se agregan tablas ni propiedades persistidas.
+No hay SQL nuevo ni cambios en migraciones. Requiere V021 y fases 2 y 3.
+La base operativa no se modifica mediante este desarrollo.
+
+CONEXIONES Y TRANSPORTE
+Desde Configuracion > Herramientas y accesos > Conexiones, seleccionar REST o MCP_HTTP.
+El formulario permite URL, autenticacion, credencial, timeout, bytes y paginas maximas.
+El JSON guardado usa urlBase, autenticacion, cabeceraCredencial, timeoutSegundos,
+maxRespuestaBytes y maxPaginas. NINGUNA, BEARER y CABECERA son los modos disponibles.
+Una conexion incompleta anterior puede conservarse como borrador; ejecutar o descubrir
+exige una configuracion completa. EstadoConexion y fechas existentes registran el
+resultado del descubrimiento MCP. Un cambio concurrente de revision invalida su resultado.
+
+Solo HTTPS publico, certificados verificados por .NET. No se permiten credenciales en
+URL, proxies del sistema, cookies, redirecciones, red local, privada ni metadatos cloud.
+Cada socket resuelve DNS, valida todas las direcciones y conecta a una direccion ya
+validada; TLS conserva la comprobacion del hostname original. No se vuelve a resolver
+el destino entre autorizacion de IP y conexion. No se aceptan URLs dadas por el modelo.
+Los limites de tiempo y respuesta se aplican tambien a errores y flujos SSE.
+Destinos internos se reservan para un diseno explicito de ejecucion aislada posterior.
+
+CREDENCIALES
+Se reutiliza Credenciales y el almacen cifrado/env existente. La credencial debe estar
+activa, vigente, pertenecer a la oficina y autorizar el origen HTTPS exacto mediante:
+{"origenes":["https://servicio.example"]}
+Una referencia del recurso puede sustituir una credencial ausente en la conexion.
+No se combinan credenciales distintas dentro de una peticion. Versiones de credenciales
+se incorporan al hash de la operacion y a la aprobacion, sin copiar referencias secretas.
+Rotar una credencial invalida operaciones aprobadas aun no iniciadas. Se verifica otra
+vez al resolverla para cada envio. No se expone al modelo, se inyecta en cabecera y
+se redacta su eco exacto, escapado o base64 de las respuestas. Un servicio remoto
+continua siendo un destinatario de confianza de la credencial que se le asigna;
+la redaccion no puede reconocer transformaciones arbitrarias realizadas por terceros.
+No se implementa login OAuth interactivo, renovacion automatica ni registro dinamico
+OAuth: se pueden administrar tokens vigentes desde el almacen de credenciales.
+
+DESCUBRIMIENTO MCP
+MCP remoto Streamable HTTP, protocolo 2025-11-25, initialize, initialized, tools/list
+paginado y tools/call. POST acepta respuestas JSON o SSE correlacionadas por id.
+Se conserva Mcp-Session-Id durante la operacion y se envia MCP-Protocol-Version.
+No se comparte una sesion entre oficinas ni entre ejecuciones. Los cursores repetidos,
+limites excedidos, cambios de version, errores y respuestas no correlacionadas fallan.
+No se habilitan sampling, elicitation, roots, tareas asincronas MCP, GET persistente,
+reconexion/replay de streams, transporte SSE legacy ni stdio local. Stdio requiere
+entornos aislados de la fase 5. Sesiones se limitan a la operacion y no se cachean.
+Las anotaciones del servidor nunca conceden permisos ni garantias de idempotencia.
+
+En Conexiones, seleccionar una herramienta vinculada y Descubrir herramientas MCP.
+El resultado es una vista previa: revisar una operacion abre un borrador del formulario
+Acciones. Guardar el contrato, asignar la herramienta y conceder permisos son pasos
+separados. Refrescar el descubrimiento no sobrescribe contratos ni revoca acciones
+existentes automaticamente; la nueva version se revisa y los accesos se administran.
+Los contratos MCP incompatibles se muestran deshabilitados sin ocultar el resto del catalogo.
+Los outputSchema compatibles se validan sobre structuredContent cuando estan declarados.
+
+REST Y OPENAPI
+REST permite GET, POST, PUT, PATCH y DELETE, query escalar y cuerpo JSON objeto.
+Ruta relativa bajo URL base; un segmento variable de ruta proviene de un recurso
+individualmente autorizado o una constante administrativa, nunca de un parametro
+libre del modelo. No se permiten traversal, separadores ni destinos en esos segmentos.
+Cada argumento se vincula explicitamente a PARAMETRO, RECURSO o CONSTANTE. Los parametros
+no vinculados y los recursos declarados pero no utilizados se rechazan. Los valores
+PARAMETRO no pueden introducir URI absolutas ni ubicaciones //; URLs e identidades de
+recursos deben definirse administrativamente. El administrador debe revisar la semantica
+de la API: un motor generico no puede deducir si un campo llamado codigo representa una
+cuenta o un dato ordinario. Nunca vincular identificadores de destino a PARAMETRO.
+No se ejecutan scripts, expresiones, plantillas de codigo ni transformaciones arbitrarias.
+
+Desde una conexion REST: pegar o cargar OpenAPI JSON 3.0/3.1, seleccionar herramienta
+y Revisar OpenAPI. Se limita la expansion al tamano configurado y a 64 niveles de profundidad.
+Se resuelven referencias locales, se rechazan externas/ciclicas y
+contratos no soportados. Se importan path/query y cuerpos JSON objeto. Se ignoran servers
+del documento: la URL autorizada siempre es la conexion configurada. No se importan
+secretos/securitySchemes como credenciales, ni se descarga contenido del documento.
+No hay soporte YAML, multipart, cuerpos binarios, parametros cookie/header o serializacion
+compleja de query. Los esquemas incompatibles se rechazan, no se debilitan silenciosamente.
+El validador existente soporta type, properties, required, additionalProperties booleano,
+items, enum y limites numericos/de longitud. format/default/examples y metadatos son
+anotaciones, no transformaciones ni validadores de formatos. No soporta composiciones
+oneOf/anyOf/allOf, referencias JSON Schema remotas ni esquemas recursivos.
+
+OPERACION DECLARATIVA
+La configuracion avanzada de Acciones usa:
+metodo, ruta, herramientaRemota, argumentos, consulta, cuerpo, punteroResultado,
+cabeceraIdempotencia, costoMaximo, moneda, esquemaRemoto y punteroIdentificador.
+Cada argumento define origen, nombre, campo y valor. RECURSO usa nombre como rol y campo
+como JSON Pointer a Configuracion del recurso; sin campo utiliza Localizador.
+PARAMETRO usa nombre como propiedad del JSON de entrada; CONSTANTE utiliza valor JSON.
+Cada rol vinculado debe tener exactamente un recurso concreto en esa invocacion.
+Una operacion puede vincular varios roles y autoriza cada recurso individualmente.
+
+punteroResultado selecciona datos sin ejecutar codigo. REST devuelve {estadoHttp,datos};
+MCP devuelve el resultado MCP o la seleccion. punteroIdentificador extrae un identificador
+externo verificable desde la respuesta original y lo conserva en InvocacionesHerramientas.
+Contratos MCP requieren esquemaRemoto aprobado para validar argumentos despues de
+sustituir los recursos. Al vincular una propiedad remota a un recurso, retirarla del
+esquemaEntrada local y declarar su rol/tipo/modo en rolesRecursos. El esquemaRemoto se
+conserva completo. La interfaz permite editar todos esos contratos, actualmente mediante
+los campos JSON avanzados; no existe un asistente visual de mapeos complejos.
+
+PRESUPUESTO E INCERTIDUMBRE
+Cada accion declara costoMaximo y moneda, incluso si el importe es cero. La reserva
+existente impide superar el presupuesto concurrente. Al completar se contabiliza esa
+cota conservadora; no se presenta como una factura real del proveedor. El administrador
+debe mantener la cota acorde al servicio contratado. Una operacion incierta conserva
+su reserva. No se deducen tarifas externas del nombre de la herramienta.
+REST acepta SIN_GARANTIA o CLAVE_EXTERNA con cabeceraIdempotencia administrada. MCP usa
+SIN_GARANTIA. Ninguno habilita reintento automatico, ni siquiera por HTTP GET o anotaciones
+readOnly del servidor. Una interrupcion, error externo o respuesta no verificable queda
+INCIERTA. Repetir la misma clave devuelve la invocacion existente sin reenviarla.
+Una cabecera de idempotencia no basta para afirmar que cualquier servicio es idempotente.
+Las protecciones del motor siguen comprobando todos los recursos, aprobacion concreta,
+versiones, aislamiento, asignaciones y permisos antes de efectuar una llamada externa.
+
+MISMO MODELO PARA DISTINTOS USOS
+Ejemplo de consulta de repositorio:
+Conexion REST con urlBase https://api.github.com y credencial Bearer para ese origen.
+Recurso tipo repositorio, localizador repo:equipo/proyecto, configuracion
+{"owner":"equipo","repo":"proyecto"}. Accion GET repos/{owner}/{repo}; argumentos
+owner y repo provienen de RECURSO, rol origen, campos /owner y /repo; rolesRecursos
+{"origen":{"tipos":["repositorio"],"modoAcceso":"LECTURA"}}. Permiso especifico al
+agente y ese recurso. La operacion solo consulta la API; no crea copia local ni ejecuta Git.
+
+Ejemplo de cuenta publicitaria:
+Conexion REST a la API autorizada por su propietario, recurso tipo cuenta_publicitaria,
+configuracion {"id":"cuenta-1"}. Accion con ruta cuentas/{cuenta}/campanas; cuenta proviene
+de RECURSO origen /id, contenido proviene de PARAMETRO. Metodo y efecto deben corresponder
+al contrato real del servicio. Una publicacion requiere PUBLICACION y una regla
+REQUIERE_APROBACION sobre esa cuenta. Ninguna profesion figura en clases, tablas ni reglas.
+
+ENDPOINTS ADMINISTRATIVOS
+POST /api/capacidades/integraciones/{oficina}/{conexion}/descubrir
+POST /api/capacidades/integraciones/{oficina}/{conexion}/openapi {"documento":"JSON"}
+Rutas configurables mediante EndpointOptions, ADMIN autenticado, oficina vigente,
+X-Nagaira-Request y comprobacion de origen existentes. No escriben acciones ni permisos.
+Los endpoints CRUD anteriores conservan la administracion de contratos y asignaciones.
+
+VERIFICACION
+Pruebas unitarias: red publica/privada, transporte HTTPS, redireccion, limites, SSE,
+redaccion, correlacion MCP, descubrimiento paginado, contrato de salida, mapeos, permisos
+de descubrimiento, importacion local y referencias peligrosas.
+Pruebas PostgreSQL en esquemas temporales: aprobacion, ejecucion concurrente unica,
+auditoria, costo, resultado incierto sin reenvio, credencial por oficina/destino/version,
+revocacion y runtime REST hasta aceptacion final. APIs administrativas con autenticacion.
+Navegador: configuracion incremental, descubrimiento sin activacion, escape de texto
+remoto y escritorio/movil. Los servicios externos son fixtures de pruebas; no se utilizan
+cuentas reales, no hay consumo de modelos pagos ni publicaciones en servicios externos.
+La comprobacion final con credenciales reales depende del servicio que configure el usuario.
+
+REFERENCIAS DE PROTOCOLO
+https://modelcontextprotocol.io/specification/2025-11-25/basic/transports
+https://modelcontextprotocol.io/specification/2025-11-25/server/tools
+https://spec.openapis.org/oas/v3.1.1.html
+
+RESULTADO DE VERIFICACION - 2026-11-28
+Compilacion final: 0 advertencias, 0 errores.
+Suite local: 161 aprobadas; 34 pruebas dependientes de servicios externos omitidas
+por defecto. Se ejecutaron separadamente seis casos PostgreSQL pertinentes, todos
+aprobados: tres de integracion externa, uno de API administrativa y dos de regresion
+nativa/runtime. Los dos casos unitarios de descubrimiento tambien pasaron en la corrida
+administrativa. Verificacion final del importador y seguridad: 23 pruebas aprobadas.
+Navegador: capabilities.mjs y orchestration.mjs aprobados.
+No se reinicio la API existente ni se conectaron servicios reales del usuario.
+Para activar, reiniciar la API con esta compilacion y configurar una conexion propia.
+No se inicio la fase 5.

@@ -11,6 +11,6 @@ public sealed class AgentePermisoRepository(OfficeDbContext context)
 {
     protected override Expression<Func<AgentePermiso, bool>> FiltrarClave(AgentePermisoClave clave)
     {
-        return entidad => entidad.AgenteId == clave.AgenteId && entidad.PermisoId == clave.PermisoId;
+        return entidad => entidad.Activo && entidad.AgenteId == clave.AgenteId && entidad.PermisoId == clave.PermisoId && entidad.HerramientaId == null && entidad.RecursoId == null && entidad.EntornoId == null;
     }
 }

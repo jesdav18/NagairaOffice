@@ -20,6 +20,12 @@ public sealed class AgenteHerramienta : IRegistro<AgenteHerramientaClave, Agente
 
     public DateTimeOffset? FechaModificacion { get; private set; }
 
+    internal void ConfigurarDisponibilidad(bool activo, DateTimeOffset fecha)
+    {
+        Activo = activo;
+        FechaModificacion = fecha;
+    }
+
     public AgenteHerramientaClave Clave => new(AgenteId, HerramientaId);
 
     public bool Disponible => Activo;

@@ -4,6 +4,31 @@ namespace Nagaira.Office.Features.Ejecuciones.Domain.Entities;
 
 public sealed class Ejecucion : IRegistro<Guid, EjecucionDatos>
 {
+    public long Version { get; private set; }
+    public int VersionProtocolo { get; private set; }
+    public Guid? EntornoEjecucionId { get; private set; }
+    public long? VersionEntorno { get; private set; }
+    public string? InstanciaEntornoReferencia { get; private set; }
+
+    public Guid? SolicitudId { get; private set; }
+    public Guid? ConversacionId { get; private set; }
+    public string? Tipo { get; private set; }
+    public string? ClaveOperacion { get; private set; }
+    public Guid? TokenArrendamiento { get; private set; }
+    public DateTimeOffset? ArrendamientoHasta { get; private set; }
+    public DateTimeOffset? FechaHoraPausa { get; private set; }
+
+    internal void ConfigurarOrquestacion(Guid? solicitudId, Guid? conversacionId, string? tipo, string? claveOperacion, Guid? tokenArrendamiento, DateTimeOffset? arrendamientoHasta, DateTimeOffset? fechaHoraPausa)
+    {
+        SolicitudId = solicitudId;
+        ConversacionId = conversacionId;
+        Tipo = tipo;
+        ClaveOperacion = claveOperacion;
+        TokenArrendamiento = tokenArrendamiento;
+        ArrendamientoHasta = arrendamientoHasta;
+        FechaHoraPausa = fechaHoraPausa;
+    }
+
     private Ejecucion()
     {
     }
@@ -48,6 +73,7 @@ public sealed class Ejecucion : IRegistro<Guid, EjecucionDatos>
 
     public void Actualizar(EjecucionDatos datos, DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(ConversacionId is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         ReglasRegistro.Requerir(OficinaId == datos.OficinaId, "OficinaId no se puede cambiar después de crear el registro.");
         Aplicar(datos);
@@ -55,6 +81,7 @@ public sealed class Ejecucion : IRegistro<Guid, EjecucionDatos>
 
     public void DarDeBaja(DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(ConversacionId is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         Activo = false;
     }

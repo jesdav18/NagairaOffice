@@ -1,0 +1,40 @@
+ASISTENTE DE RECURSOS
+
+Herramientas y accesos > Conectar un recurso.
+GitHub: enlace del repositorio y token nuevo o credencial existente.
+Nombre, tipo de credencial, destinos y protocolo se completan desde el servicio elegido.
+Opciones avanzadas permite elegir nombre y entorno existente. Con entorno se registra un espacio compartido; sin entorno queda pendiente su configuracion.
+Dar acceso a un agente permite elegir una accion existente y su nivel de autorizacion. El permiso queda acotado al recurso y al entorno seleccionado. El servidor conserva las comprobaciones administrativas y de integridad existentes.
+Otros servicios abren la configuracion manual REST/MCP existente.
+Credenciales tambien permite elegir GitHub y mantener los detalles en opciones plegables.
+
+El asistente registra configuracion, no verifica el token con GitHub ni ejecuta herramientas. No descubre repositorios ni crea imagenes, herramientas o acciones automaticamente.
+Los guardados usan endpoints existentes y son independientes. Si se guarda la credencial y falla el recurso, se conserva y reutiliza al reintentar. Si falla el permiso, se conserva el recurso y se informa el paso pendiente. Cerrar no revierte registros guardados.
+No se realizaron cambios de base de datos ni se registraron credenciales reales durante la validacion.
+
+Validacion: tests/browser/capabilities.mjs en Edge, con API simulada. Incluye URL no permitida, token eliminado del formulario, reintento tras fallo del recurso, permiso acotado con aprobacion predeterminada, credencial existente, campos automaticos, configuracion manual y ancho movil.
+
+ENTORNOS
+El editor presenta nombre, perfil disponible e interruptor para conservar archivos. El codigo se genera automaticamente. Los detalles quedan en Opciones avanzadas y siguen siendo editables.
+Los perfiles se configuran en DockerWorker:Perfiles (Id, Nombre, Datos con el contrato EntornoEjecucionDatos). Solo se ofrecen perfiles Docker cuya imagen figura en ImagenesAutorizadas. Son plantillas de configuracion, no nuevas entidades ni asignaciones de permisos. No comprueban la disponibilidad del daemon en tiempo real.
+Al editar un entorno se conservan sus valores guardados; un perfil solo los sustituye si el administrador lo selecciona expresamente. Sin perfiles se ofrece configuracion manual.
+El perfil local inicial conserva archivos siete dias, usa dos CPU, 2 GiB de memoria, 128 procesos y hasta 300 segundos por operacion. El disco se limita al menor entre 256 MiB y el maximo de snapshot del servidor. No habilita publicacion Git. Los valores residen en la configuracion local del servidor, no en JavaScript.
+Pruebas de interfaz cubren alta, persistencia, imagen y limites del perfil, edicion sin sobrescritura y modo manual. La API conserva autorizacion ADMIN y comprobacion de oficina antes de exponer el catalogo.
+
+VISTA PRINCIPAL SIMPLIFICADA
+La entrada muestra Recursos, Espacios de trabajo y Accesos de agentes. Los catalogos tecnicos permanecen disponibles en Administracion avanzada.
+Espacios de trabajo presenta tarjetas de plantillas disponibles y espacios guardados. Crear o editar un espacio pide unicamente nombre y conservacion de archivos. Reutiliza la plantilla publicada por el servidor o los datos existentes sin cambiar limites, operaciones ni estado habilitado.
+El formulario ocupa el ancho disponible; la lista no queda como columna vacia al editar.
+Accesos permite elegir recurso, agente, accion configurada, espacio y autorizacion. Usa los endpoints existentes y mantiene permisos acotados al recurso. Una prohibicion no activa una asignacion de herramienta. Las reglas generales y las restricciones detalladas permanecen en Administracion avanzada.
+No se crearon herramientas, permisos ni espacios reales durante las pruebas. Las pruebas de navegador usan API simulada y cubren alta/edicion simple, conservacion de limites, retorno a administracion, permiso con aprobacion, entorno obligatorio y prohibicion sin asignacion.
+
+FORMULARIOS DE ADMINISTRACION
+Todos los editores usan ancho completo y titulo singular. Codigos internos automaticos y configuracion tecnica en Opciones avanzadas. Los datos guardados siguen disponibles y se conservan al editar.
+Conexiones: seleccion legible de Docker, REST, MCP o servicio nativo. Docker oculta la credencial innecesaria.
+Herramientas: nombre y conexion; tipo de integracion derivado al cambiar la conexion.
+Acciones: operaciones Docker con nombres legibles y recursos de referencia elegidos del catalogo, sin ingresar sus tipos internos. Generacion del contrato existente; limites, moneda y capacidad requieren revision explicita. Publicar y ejecutar se clasifican segun su efecto.
+Recursos: ubicacion legible, sugerencias de tipos existentes y propietario visible solo para espacios individuales.
+Credenciales: conserva selector de servicio y secreto, con referencias y metadatos en opciones avanzadas.
+Permisos: capacidad y herramienta derivadas de la accion seleccionada, acciones filtradas por herramienta y aprobacion como seleccion inicial.
+Asignaciones y catalogo: formularios breves con ayuda para requisitos faltantes.
+No se registran capacidades reales ni se conceden permisos por aplicar estos cambios de interfaz. Pruebas de navegador verifican payloads de conexion, herramienta y permiso, generacion de codigos, edicion de entornos, contratos Docker y vista movil.

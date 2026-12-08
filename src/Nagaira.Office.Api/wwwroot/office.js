@@ -3,7 +3,7 @@
 const state = { page: "overview", office: null, config: null, data: {}, selectedAgent: "", selectedModel: "", result: null };
 const content = document.querySelector("#content");
 const officeSelect = document.querySelector("#office-select");
-const titles = { overview: "Resumen", providers: "Proveedores", models: "Modelos", agents: "Agentes", behavior: "Comportamiento", run: "Chat", history: "Historial" };
+const titles = { overview: "Resumen", providers: "Proveedores", models: "Modelos", agents: "Agentes", behavior: "Comportamiento", run: "Chat", history: "Historial", orchestration: "Orquestacion" };
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
 const numberOrNull = value => value === "" ? null : Number(value);
 const list = key => state.data[key] || [];
@@ -78,6 +78,8 @@ function intro(title, description, extra = "") {
 }
 
 function render() {
+    window.closeOrchestration?.();
+    window.closeCapabilities?.();
     document.querySelector('.settings-tools .behavior-tabs')?.remove();
     document.getElementById('office-settings-toggle')?.remove();
     document.querySelector("#page-help").open = false;
@@ -90,7 +92,7 @@ function render() {
         content.querySelector("button").onclick = () => document.querySelector("#office-dialog").showModal();
         return;
     }
-    const views = { overview: overviewView, providers: providersView, models: modelsView, agents: agentsView, behavior: behaviorView, run: runView, history: historyView };
+    const views = { overview: overviewView, providers: providersView, models: modelsView, agents: agentsView, behavior: behaviorView, run: runView, history: historyView, orchestration: orchestrationView, capabilities: capabilitiesView };
     views[state.page]();
     content.querySelectorAll("[data-go]").forEach(button => button.onclick = () => navigate(button.dataset.go));
 }
@@ -121,7 +123,7 @@ function providersView() {
         <label>API Key<input name="apiKey" type="password" required autocomplete="new-password" spellcheck="false"></label>
         <p class="help">Se asociara solamente a ${escapeHtml(state.office.nombre)}. Puedes agregar varias credenciales del mismo proveedor.</p>
         <button type="submit">Guardar conexion</button></form><div class="card"><h2>Conexiones de esta oficina</h2>
-        ${officeItems("ProveedorCredencial").length ? officeItems("ProveedorCredencial").map(item => `<div class="row"><div><strong>${escapeHtml(item.nombre)}</strong><p class="help">${escapeHtml(providerName(item.proveedorId))} <span class="badge">Configurada</span></p></div><button class="secondary" data-sync="${item.id}">Sincronizar modelos</button></div>`).join("") : '<p>No hay credenciales registradas. Agrega la primera usando el formulario.</p>'}
+        ${officeItems("ProveedorCredencial").filter(item => item.proveedorId).length ? officeItems("ProveedorCredencial").filter(item => item.proveedorId).map(item => `<div class="row"><div><strong>${escapeHtml(item.nombre)}</strong><p class="help">${escapeHtml(providerName(item.proveedorId))} <span class="badge">Configurada</span></p></div><button class="secondary" data-sync="${item.id}">Sincronizar modelos</button></div>`).join("") : '<p>No hay credenciales registradas. Agrega la primera usando el formulario.</p>'}
         <p class="help">Sincronizar consulta el catalogo del proveedor y permite verificar que la credencial funciona.</p></div></div>`;
     content.querySelector("#provider-form").onsubmit = event => {
         event.preventDefault();
@@ -162,21 +164,27 @@ function modelsView() {
         <form id="model-form" class="card"><h2>Capacidades y criterios de seleccion</h2><div class="checks"><label><input type="checkbox" name="texto" ${supportsText ? "checked disabled" : ""}> ${supportsText ? "Capacidad TEXTO registrada" : "Confirmo que este modelo admite entrada y salida de texto"}</label></div>
         <div class="grid"><label>Calidad estimada<input name="calidadEstimada" type="number" min="0" step="any" value="${model.calidadEstimada ?? ""}"></label><label>Moneda<input name="moneda" placeholder="USD" value="${escapeHtml(model.moneda || "")}"></label>
         <label>Costo de entrada<input name="costoEntrada" type="number" min="0" step="any" value="${model.costoEntrada ?? ""}"></label><label>Costo de salida<input name="costoSalida" type="number" min="0" step="any" value="${model.costoSalida ?? ""}"></label>
-        <label>Tokens por unidad de precio<input name="unidadPrecioTokens" type="number" min="1" step="1" placeholder="Por ejemplo, 1000000" value="${model.unidadPrecioTokens ?? ""}"></label><label>Maximo de tokens de salida<input name="maxTokensSalida" type="number" min="1" step="1" value="${model.maxTokensSalida ?? ""}"></label></div>
-        <p class="help">CALIDAD necesita una evaluacion. ECONOMIA y EQUILIBRADO necesitan tarifas, moneda y unidad. PRIORIDAD no requiere precios. No se inventan costos ausentes.</p><button type="submit">Guardar modelo</button></form>`;
+        <label>Tokens por unidad de precio<input name="unidadPrecioTokens" type="number" min="1" step="1" placeholder="Por ejemplo, 1000000" value="${model.unidadPrecioTokens ?? ""}"></label><label>Ventana de contexto (tokens)<input name="ventanaContexto" type="number" min="1" step="1" value="${model.ventanaContexto ?? ""}"></label><label>Maximo de tokens de salida<input name="maxTokensSalida" type="number" min="1" step="1" value="${model.maxTokensSalida ?? ""}"></label></div>
+        <p class="help">CALIDAD necesita una evaluacion. ECONOMIA y EQUILIBRADO necesitan tarifas, moneda y unidad. PRIORIDAD no usa precios para elegir el modelo, pero las solicitudes con presupuesto requieren tarifas y ventana de contexto.</p><button type="submit">Guardar modelo</button></form>`;
     content.querySelector("#model-select").onchange = event => { state.selectedModel = event.target.value; render(); };
     content.querySelector("#model-form").onsubmit = event => {
         event.preventDefault();
         const fields = Object.fromEntries(new FormData(event.currentTarget));
         action(async () => {
             const { id, activo, ...body } = model;
-            await request(route("Modelo") + "/" + id, "PUT", { ...body, calidadEstimada: numberOrNull(fields.calidadEstimada), moneda: fields.moneda || null, costoEntrada: numberOrNull(fields.costoEntrada), costoSalida: numberOrNull(fields.costoSalida), unidadPrecioTokens: numberOrNull(fields.unidadPrecioTokens), maxTokensSalida: numberOrNull(fields.maxTokensSalida) });
+            const values = { ...body, ventanaContexto: numberOrNull(fields.ventanaContexto), calidadEstimada: numberOrNull(fields.calidadEstimada), moneda: fields.moneda || null, costoEntrada: numberOrNull(fields.costoEntrada), costoSalida: numberOrNull(fields.costoSalida), unidadPrecioTokens: numberOrNull(fields.unidadPrecioTokens), maxTokensSalida: numberOrNull(fields.maxTokensSalida) };
+            await request(route("Modelo") + "/" + id, "PUT", values);
+            const saved = await request(route("Modelo") + "/" + id);
+            const verifiedFields = ["calidadEstimada", "moneda", "costoEntrada", "costoSalida", "unidadPrecioTokens", "ventanaContexto", "maxTokensSalida"];
+            if (verifiedFields.some(key => saved[key] !== values[key])) {
+                throw new Error("Los datos le?dos del servidor no coinciden con los enviados. Actualiz? el modelo antes de continuar.");
+            }
             if (fields.texto && !supportsText) {
                 const capability = textCapability || await request(route("Capacidad"), "POST", { nombre: "Texto", codigo: "TEXTO", descripcion: "Entrada y salida de texto verificadas por el operador" });
                 await request(route("ModeloCapacidad"), "POST", { modeloId: id, capacidadId: capability.id, origenDato: "MANUAL", fechaVerificacion: new Date().toISOString() });
             }
             await load();
-            notice("Modelo actualizado.");
+            notice("Modelo guardado y verificado en el servidor.");
         });
     };
 }
@@ -212,6 +220,9 @@ function agentsView() {
     };
     content.querySelector("#agent-select").onchange = event => { state.selectedAgent = event.target.value; render(); };
     if (agent) {
+        const permissions=document.createElement('details');permissions.className='agent-policy';
+        content.querySelector('.agent-details').append(permissions);
+        window.openAgentPermissions({host:permissions,officeId:state.office.id,agentId:agent.id,request,notice});
         const memory = document.createElement("details");
         memory.innerHTML='<summary>Memoria guardada para este agente</summary><textarea maxlength="6000" rows="5" aria-label="Memoria del agente" disabled></textarea><button type="button" class="secondary" disabled>Guardar memoria</button>';
         content.querySelector('.agent-details').append(memory);
@@ -318,6 +329,7 @@ function bindShell() {
 async function start() {
     const params = new URLSearchParams(location.search);
     
+    if (params.get("page") === "orchestration") state.page = "orchestration";
     bindShell();
     try {
         state.config = await request("/api/oficina-ui/configuracion");
@@ -331,3 +343,12 @@ async function start() {
 start();
 
 function behaviorView() { const officeId=state.office.id; intro('Comportamiento','En Actividades elige No hacer, Poco, Normal o Mucho. Son preferencias al elegir la siguiente actividad, no horarios. En Se aplica a puedes ver los personajes afectados. Para uno distinto, crea una copia y asígnala en Personajes. Opciones avanzadas permite elegir por orden; en ese modo Poco, Normal y Mucho no se usan.'); window.openBehavior({officeId,host:content,request,notice,isCurrent:()=>state.page==='behavior'&&state.office?.id===officeId}); }
+
+function orchestrationView(){const officeId=state.office.id;intro('Orquestacion','Define el coordinador, presupuesto, limites y revision de resultados. Los permisos se configuran en Agentes. Las solicitudes se gestionan desde la oficina.');window.openOrchestration({host:content,officeId,request,notice,isCurrent:()=>state.page==='orchestration'&&state.office?.id===officeId});}
+
+function capabilitiesView() {
+    const officeId = state.office.id;
+    intro("Herramientas y accesos", "Administra conexiones, recursos, entornos, credenciales y permisos. Solo administradores.");
+    window.openCapabilities({host:content, officeId, routes:state.config.rutas, request, notice,
+        isCurrent:()=>state.page==="capabilities" && state.office?.id===officeId});
+}

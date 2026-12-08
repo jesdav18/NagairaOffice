@@ -17,6 +17,7 @@ public sealed class SolicitudConfiguration : IEntityTypeConfiguration<Solicitud>
     private static void ConfigurarPropiedades(EntityTypeBuilder<Solicitud> builder)
     {
         builder.ToTable("Solicitudes");
+        builder.Property(x => x.Version).IsConcurrencyToken();
         builder.HasKey(entidad => entidad.Id);
         builder.Property(entidad => entidad.Id).HasColumnType("uuid").ValueGeneratedNever().IsRequired();
         builder.Property(entidad => entidad.OficinaId).HasColumnType("uuid").IsConcurrencyToken().IsRequired();

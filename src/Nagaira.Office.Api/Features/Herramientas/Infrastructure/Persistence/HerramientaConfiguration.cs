@@ -30,6 +30,7 @@ public sealed class HerramientaConfiguration : IEntityTypeConfiguration<Herramie
         builder.Ignore(entidad => entidad.Clave);
         builder.Ignore(entidad => entidad.Disponible);
         builder.Ignore(entidad => entidad.BajaLogica);
+        builder.Property(x => x.Version).IsConcurrencyToken();
         builder.HasQueryFilter(entidad => entidad.Activo);
     }
 

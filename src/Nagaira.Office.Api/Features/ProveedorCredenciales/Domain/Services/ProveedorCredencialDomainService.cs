@@ -20,7 +20,10 @@ public sealed class ProveedorCredencialDomainService(
 
     protected override async Task ValidarRelacionesAsync(ProveedorCredencial entidad, CancellationToken cancellationToken)
     {
-        await referencias.ExigirAsync<Proveedor>(registro => registro.Id == entidad.ProveedorId, "ProveedorId", cancellationToken);
+        if (entidad.ProveedorId.HasValue)
+        {
+            await referencias.ExigirAsync<Proveedor>(registro => registro.Id == entidad.ProveedorId, "ProveedorId", cancellationToken);
+        }
         await referencias.ExigirAsync<Oficina>(registro => registro.Id == entidad.OficinaId, "OficinaId", cancellationToken);
     }
 }

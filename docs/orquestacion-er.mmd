@@ -1,0 +1,362 @@
+erDiagram
+    Oficinas ||--o{ Solicitudes : recibe
+    Oficinas ||--o{ Agentes : contiene
+    PoliticasOrquestacion o|--o{ Oficinas : predeterminada
+    PoliticasEnrutamiento o|--o{ Oficinas : seleccion_modelo
+    PoliticasOrquestacion o|--o{ Solicitudes : aplicada
+    PoliticasOrquestacion o|--o{ Conversaciones : aplicada
+    Usuarios o|--o{ Solicitudes : solicitante
+    Usuarios o|--o{ Conversaciones : creador
+    Agentes o|--o{ Oficinas : coordinador
+    Agentes o|--o{ Solicitudes : coordinador
+    Solicitudes ||--o{ SolicitudesAgentes : incorpora
+    Agentes ||--o{ SolicitudesAgentes : participa
+    Agentes ||--o{ AgentesPermisos : autorizado
+    Permisos ||--o{ AgentesPermisos : capacidad
+    Solicitudes ||--o{ Tareas : descompone
+    Tareas ||--o{ DependenciasTareas : depende
+    Tareas ||--o{ DependenciasTareas : predecesora
+    Solicitudes o|--o{ Conversaciones : contexto_opcional
+    Conversaciones ||--o{ ConversacionesParticipantes : miembros
+    Agentes ||--o{ ConversacionesParticipantes : participa
+    Conversaciones ||--o{ Mensajes : historial
+    Agentes o|--o{ Mensajes : emisor
+    Agentes o|--o{ Mensajes : destinatario
+    Usuarios o|--o{ Mensajes : emisor_humano
+    Conversaciones o|--o{ Ejecuciones : procesa
+    Solicitudes o|--o{ Ejecuciones : solicitud_opcional
+    Tareas o|--o{ Ejecuciones : intento_opcional
+    Agentes ||--o{ Ejecuciones : ejecuta
+    Ejecuciones o|--o{ Mensajes : entradas_respuestas_y_observaciones_por_ciclo
+    Ejecuciones ||--o{ EventosEjecucion : transiciones
+    Ejecuciones ||--o{ LlamadasModelo : consumo_reservado_por_ciclo_e_intento
+    Solicitudes o|--o{ Artefactos : entrega
+    Tareas o|--o{ Artefactos : produce
+    Ejecuciones o|--o{ Artefactos : origen
+    Solicitudes o|--o{ Aprobaciones : autoriza
+    Tareas o|--o{ Aprobaciones : evalua
+    Ejecuciones o|--o{ Aprobaciones : resultado
+    Artefactos o|--o{ Aprobaciones : version_evaluada
+    Usuarios o|--o{ Aprobaciones : aprueba
+    Agentes o|--o{ Aprobaciones : solicita_o_aprueba
+    Mensajes o|--o{ Tareas : decision_origen
+    Mensajes o|--o{ SolicitudesAgentes : incorporacion
+    PoliticasOrquestacion {
+        uuid Id PK
+        string Codigo
+        int Version
+        string Nombre
+        boolean Activo
+        datetime FechaCreacion
+        int MaxDelegaciones
+        int MaxLlamadasPorSolicitud
+        int MaxTokensSalidaPorLlamada
+        long MaxTokensTotalesPorSolicitud
+        decimal PresupuestoMaximoPorSolicitud
+        string MonedaPresupuesto
+        int TiempoMaximoProcesamientoSegundos
+        int MaxEjecucionesConcurrentesPorSolicitud
+        int MaxEjecucionesConcurrentesPorOficina
+        int MaxCorreccionesPorTarea
+        string ModoAceptacionTareas
+        string ModoAceptacionSolicitud
+        boolean ExigirRevisorDistinto
+        int MaxCiclosPorEjecucion
+        int MaxInvocacionesPorSolicitud
+        int MaxReintentosSeguros
+        int MaxHerramientasConcurrentes
+        int MaxTokensContexto
+    }
+    SolicitudesAgentes {
+        uuid SolicitudId PK,FK
+        uuid AgenteId PK,FK
+        string Funcion
+        string NombreAlInicio
+        string InstruccionesAlInicio
+        datetime FechaIncorporacion
+        uuid MensajeIncorporacionId FK
+        string EstadoParticipacion
+    }
+    Oficinas {
+        uuid PoliticaOrquestacionId
+    }
+    Solicitudes {
+        uuid UsuarioSolicitanteId
+        uuid PoliticaOrquestacionId
+        long Version
+    }
+    Tareas {
+        string CriteriosAceptacion
+        uuid MensajeOrigenId
+        int IndiceEnDecision
+    }
+    Ejecuciones {
+        uuid SolicitudId
+        uuid ConversacionId
+        string Tipo
+        string ClaveOperacion
+        uuid TokenArrendamiento
+        datetime ArrendamientoHasta
+        datetime FechaHoraPausa
+        bigint Version
+        int VersionProtocolo
+        text CheckpointReferencia
+        string Estado
+        uuid EntornoEjecucionId FK
+        bigint VersionEntorno
+        text InstanciaEntornoReferencia
+    }
+    Conversaciones {
+        uuid UsuarioCreadorId
+        uuid PoliticaOrquestacionId
+    }
+    Mensajes {
+        string Tipo
+        uuid UsuarioEmisorId
+        uuid AgenteDestinatarioId
+        uuid EjecucionId
+        uuid TareaId
+        long Secuencia
+        string ClaveOperacion
+        uuid InvocacionHerramientaId FK
+        text FormatoContenido
+    }
+    Aprobaciones {
+        uuid SolicitudId
+        uuid UsuarioAprobadorId
+        uuid ArtefactoId
+        string ClaveOperacion
+        string ParametrosAccion
+        uuid InvocacionHerramientaId FK
+        text HashOperacion
+        timestamptz FechaVencimiento
+        timestamptz FechaConsumo
+    }
+    Artefactos {
+        string HashContenido
+        text TipoMime
+        bigint TamanoBytes
+        jsonb Metadatos
+        timestamptz FechaExpiracion
+    }
+    LlamadasModelo {
+        string IdentificadorProveedor
+        long TokensReservados
+        decimal CostoReservado
+        string EstadoReserva
+        text ClaveOperacion
+    }
+
+    ConexionesHerramientas {
+        text EstadoConexion
+        timestamptz FechaUltimaVerificacion "nullable"
+        timestamptz FechaUltimoDescubrimiento "nullable"
+        uuid Id PK
+        uuid OficinaId FK
+        bigint Revision
+        boolean Activo
+        timestamptz FechaCreacion
+        timestamptz FechaModificacion "nullable"
+        text Codigo
+        text Nombre
+        text Descripcion "nullable"
+        text TipoAdaptador "NATIVO_ARTEFACTOS_REST_MCP_HTTP"
+        jsonb Configuracion "transporte_HTTPS_o_DOCKER_configurable"
+        uuid CredencialId FK "nullable"
+    }
+
+    AccionesHerramientas {
+        uuid Id PK
+        uuid OficinaId FK
+        bigint Revision
+        boolean Activo
+        timestamptz FechaCreacion
+        timestamptz FechaModificacion "nullable"
+        uuid HerramientaId FK
+        text Codigo
+        int Version
+        text Nombre
+        text Descripcion
+        jsonb EsquemaEntrada
+        jsonb EsquemaSalida
+        jsonb ConfiguracionOperacion "operacion_declarativa_costo_y_resultado"
+        jsonb RolesRecursos
+        boolean RequiereRecurso
+        boolean RequiereEntorno
+        uuid PermisoRequeridoId FK
+        text ClaseEfecto
+        text ModoIdempotencia
+        int TimeoutSegundos
+        bigint MaxResultadoBytes
+    }
+
+    RecursosTrabajo {
+        text EstadoDisponibilidad
+        uuid Id PK
+        uuid OficinaId FK
+        bigint Revision
+        boolean Activo
+        timestamptz FechaCreacion
+        timestamptz FechaModificacion "nullable"
+        text Codigo
+        text Nombre
+        text Descripcion "nullable"
+        text Tipo
+        text Localizador
+        jsonb Configuracion
+        uuid CredencialId FK "nullable"
+        uuid EntornoEjecucionId FK "nullable"
+        text ModoComparticion "nullable"
+        uuid AgentePropietarioId FK "nullable"
+    }
+
+    EntornosEjecucion {
+        uuid Id PK
+        uuid OficinaId FK
+        bigint Revision
+        boolean Activo
+        timestamptz FechaCreacion
+        timestamptz FechaModificacion "nullable"
+        text Codigo
+        text Nombre
+        text TipoAdaptador
+        jsonb Configuracion
+        uuid CredencialId FK "nullable"
+        int LimiteCpuMillicores
+        bigint LimiteMemoriaBytes
+        bigint LimiteDiscoBytes
+        int LimiteProcesos
+        int TiempoMaximoSegundos
+        jsonb PoliticaRed
+        jsonb PoliticaArchivos
+        jsonb PoliticaOperaciones
+        jsonb VariablesEntorno
+        text ModoPersistencia
+        int RetencionSegundos
+    }
+
+    InvocacionesHerramientas {
+        uuid Id PK
+        uuid OficinaId FK
+        uuid EjecucionId FK
+        uuid AccionHerramientaId FK
+        uuid EntornoId FK "nullable"
+        uuid MensajeOrigenId FK "nullable"
+        bigint Secuencia
+        text ClaveIdempotencia
+        text HashOperacion
+        uuid ParametrosArtefactoId FK
+        uuid ConfiguracionEfectivaArtefactoId FK
+        jsonb AutorizacionAplicada
+        text Estado
+        uuid ResultadoArtefactoId FK "nullable"
+        text IdentificadorExterno "nullable"
+        jsonb EfectosExternos "nullable"
+        text ErrorCodigo "nullable"
+        uuid TokenArrendamiento "nullable"
+        timestamptz ArrendamientoHasta "nullable"
+        bigint Version
+        numeric CostoReservado "nullable"
+        numeric CostoConfirmado "nullable"
+        text Moneda "nullable"
+        text EstadoReserva
+        timestamptz FechaCreacion
+        timestamptz FechaInicio "nullable"
+        timestamptz FechaFin "nullable"
+    }
+
+    InvocacionesHerramientasRecursos {
+        uuid InvocacionId PK
+        text RolRecurso PK
+        uuid RecursoId PK
+        uuid OficinaId FK
+        bigint VersionRecurso
+        text ModoAcceso
+        jsonb AutorizacionAplicada
+    }
+
+    Credenciales {
+        uuid Id PK
+        uuid ProveedorId FK "nullable"
+        uuid OficinaId FK
+        text Nombre
+        text SecretoReferencia
+        boolean Activo
+        timestamptz FechaRegistro
+        timestamptz FechaModificacion "nullable"
+        text TipoCredencial
+        jsonb DestinoAutorizado
+        uuid UsuarioPropietarioId FK "nullable"
+        bigint Version
+        timestamptz FechaExpiracion "nullable"
+    }
+
+    AgentesPermisos {
+        uuid Id PK
+        uuid OficinaId FK
+        uuid HerramientaId FK "nullable"
+        uuid AccionHerramientaId FK "nullable"
+        uuid RecursoId FK "nullable"
+        uuid EntornoId FK "nullable"
+        jsonb Restricciones
+        timestamptz VigenteDesde "nullable"
+        timestamptz VigenteHasta "nullable"
+        bigint Version
+        boolean Activo
+        uuid AgenteId FK
+        uuid PermisoId FK
+        text NivelAutorizacion
+        timestamptz FechaRegistro
+    }
+
+    Oficinas ||--o{ Credenciales : posee
+    Proveedores o|--o{ Credenciales : proveedor_IA_opcional
+    Oficinas ||--o{ ConexionesHerramientas : configura
+    Credenciales o|--o{ ConexionesHerramientas : autentica_solo_destinos_autorizados
+    ConexionesHerramientas o|--o{ Herramientas : proveedor_REST_MCP_o_nativo
+    Herramientas ||--o{ AccionesHerramientas : contratos_versionados
+    Permisos ||--o{ AccionesHerramientas : capacidad_requerida
+    Agentes ||--o{ AgentesHerramientas : asignacion
+    Herramientas ||--o{ AgentesHerramientas : disponible
+    Oficinas ||--o{ EntornosEjecucion : perfiles
+    Credenciales o|--o{ EntornosEjecucion : gestor
+    Oficinas ||--o{ RecursosTrabajo : registra
+    Credenciales o|--o{ RecursosTrabajo : autentica
+    EntornosEjecucion o|--o{ RecursosTrabajo : espacio_opcional
+    Agentes o|--o{ RecursosTrabajo : propietario_individual
+    Herramientas o|--o{ AgentesPermisos : alcance
+    AccionesHerramientas o|--o{ AgentesPermisos : alcance
+    RecursosTrabajo o|--o{ AgentesPermisos : alcance
+    EntornosEjecucion o|--o{ AgentesPermisos : alcance
+    Ejecuciones ||--o{ InvocacionesHerramientas : multiples_acciones_idempotentes
+    AccionesHerramientas ||--o{ InvocacionesHerramientas : contrato_exacto
+    EntornosEjecucion o|--o{ Ejecuciones : entorno_fijado_opcional
+    EntornosEjecucion o|--o{ InvocacionesHerramientas : entorno_autorizado_con_snapshot
+    InvocacionesHerramientas ||--o{ InvocacionesHerramientasRecursos : recursos_individuales
+    RecursosTrabajo ||--o{ InvocacionesHerramientasRecursos : usado
+    Artefactos ||--o{ InvocacionesHerramientas : parametros_y_configuracion
+    InvocacionesHerramientas o|--o{ Aprobaciones : hash_usuario_vigencia_consumo
+    InvocacionesHerramientas o|--o{ Mensajes : resultado
+    InvocacionesHerramientas o|--o{ EventosEjecucion : transiciones_y_reintentos
+
+    Herramientas {
+        uuid ConexionId FK
+        bigint Version
+    }
+
+    EventosEjecucion {
+        uuid InvocacionHerramientaId FK
+        bigint Secuencia
+        jsonb Datos
+    }
+
+    Memorias {
+        uuid UsuarioId FK
+        uuid MensajeOrigenId FK
+        uuid ArtefactoOrigenId FK
+        jsonb Metadatos
+    }
+
+    Oficinas ||--o{ AccionesHerramientas : contratos_de_oficina
+
+    Artefactos o|--o{ InvocacionesHerramientas : resultado_confirmado

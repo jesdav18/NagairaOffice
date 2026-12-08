@@ -22,6 +22,7 @@ public sealed class MensajeDomainService(
     protected override async Task ValidarRelacionesAsync(Mensaje entidad, CancellationToken cancellationToken)
     {
         await referencias.ExigirAsync<Conversacion>(registro => registro.Id == entidad.ConversacionId, "ConversacionId", cancellationToken);
+        if (entidad.AgenteEmisorId is null) return;
         await referencias.ExigirAsync<Agente>(registro => registro.Id == entidad.AgenteEmisorId, "AgenteEmisorId", cancellationToken);
         await referencias.ExigirAsync<ConversacionParticipante>(registro => registro.ConversacionId == entidad.ConversacionId && registro.AgenteId == entidad.AgenteEmisorId, "AgenteEmisorId debe participar en la conversación", cancellationToken);
     }

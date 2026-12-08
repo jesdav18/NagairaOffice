@@ -17,10 +17,13 @@ public sealed class AgentePermisoConfiguration : IEntityTypeConfiguration<Agente
     private static void ConfigurarPropiedades(EntityTypeBuilder<AgentePermiso> builder)
     {
         builder.ToTable("AgentesPermisos");
-        builder.HasKey(entidad => new { entidad.AgenteId, entidad.PermisoId });
+        builder.HasKey(entidad => entidad.Id);
+        builder.HasAlternateKey(x => new { x.OficinaId, x.Id });
+        builder.Property(x => x.Version).IsConcurrencyToken();
+        builder.Property(x => x.Restricciones).HasColumnType("jsonb");
         builder.Property(entidad => entidad.AgenteId).HasColumnType("uuid").ValueGeneratedNever().IsRequired();
         builder.Property(entidad => entidad.PermisoId).HasColumnType("uuid").ValueGeneratedNever().IsRequired();
-        builder.Property(entidad => entidad.Permitido).HasColumnType("boolean").IsConcurrencyToken().IsRequired();
+        builder.Property(entidad => entidad.NivelAutorizacion).HasColumnType("text").IsConcurrencyToken().IsRequired();
         builder.Property(entidad => entidad.FechaRegistro).HasColumnType("timestamp with time zone").IsConcurrencyToken().IsRequired();
         builder.Ignore(entidad => entidad.Clave);
         builder.Ignore(entidad => entidad.Disponible);

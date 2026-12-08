@@ -16,10 +16,10 @@ public sealed class ProveedorCredencialConfiguration : IEntityTypeConfiguration<
 
     private static void ConfigurarPropiedades(EntityTypeBuilder<ProveedorCredencial> builder)
     {
-        builder.ToTable("ProveedorCredenciales");
+        builder.ToTable("Credenciales");
         builder.HasKey(entidad => entidad.Id);
         builder.Property(entidad => entidad.Id).HasColumnType("uuid").ValueGeneratedNever().IsRequired();
-        builder.Property(entidad => entidad.ProveedorId).HasColumnType("uuid").IsConcurrencyToken().IsRequired();
+        builder.Property(entidad => entidad.ProveedorId).HasColumnType("uuid").IsConcurrencyToken();
         builder.Property(entidad => entidad.OficinaId).HasColumnType("uuid").IsConcurrencyToken().IsRequired();
         builder.Property(entidad => entidad.Nombre).HasColumnType("text").IsConcurrencyToken().IsRequired();
         builder.Property(entidad => entidad.SecretoReferencia).HasColumnType("text").IsConcurrencyToken().IsRequired();
@@ -29,6 +29,10 @@ public sealed class ProveedorCredencialConfiguration : IEntityTypeConfiguration<
         builder.Ignore(entidad => entidad.Clave);
         builder.Ignore(entidad => entidad.Disponible);
         builder.Ignore(entidad => entidad.BajaLogica);
+        builder.Property(x => x.DestinoAutorizado).HasColumnType("jsonb");
+        builder.Property(x => x.Version).IsConcurrencyToken();
+        builder.HasAlternateKey(x => new { x.OficinaId, x.Id });
+        builder.HasIndex(x => new { x.ProveedorId, x.Id }).IsUnique();
         builder.HasQueryFilter(entidad => entidad.Activo);
     }
 

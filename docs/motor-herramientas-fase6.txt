@@ -1,0 +1,55 @@
+﻿NAGAIRA OFFICE - FASE 6: ADMINISTRACION INTEGRAL
+
+Alcance implementado
+Configuracion y operacion diaria conservan pantallas separadas. Se reutilizan las
+APIs, entidades, permisos administrativos y controles de concurrencia existentes.
+No se agregaron tablas, entidades ni SQL. El ER de fase 5 no cambia.
+No se inicio la fase 7 ni se conectaron cuentas externas.
+
+Herramientas y accesos
+Pestanas para conexiones, herramientas, acciones, recursos, entornos, credenciales,
+permisos, asignaciones y catalogo de capacidades. Sin titulo duplicado ni descripcion
+permanente: la ayuda especifica esta en el icono i a la derecha.
+Busqueda por nombre y filtro de habilitados/deshabilitados. Contador de registros.
+Listado con scroll interno; editor separado con scroll propio y Guardar/Cancelar
+siempre accesibles. En pantallas estrechas el editor ocupa el area disponible.
+Opciones secundarias bajo Limites y opciones; contratos JSON bajo Configuracion
+avanzada. La validacion abre el grupo que contenga un campo obligatorio invalido.
+Los errores de guardado se muestran junto al formulario sin borrar lo ingresado.
+Al cerrar el editor se eliminan sus campos, incluidos los secretos.
+Acciones publicadas: contrato de solo lectura, habilitacion editable y Nueva version.
+Se conserva el descubrimiento/importacion REST y MCP, sin conceder permisos al importar.
+Docker mantiene su selector de imagen, operaciones y comandos y sus limites editables.
+Recursos Git: protocolo y usuario del token mediante controles normales; conserva
+la ubicacion, referencia de credencial y permisos por recurso existentes.
+Credenciales: lista de destinos HTTPS, una URL por linea, sin escribir JSON.
+Se conservan los atributos adicionales existentes del JSON al guardar destinos.
+
+Solicitudes
+Pestanas Solicitudes y conversaciones, Nueva solicitud y Mensaje a un agente.
+La creacion no ocupa espacio permanente del listado ni forma parte de Configuracion.
+Panel de lista con busqueda y filtro de estado; detalle con scroll propio.
+Pausa, reanudacion, cancelacion, aprobaciones, revision/aceptacion, invocaciones,
+costos, errores, resultados y reintento seguro usan los servicios existentes.
+La ayuda explica la diferencia entre ejecucion terminada y trabajo aceptado.
+El refresco conserva motivos de aprobacion, secciones expandidas y posicion del
+scroll del mismo detalle. Al cambiar de solicitud no transfiere esos borradores.
+Los resultados inciertos siguen sin repetirse automaticamente.
+
+Ajustes adicionales
+Se retiraron mensajes obsoletos sobre herramientas todavia no disponibles y se
+corrigieron textos con codificacion defectuosa en el formulario de orquestacion.
+Versionado de referencias estaticas para que el navegador cargue esta interfaz.
+
+Verificacion
+capabilities.mjs: escritorio y movil, recursos compartidos, secreto eliminado tras
+el guardado, niveles de autorizacion, formulario Docker, importacion MCP sin ejecutar,
+texto remoto escapado, 80 registros con scroll exclusivo del grid, busqueda, estado
+y ayuda desplegable.
+orchestration.mjs: configuracion separada del trabajo, limites preservados, pestanas,
+envio, filtro, cancelacion, aprobacion vinculada a invocacion, reintento mediante API,
+conservacion del motivo durante una actualizacion real del detalle y vista movil.
+Ambas suites de navegador aprobaron. Sintaxis JavaScript y git diff --check correctos.
+Las APIs se simulan en estas pruebas de interfaz; no son una validacion end-to-end
+con proveedores reales. Esa validacion transversal corresponde a la fase 7.
+No se reinicio la API ni se modificaron datos operativos.

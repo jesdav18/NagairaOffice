@@ -1,0 +1,72 @@
+ORQUESTACION SOBRE EL ER ORIGINAL
+
+Alcance
+- Solicitudes y Tareas son las entidades de trabajo; Ejecuciones representa procesamiento tecnico.
+- El coordinador es un Agente configurable, no una profesion ni un personaje obligatorio.
+- Incorpora participantes dinamicamente mediante SolicitudesAgentes. Descripciones, permisos e instrucciones orientan su decision.
+- ConversacionesParticipantes y Mensajes permiten comunicacion directa entre agentes. Solicitud y tarea son opcionales en este flujo.
+- PoliticasOrquestacion y SolicitudesAgentes son las unicas tablas nuevas del modelo corregido.
+- docs/orquestacion-er.mmd muestra relaciones y propiedades agregadas. Las propiedades originales siguen en V002/V003 y migraciones posteriores.
+
+Despliegue MANUAL
+1. Respaldar la base y exportar las tres tablas legacy; detener el worker anterior. No ejecutar V001.
+2. Revisar y ejecutar V018__orquestacion_modelo_original.sql. Es aditiva, no borra datos.
+3. Revisar y ejecutar V019__migrar_orquestacion_al_er.sql, con el worker anterior detenido. Es transaccional e idempotente antes del corte.
+   Los datos originales completos se conservan como artefactos MIGRACION_ORQUESTACION con contenido JSON/base64 y hash SHA256.
+   Los resultados tecnicos COMPLETADA NO se convierten en aceptacion. Las solicitudes historicas quedan EN_REVISION/BLOQUEADA/CANCELADA y conversaciones PAUSADA/CANCELADA.
+   Las politicas historicas quedan inactivas: los valores 1/XXX son marcadores de configuracion incompleta, NO autorizacion para gastar.
+   Una colision de identificadores o JSON invalido aborta la transaccion y requiere revision; no se descartan filas.
+4. Desplegar la API y archivos estaticos nuevos. El worker esta deshabilitado por defecto.
+5. En Configuracion / Agentes, un administrador configura los permisos de cada agente. No se conceden por pertenecer a un equipo anterior.
+   En Configuracion / Orquestacion elegir coordinador, presupuesto, moneda, limites avanzados y aceptacion. Guardar crea una version nueva de politica.
+6. Habilitar Orquestacion:Habilitada=true (variable de entorno Orquestacion__Habilitada=true) y opcionalmente Orquestacion:Trabajadores (1..32; defecto 4).
+   Reiniciar el servicio. No habilitar antes de aplicar y verificar los SQL.
+7. Desde el boton Solicitudes de la oficina, verificar una solicitud nueva hasta aceptacion. Verificar tambien pausa y comunicaciones directas.
+8. SOLO con autorizacion expresa del propietario: ejecutar V020__retirar_tablas_orquestacion_legacy.sql.
+   Requiere establecer en la misma sesion nagaira.confirmar_retiro='APROBADO_TRAS_VERIFICAR_RESPALDO'. Sin ello falla antes de borrar.
+   Revalida archivos historicos mediante hashes, solicitudes y ejecuciones. No usa CASCADE ni triggers.
+   No mantener dos workers ni doble escritura. El codigo nuevo no lee ni escribe las tres tablas legacy.
+
+Flujo verificado
+- Crear la solicitud fija solicitante, coordinador y version de politica; crea conversacion, mensaje original y ejecucion pendiente.
+- El coordinador recibe capacidades autorizadas, politica, objetivo y estado actual. Decide incorporaciones, encargos y dependencias sin roles profesionales predefinidos.
+- Las tareas solo se habilitan cuando sus predecesoras estan ACEPTADAS. Cada intervencion registra entrada, respuesta, ejecucion y llamadas.
+- Entregar termina tecnicamente la ejecucion y deja el trabajo EN_REVISION. La aprobacion referencia el artefacto exacto.
+- El usuario o revisor autorizado acepta o rechaza. Un rechazo de tarea permite correcciones hasta el limite configurado; conserva entregables anteriores.
+- La entrega final exige tareas aceptadas y una nueva aprobacion de la solicitud. Solo esta decision produce ACEPTADA.
+- Una consulta entre agentes conserva el destinatario y devuelve la respuesta al remitente. Si interrumpio una tarea o coordinacion, programa su continuacion.
+- Una autorizacion generica notifica al solicitante y permite continuar su intervencion; no ejecuta automaticamente acciones externas.
+
+Trazabilidad
+- Mensajes ENTRADA conservan contexto efectivo, instrucciones y memoria. Son datos sensibles: no se incluyen en la vista resumida.
+- Mensajes RESPUESTA conservan salida original; tareas referencian el mensaje que las origino.
+- Artefactos de texto usan Ubicacion=mensaje:<UUID> y hash SHA256 del contenido inmutable. La aplicacion resuelve esa referencia mediante el historial autorizado; no es una URL externa.
+- Aprobaciones guarda la accion y parametros exactos. Aprobar una accion generica no la ejecuta ni acepta el trabajo.
+- Ejecuciones y LlamadasModelo mantienen la auditoria tecnica. Aceptacion explicita de tareas y solicitud requiere Aprobaciones.
+- Operaciones CRUD genericas no pueden editar o borrar registros gestionados por el flujo. Se conservan revisiones anteriores.
+
+Recuperacion e idempotencia
+- UUID de solicitud/conversacion estable; repetir con otro contenido se rechaza.
+- Claves unicas por conversacion para ejecuciones y mensajes. Tareas unicas por decision e indice.
+- Reclamo transaccional con token y vencimiento de cinco minutos; llamada limitada a cuatro minutos. El propietario anterior no puede confirmar resultados con un token obsoleto.
+- Respuesta persistida es un checkpoint: se puede aplicar sin reenviar al proveedor. Una decision de coordinacion sobre version obsoleta se conserva pero se reevalua.
+- Sin envio registrado, un turno vencido puede recuperarse. Con envio sin respuesta, queda INCIERTA y no se reintenta automaticamente.
+- Resolver una incertidumbre requiere conciliacion operativa; reanudar no fuerza un nuevo envio.
+- Pausar no congela al proveedor: espera un punto seguro y conserva la respuesta. Cancelar evita nuevas decisiones; una llamada ya enviada puede consumir.
+- No se garantiza exactamente-una-vez en un proveedor externo sin soporte de idempotencia/consulta. No se oculta esta incertidumbre.
+
+Presupuesto
+- Reserva transaccional en LlamadasModelo antes de enviar. Cuenta consumo liquidado y reservas inciertas de la conversacion.
+- Se exige moneda coincidente, precios conocidos y ventana de contexto conocida. No hay conversion monetaria implicita.
+- Sin tokenizador del proveedor se reserva conservadoramente su ventana completa, incluida la salida permitida. Puede bloquear una llamada cuyo costo real habria sido menor.
+- Solo consumo con datos completos liquida la reserva. Datos desconocidos mantienen retencion.
+- La politica limita solicitudes; la concurrencia de oficina usa su politica vigente y no restringe a una sola solicitud.
+- Conversaciones directas usan el mismo mecanismo de limites por conversacion. No generan solicitudes ficticias.
+- Precios configurados deben estar actualizados; las reservas no sustituyen la facturacion del proveedor.
+
+Pruebas
+- dotnet test tests/Nagaira.Office.Tests --filter FullyQualifiedName~Orquestacion
+- Integracion requiere NAGAIRA_ORCHESTRATION_TEST con conexion a PostgreSQL de prueba. Cada caso crea y elimina exclusivamente un esquema temporal orchestration_test_<UUID>.
+- Las inferencias son simuladas: no se envian objetivos ni credenciales a proveedores externos.
+- node tests/browser/orchestration.mjs verifica la interfaz con respuestas simuladas.
+- npm run build en src/Nagaira.Office.Web recompila los recursos de la oficina.

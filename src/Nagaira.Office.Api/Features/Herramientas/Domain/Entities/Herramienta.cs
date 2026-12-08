@@ -28,6 +28,28 @@ public sealed class Herramienta : IRegistro<Guid, HerramientaDatos>
 
     public DateTimeOffset? FechaModificacion { get; private set; }
 
+    public Guid? ConexionId { get; private set; }
+    public long Version { get; private set; } = 1;
+
+    public void ConfigurarConexion(Guid? conexion, long version)
+    {
+        ReglasRegistro.Requerir(Version == version, "La herramienta cambio. Actualiza antes de guardar.");
+        ReglasRegistro.Requerir(OficinaId.HasValue || conexion is null, "Una herramienta global no puede usar conexiones privadas.");
+        ConexionId = conexion;
+        Version++;
+    }
+
+    internal void Identificar(Guid id)
+    {
+        ReglasRegistro.Requerir(id != Guid.Empty, "Identificador obligatorio.");
+        Id = id;
+    }
+
+    internal void ConfigurarDisponibilidad(bool activo)
+    {
+        Activo = activo;
+    }
+
     public Guid Clave => Id;
 
     public bool Disponible => Activo;
@@ -48,9 +70,11 @@ public sealed class Herramienta : IRegistro<Guid, HerramientaDatos>
 
     public void Actualizar(HerramientaDatos datos, DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(OficinaId == datos.OficinaId, "No se puede cambiar la oficina de una herramienta.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         ReglasRegistro.Cronologia(FechaModificacion ?? FechaCreacion, fecha, nameof(FechaModificacion));
         Aplicar(datos);
+        Version++;
         FechaModificacion = fecha.ToUniversalTime();
     }
 

@@ -4,6 +4,19 @@ namespace Nagaira.Office.Features.Solicitudes.Domain.Entities;
 
 public sealed class Solicitud : IRegistro<Guid, SolicitudDatos>
 {
+    public Guid? UsuarioSolicitanteId { get; private set; }
+    public Guid? PoliticaOrquestacionId { get; private set; }
+    public long Version { get; private set; }
+
+    internal void ConfigurarOrquestacion(Guid? usuarioSolicitanteId, Guid? politicaOrquestacionId, long version)
+    {
+        UsuarioSolicitanteId = usuarioSolicitanteId;
+        PoliticaOrquestacionId = politicaOrquestacionId;
+        Version = version;
+    }
+
+    internal void Identificar(Guid id) { ReglasRegistro.Identificador(id, nameof(id)); Id = id; }
+
     private Solicitud()
     {
     }
@@ -46,6 +59,7 @@ public sealed class Solicitud : IRegistro<Guid, SolicitudDatos>
 
     public void Actualizar(SolicitudDatos datos, DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(PoliticaOrquestacionId is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         ReglasRegistro.Cronologia(FechaModificacion ?? FechaRegistro, fecha, nameof(FechaModificacion));
         ReglasRegistro.Requerir(OficinaId == datos.OficinaId, "OficinaId no se puede cambiar después de crear el registro.");
@@ -55,6 +69,7 @@ public sealed class Solicitud : IRegistro<Guid, SolicitudDatos>
 
     public void DarDeBaja(DateTimeOffset fecha)
     {
+        ReglasRegistro.Requerir(PoliticaOrquestacionId is null, "Utiliza las operaciones del flujo para preservar su historial.");
         ReglasRegistro.Requerir(Disponible, "El registro está inactivo.");
         ReglasRegistro.Cronologia(FechaModificacion ?? FechaRegistro, fecha, nameof(FechaModificacion));
         Activo = false;

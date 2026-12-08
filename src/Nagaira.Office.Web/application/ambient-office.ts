@@ -36,7 +36,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         const agentId = selected?.actor?.agentId;
         if (!agentId) { await Swal.fire({icon:'info',titleText:'Asigna un agente al personaje',text:'Abre Configurar personaje y agente y selecciona su agente.',heightAuto:false}); return; }
         const frame = el<HTMLIFrameElement>('character-chat-frame');
-        const url = '/character-chat.html?v=5&office=' + encodeURIComponent(office) + '&agent=' + encodeURIComponent(agentId) + '&name=' + encodeURIComponent(selected!.name);
+        const url = '/character-chat.html?v=orchestration-er-2&office=' + encodeURIComponent(office) + '&agent=' + encodeURIComponent(agentId) + '&name=' + encodeURIComponent(selected!.name);
         if (frame.getAttribute('src') !== url) frame.src = url;
         el('character-chat-title').textContent = selected!.name;
         el<HTMLDialogElement>('character-chat-dialog').showModal();

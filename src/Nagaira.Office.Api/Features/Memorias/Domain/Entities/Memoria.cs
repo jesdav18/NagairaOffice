@@ -4,6 +4,11 @@ namespace Nagaira.Office.Features.Memorias.Domain.Entities;
 
 public sealed class Memoria : IRegistro<Guid, MemoriaDatos>
 {
+    public Guid? UsuarioId { get; private set; }
+    public Guid? MensajeOrigenId { get; private set; }
+    public Guid? ArtefactoOrigenId { get; private set; }
+    public string? Metadatos { get; private set; }
+
     private Memoria()
     {
     }

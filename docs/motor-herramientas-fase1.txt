@@ -1,0 +1,142 @@
+NAGAIRA OFFICE - FASE 1: FUNDAMENTOS Y CONFIGURACION
+
+Documento de alcance historico. El motor posterior se documenta en motor-herramientas-fase2.txt.
+
+ALCANCE
+Configuracion administrativa y persistencia. No ejecuta herramientas, no conecta MCP,
+no importa OpenAPI, no crea contenedores ni aprovisiona espacios. La evaluacion efectiva
+de permisos por cada recurso, aprobaciones concretas, reintentos y efectos externos se
+implementaran en Fase 2 con autorizacion del propietario. No hay resultados simulados.
+
+ENTIDADES Y REUTILIZACION
+ConexionesHerramientas: configuracion de proveedor de herramientas; no duplica agentes.
+AccionesHerramientas: contrato versionado por Oficina, Herramienta, Codigo y Version; no duplica
+Herramientas. Su contrato es inmutable; se crea una version nueva para modificarlo.
+RecursosTrabajo: identidad del destino, credencial opcional, entorno y comparticion.
+El tipo es texto configurable, sin clases por profesion. Un espacio requiere entorno.
+INDIVIDUAL exige agente propietario de la misma oficina. COMPARTIDO no tiene propietario
+individual. Compartir no concede permiso: cada agente requiere autorizacion aplicable.
+EntornosEjecucion: perfiles declarativos de aislamiento y limites, no procesos activos.
+InvocacionesHerramientas: reserva del esquema de operacion durable; no tiene API CRUD
+administrativa ni ejecutor en esta fase. Se asocia a Ejecuciones existentes.
+InvocacionesHerramientasRecursos: PK (InvocacionId, RolRecurso, RecursoId), permite varios
+recursos y roles en una operacion, con revision y evidencia de autorizacion individual.
+ModoAcceso acepta LECTURA, ESCRITURA y LECTURA_ESCRITURA.
+
+Credenciales reutiliza ProveedorCredenciales mediante ALTER TABLE RENAME, conservando
+identificadores y referencias cifradas. ProveedorId es opcional para credenciales externas.
+Los nombres C# y la ruta CRUD anterior se conservan por compatibilidad; no existe otra
+tabla de secretos. El formulario nuevo nunca devuelve el secreto ni su referencia.
+El router solo considera credenciales activas, no vencidas y asociadas a proveedor IA.
+La FK compuesta historica de LlamadasModelo hacia proveedor/credencial se conserva en
+PostgreSQL; EF mantiene el vinculo por oficina/id y un indice unico proveedor/id, porque
+una clave alterna nullable no permite registrar credenciales generales en EF.
+
+AgentesPermisos reemplaza Permitido por NivelAutorizacion. True migra a PERMITIDO y false
+a PROHIBIDO. Id pasa a ser PK; oficina/agente/permiso siguen relacionados. Los alcances
+herramienta, accion, recurso y entorno son opcionales; NULL representa alcance general
+en la oficina. Las restricciones no conceden derechos por si mismas. Los permisos de
+coordinacion existentes solo leen reglas generales activas PERMITIDO, vigentes.
+AgentesHerramientas sigue administrando disponibilidad; no concede acceso a recursos.
+
+INTEGRIDAD
+FK compuestas oficina/id para recursos, conexiones, entornos, credenciales, invocaciones
+y permisos; no se admiten referencias cruzadas entre oficinas. Las herramientas globales
+existentes siguen siendo referenciables; las nuevas se configuran por oficina.
+Accion y permiso deben coincidir con herramienta y capacidad requerida.
+Revision protege ediciones de configuracion; Version protege credenciales, herramientas
+y permisos. Una edicion obsoleta se rechaza; no se reintenta silenciosamente.
+Los PUT de configuracion conservan ID. Una repeticion con revision antigua se rechaza,
+no crea un segundo registro. Las asignaciones se guardan por agente/herramienta.
+Transacciones serializables, unicidad de codigos/contratos y restricciones de PostgreSQL.
+Invocaciones reservan claves unicas por oficina/clave de idempotencia y ejecucion/secuencia,
+referencias a artefactos, resultado externo, arrendamiento y reserva de costos.
+Estas restricciones no equivalen a un Tool Engine operativo.
+
+JSON DE ROLES DE RECURSOS
+{"origen":{"tipos":["documentos"],"modoAcceso":"LECTURA"},
+ "destino":{"tipos":["espacio"],"modoAcceso":"LECTURA_ESCRITURA"}}
+Cada rol requiere tipos no vacios y modo valido. Una accion que requiere recursos debe
+declarar al menos un rol. En Fase 2 cada recurso concreto se autorizara individualmente;
+autorizar origen no autoriza destino. Los contratos de entrada/salida son objetos JSON.
+La validacion completa contra JSON Schema y contra adaptadores corresponde a Fase 2/4.
+
+SEGURIDAD ADMINISTRATIVA
+Endpoints nuevos requieren ADMIN autenticado, validacion vigente de acceso a oficina,
+proteccion de escritura de la aplicacion y cabecera X-Nagaira-Request: 1.
+Secretos se guardan con ISecretosEditables existente (cifrado local) o referencia env:ALIAS.
+No se copian secretos a JSON de configuracion; se rechazan claves comunes de secretos
+y URLs con usuario/contrasena. Esta validacion no es un detector universal de secretos:
+no introducir valores secretos bajo nombres arbitrarios. Recursos rechazan query y
+fragmentos en localizadores. Ningun JSON se ejecuta como codigo.
+Configurar un adaptador no demuestra conectividad, aislamiento ni permisos externos.
+Estos deberan verificarse al habilitar las integraciones de fases posteriores.
+
+INTERFAZ
+Configuracion > Herramientas y accesos: conexiones, herramientas, acciones, recursos,
+entornos, credenciales, permisos, asignaciones y catalogo de capacidades.
+Datos basicos separados de configuracion JSON avanzada. Edicion, desactivacion y
+reactivacion; contratos de acciones admiten crear nueva version. Los campos numericos
+variables se introducen desde la interfaz, no se asumen limites operativos por profesion.
+Configuracion > Orquestacion expone limites opcionales del futuro motor. Su ausencia
+preserva configuraciones anteriores; deberan completarse antes de habilitar ese motor.
+
+API
+GET/PUT /api/capacidades/conexiones/{oficina}[/{id}]
+GET/PUT /api/capacidades/acciones/{oficina}[/{id}]
+GET/PUT /api/capacidades/recursos/{oficina}[/{id}]
+GET/PUT /api/capacidades/entornos/{oficina}[/{id}]
+PUT recibe {revision, activo, datos}; alta usa revision 0 y UUID estable del cliente.
+GET /api/capacidades/configuracion/{oficina}
+PUT /api/capacidades/configuracion/{oficina}/herramientas/{id}
+PUT /api/capacidades/configuracion/{oficina}/credenciales/{id}
+PUT /api/capacidades/configuracion/{oficina}/permisos/{id}
+PUT /api/capacidades/configuracion/{oficina}/asignaciones
+Las rutas se publican mediante EndpointOptions existente y pueden configurarse.
+
+DESPLIEGUE MANUAL
+1. Respaldar BD y almacen cifrado de credenciales; conservar la cuenta/clave usada para cifrar.
+2. Detener escrituras y workers de versiones anteriores: el rename no es compatible con
+   SQL antiguo. No mezclar binarios anteriores y nuevos durante el cambio.
+3. Ejecutar manualmente V021__fundamentos_herramientas.sql sobre V018-V020 aplicadas.
+   Una sola transaccion, sin triggers ni migraciones automaticas. No altera SQL anteriores.
+4. Verificar conteos de credenciales y reglas, conversion de niveles y claves foraneas.
+5. Desplegar API y estaticos juntos, iniciar y comprobar la configuracion con ADMIN.
+No se ejecuto V021 sobre la BD de la aplicacion durante este desarrollo; pruebas utilizan
+esquemas temporales aislados. La carpeta database sigue excluida de git por instruccion
+previa: conservar y distribuir el SQL manualmente junto con la entrega.
+
+EJEMPLOS DEL MISMO MODELO
+Desarrollador: credencial GitHub; conexion REST o MCP; herramienta GitHub; acciones leer
+repositorio, crear PR; recurso repositorio con URL sin token; entorno WORKER aislado;
+espacio INDIVIDUAL o COMPARTIDO generico; asignacion AgentesHerramientas; permisos de
+lectura/escritura sobre repositorio y espacio, publicacion REQUIERE_APROBACION.
+Marketing: credencial de plataforma publicitaria; conexion REST; herramienta anuncios;
+acciones leer catalogo, preparar y publicar campana; recursos catalogo y cuenta;
+espacio COMPARTIDO de documentos; permisos de lectura del catalogo, escritura de
+borradores y publicacion REQUIERE_APROBACION para la cuenta concreta.
+Ambos se registran en las mismas tablas y formularios. Ninguno ejecuta acciones en Fase 1.
+
+VERIFICACION DE FASE 1
+20 pruebas especificas pasaron sin omisiones: dominio, contratos, lectura/escritura,
+espacios genericos, permisos, persistencia PostgreSQL, FK de oficina, ediciones
+concurrentes, rollback, revocacion, API administrativa y conversion de datos anteriores.
+Dos pruebas de navegador Edge pasaron: formulario de capacidades y regresion de
+orquestacion; escritorio y movil, envio de formularios, tres niveles y limpieza de secreto.
+Los mocks se utilizan exclusivamente en pruebas; las APIs y persistencia se verificaron
+contra PostgreSQL real en esquemas temporales. No se llamo a proveedores IA de pago.
+
+Regresion completa: 121 pruebas existentes aprobadas, incluidas 14 de orquestacion con
+PostgreSQL (solicitud hasta aceptacion, permisos, concurrencia, pausa/reanudacion,
+recuperacion e idempotencia). Sumadas a las 20 de capacidades: 141 aprobadas.
+Tres opcionales omitidas: proveedor IA real y dos pruebas del fixture PostgreSQL legado
+que requieren otra variable de entorno. La migracion nueva y persistencia de capacidades
+SI se probaron sobre PostgreSQL real en sus fixtures aislados.
+Compilacion final y suite sin PostgreSQL: 123 aprobadas, tres opcionales omitidas.
+Los ajustes finales de revocacion se volvieron a verificar con las dos pruebas PostgreSQL
+de capacidades: ambas aprobadas. La Fase 2 no fue iniciada.
+
+Correccion de reserva de consumo (2026-12-07)
+La reserva usa SeleccionModelo.PresupuestoConservador, igual que la comprobacion de compatibilidad del router: instrucciones, historial efectivo (o texto cuando no hay historial), margen de mensajes y maximo de salida. La ventana del modelo solo valida que ese contenido quepa; ya no se reserva toda su capacidad.
+La estimacion UTF-8 es conservadora, no un conteo exacto del tokenizer del proveedor. Los consumos desconocidos o superiores a la reserva siguen como INCIERTA. Se conservan los bloqueos transaccionales, las reservas pendientes, el costo de herramientas y la idempotencia. No se elevan los limites configurados ni se reenvian solicitudes bloqueadas automaticamente.
+Regresiones: contexto Unicode e instrucciones, modelo de 1050000 tokens con solicitud pequena, reserva persistida, agotamiento monetario y de tokens, intento duplicado, liquidacion incierta y reservas concurrentes.
