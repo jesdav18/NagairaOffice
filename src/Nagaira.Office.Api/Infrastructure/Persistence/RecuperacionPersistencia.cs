@@ -59,6 +59,7 @@ public sealed class RecuperacionPersistencia(RegistroRecuperacion registro, IInv
 
     private async Task RecuperarTurnoVencido(Guid ejecucion, DateTimeOffset fecha, CancellationToken ct)
     {
+        await orquestacion.RecuperarResultadoConfirmadoAsync(ejecucion, ct);
         var e = await db.Set<Ejecucion>().AsNoTracking().SingleAsync(x => x.Id == ejecucion, ct);
         if (e.TokenArrendamiento.HasValue && e.ArrendamientoHasta <= DateTimeOffset.UtcNow)
             await orquestacion.RecuperarInterrupcionAsync(new(e.Id, e.TokenArrendamiento.Value, fecha,

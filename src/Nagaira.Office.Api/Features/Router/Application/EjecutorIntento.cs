@@ -5,6 +5,7 @@ namespace Nagaira.Office.Features.Router.Application;
 
 public sealed record ResultadoIntento(Guid LlamadaId, RespuestaProveedor? Respuesta, string? Error, bool ReintentableSeguro)
 {
+    public ResultadoGeneracion? ResultadoGeneracion { get; init; }
     public bool RechazoConfirmado { get; init; }
     public string? ErrorDetalle { get; init; }
 }
@@ -39,7 +40,7 @@ public sealed class EjecutorIntento(
         try
         {
             respuesta = await EnviarAsync(solicitud, modelo, cancellationToken);
-            if (!respuesta.Completa)
+            if (!respuesta.Completa || !respuesta.Finalizada || string.IsNullOrWhiteSpace(respuesta.Texto))
             {
                 estado = "INCOMPLETA";
                 error = "GENERACION_NO_COMPLETADA";
@@ -70,12 +71,21 @@ public sealed class EjecutorIntento(
                 IdentificadorProveedor = rechazo.IdentificadorProveedor,
                 Auditoria = System.Text.Json.JsonSerializer.Serialize(new { rechazo.Codigo, rechazo.Detalle, rechazo.RechazoConfirmado })
             };
-        consumo = consumo with { TextoRespuesta = respuesta is { Completa: true } ? respuesta.Texto : null };
+        var resultadoGeneracion = EvaluacionGeneracion.Evaluar(respuesta, rechazo, error);
+        consumo = consumo with
+        {
+            TextoRespuesta = resultadoGeneracion.Estado == EstadoGeneracion.Completa ? respuesta!.Texto : null,
+            ResultadoGeneracion = resultadoGeneracion
+        };
         using var auditoria = new CancellationTokenSource(TimeSpan.FromSeconds(options.Value.AuditoriaTimeoutSegundos));
         await repository.FinalizarAsync(id, estado, error, consumo, auditoria.Token);
         cancellationToken.ThrowIfCancellationRequested();
         return new ResultadoIntento(id, respuesta, error, reintentar)
-        { RechazoConfirmado = rechazo?.RechazoConfirmado == true, ErrorDetalle = rechazo?.Detalle };
+        {
+            ResultadoGeneracion = resultadoGeneracion,
+            RechazoConfirmado = rechazo?.RechazoConfirmado == true,
+            ErrorDetalle = resultadoGeneracion.Detalle
+        };
     }
 
     private async Task<RespuestaProveedor> EnviarAsync(SolicitudRouter solicitud, CandidatoModelo modelo, CancellationToken cancellationToken)

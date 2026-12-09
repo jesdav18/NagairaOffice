@@ -1,3 +1,4 @@
+using Nagaira.Office.Features.Artefactos.Domain.Entities;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Nagaira.Office.Features.Aprobaciones.Domain.Entities;
@@ -28,7 +29,12 @@ public sealed partial class OrquestacionRepository
             ? await db.Set<DependenciaTarea>().AsNoTracking()
                 .Where(x => x.SolicitudId == conversacion.SolicitudId).ToArrayAsync(ct)
             : [];
-        return new(tareas, ejecuciones, aprobaciones, dependencias);
+        var artefactos = await db.Set<Artefacto>().AsNoTracking()
+            .Where(x => x.EjecucionId.HasValue && ids.Contains(x.EjecucionId.Value))
+            .ToArrayAsync(ct);
+        var contratos = await db.Set<ContratoFinalizacion>().AsNoTracking()
+            .Where(x => x.SolicitudId == conversacion.SolicitudId).ToArrayAsync(ct);
+        return new(tareas, ejecuciones, aprobaciones, dependencias, artefactos, contratos);
     }
 
     private async Task RegistrarEsperaResultados(Conversacion conversacion, Ejecucion ejecucion,
@@ -55,49 +61,32 @@ public sealed partial class OrquestacionRepository
         CancellationToken ct)
     {
         var estado = await CargarCiclo(conversacion, ct);
-        if (estado.Aprobaciones.Any(x => x.EjecucionId == ejecucion.Id
-            && x.InvocacionHerramientaId.HasValue && x.Estado == "PENDIENTE"))
+        var evaluacion = cicloOrquestacion.EvaluarIntervencion(estado, ejecucion);
+        switch (evaluacion.Disposicion)
         {
-            var pendiente = await db.Set<Ejecucion>().SingleAsync(x => x.Id == ejecucion.Id, ct);
-            pendiente.ConservarEsperaAprobacion();
-            await db.SaveChangesAsync(ct);
-            return false;
-        }
-
-        if (ejecucion.Tipo == "TAREA")
-        {
-            var tarea = estado.Tareas.SingleOrDefault(x => x.Id == ejecucion.TareaId);
-            if (tarea is null || tarea.Estado is "ACEPTADA" or "EN_REVISION" or "CANCELADA"
-                or "BLOQUEADA" or "FALLIDA" or "REQUIERE_CAMBIOS")
-            {
-                await Evento(ejecucion, "INTERVENCION_OBSOLETA",
-                    "La tarea no admite otra intervencion en su estado actual.", ct);
+            case DisposicionIntervencion.EsperarAprobacion:
+                var pendiente = await db.Set<Ejecucion>().SingleAsync(x => x.Id == ejecucion.Id, ct);
+                pendiente.ConservarEsperaAprobacion();
+                await db.SaveChangesAsync(ct);
+                return false;
+            case DisposicionIntervencion.Descartar:
+                await Evento(ejecucion, evaluacion.Codigo, evaluacion.Motivo, ct);
                 await TerminarEjecucion(ejecucion, ct);
                 return false;
-            }
-
-            if (!CicloOrquestacion.DependenciasAceptadas(tarea, estado)
-                || estado.Ejecuciones.Any(x => x.Id != ejecucion.Id && x.TareaId == tarea.Id
-                    && x.Tipo == "TAREA" && x.Estado is "EN_CURSO" or "ESPERANDO_APROBACION"))
-            {
+            case DisposicionIntervencion.EsperarDependencias:
+            case DisposicionIntervencion.EsperarTurno:
                 return false;
-            }
-        }
+            case DisposicionIntervencion.EsperarResultados:
+                var tieneTrabajoIniciado = ejecucion.CheckpointReferencia is not null
+                    || await db.Set<Nagaira.Office.Features.LlamadasModelo.Domain.Entities.LlamadaModelo>()
+                        .AnyAsync(x => x.EjecucionId == ejecucion.Id, ct);
+                if (!tieneTrabajoIniciado)
+                {
+                    await RegistrarEsperaResultados(conversacion, ejecucion, null, null, ct);
+                    return false;
+                }
 
-        if (ejecucion.Tipo == "REVISION"
-            && !CicloOrquestacion.TieneRevisionPendiente(ejecucion, estado))
-        {
-            await TerminarEjecucion(ejecucion, ct);
-            return false;
-        }
-
-        if (ejecucion.CheckpointReferencia is null
-            && CicloOrquestacion.DebeEsperarCoordinacion(estado, ejecucion)
-            && !await db.Set<Nagaira.Office.Features.LlamadasModelo.Domain.Entities.LlamadaModelo>()
-                .AnyAsync(x => x.EjecucionId == ejecucion.Id, ct))
-        {
-            await RegistrarEsperaResultados(conversacion, ejecucion, null, null, ct);
-            return false;
+                break;
         }
 
         return true;
@@ -136,12 +125,46 @@ public sealed partial class OrquestacionRepository
 
         await Mensaje(conversacion, null, null, null, ejecucion.Id, ejecucion.TareaId,
             "INCIDENCIA", motivo, "incidencia:" + ejecucion.Id, ct);
+        if (conversacion.Estado == "ACTIVA" && actual.TareaId.HasValue)
+        {
+            await CoordinarTareaPadre(conversacion, actual.TareaId.Value,
+                "subtarea-incidencia:" + actual.Id, ct);
+        }
+
+        if (conversacion.Estado == "ACTIVA")
+        {
+            await NotificarComunicacionFallida(conversacion, actual, motivo, ct);
+        }
+
         var estado = await CargarCiclo(conversacion, ct);
         if (conversacion.Estado == "ACTIVA"
-            && !CicloOrquestacion.HayResultadosPendientes(estado, ejecucion.Id))
+            && !cicloOrquestacion.HayResultadosPendientes(estado, ejecucion.Id))
         {
             await BloquearPorIncidencias(conversacion, motivo, ct);
         }
+    }
+
+    private async Task NotificarComunicacionFallida(Conversacion conversacion,
+        Ejecucion ejecucion, string motivo, CancellationToken ct)
+    {
+        if (ejecucion.Tipo != "MENSAJE"
+            || ejecucion.ClaveOperacion?.StartsWith("mensaje:", StringComparison.Ordinal) != true
+            || !Guid.TryParse(ejecucion.ClaveOperacion[8..], out var origenId))
+        {
+            return;
+        }
+
+        var origen = await db.Set<Ejecucion>().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == origenId && x.ConversacionId == conversacion.Id, ct);
+        if (origen is null || origen.Tipo == "MENSAJE")
+        {
+            return;
+        }
+
+        await Mensaje(conversacion, null, null, origen.AgenteId, ejecucion.Id, origen.TareaId,
+            "COMUNICACION_FALLIDA", motivo, "comunicacion-fallida:" + ejecucion.Id, ct);
+        await Programar(conversacion, origen.AgenteId, origen.TareaId, origen.Tipo!,
+            "comunicacion:" + ejecucion.Id, ct);
     }
 
     private async Task CerrarDecisionBloqueada(Conversacion conversacion, Ejecucion ejecucion,
@@ -166,17 +189,25 @@ public sealed partial class OrquestacionRepository
     {
         var solicitud = await db.Set<Solicitud>().AsNoTracking()
             .SingleAsync(x => x.Id == conversacion.SolicitudId, ct);
+        if (aprobacion.TareaId.HasValue)
+        {
+            await CoordinarTareaPadre(conversacion, aprobacion.TareaId.Value,
+                "subtarea-revisada:" + aprobacion.Id, ct);
+        }
+
         var estado = await CargarCiclo(conversacion, ct);
-        if (!CicloOrquestacion.HayResultadosPendientes(estado, Guid.Empty)
-            && CicloOrquestacion.TieneImpedimentoConfirmado(estado))
+        if (!cicloOrquestacion.HayResultadosPendientes(estado, Guid.Empty)
+            && cicloOrquestacion.TieneImpedimentoConfirmado(estado))
         {
             await BloquearPorIncidencias(conversacion,
                 "El trabajo pendiente tiene un impedimento confirmado.", ct);
             return;
         }
 
-        if (estado.Tareas.Any(x => x.Estado == "REQUIERE_CAMBIOS")
-            || !CicloOrquestacion.HayResultadosPendientes(estado, Guid.Empty))
+        if (estado.Tareas.Any(x => x.Estado == "REQUIERE_CAMBIOS"
+                && (x.TareaPadreId is null || estado.Tareas.Any(p => p.Id == x.TareaPadreId
+                    && p.Estado is "BLOQUEADA" or "FALLIDA" or "CANCELADA")))
+            || !cicloOrquestacion.HayResultadosPendientes(estado, Guid.Empty))
         {
             await Programar(conversacion, solicitud.AgenteOrquestadorId!.Value, null,
                 "COORDINACION", "aprobacion:" + aprobacion.Id, ct);
@@ -238,12 +269,44 @@ public sealed partial class OrquestacionRepository
         if (accion == "reanudar")
         {
             var estado = await CargarCiclo(conversacion, ct);
-            if (!CicloOrquestacion.HayResultadosPendientes(estado, Guid.Empty)
-                && CicloOrquestacion.TieneImpedimentoConfirmado(estado))
+            if (!cicloOrquestacion.HayResultadosPendientes(estado, Guid.Empty)
+                && cicloOrquestacion.TieneImpedimentoConfirmado(estado))
             {
                 await BloquearPorIncidencias(conversacion,
                     "La reanudacion conserva el impedimento confirmado del trabajo pendiente.", ct);
             }
         }
     }
+    private async Task CambiarTarea(Guid id, string estado, CancellationToken ct)
+    {
+        var tarea = await db.Set<Tarea>().SingleAsync(x => x.Id == id, ct);
+        await db.Entry(tarea).ReloadAsync(ct);
+        tarea.TransicionarOrquestacion(estado, Ahora);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task CambiarSolicitud(Guid id, string estado, CancellationToken ct)
+    {
+        var solicitud = await db.Set<Solicitud>().SingleAsync(x => x.Id == id, ct);
+        await db.Entry(solicitud).ReloadAsync(ct);
+        solicitud.TransicionarOrquestacion(estado, Ahora);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task CambiarConversacion(Guid id, string estado, CancellationToken ct)
+    {
+        var conversacion = await db.Set<Conversacion>().SingleAsync(x => x.Id == id, ct);
+        await db.Entry(conversacion).ReloadAsync(ct);
+        conversacion.TransicionarOrquestacion(estado, Ahora);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task RegistrarCambioSolicitud(Guid id, CancellationToken ct)
+    {
+        var solicitud = await db.Set<Solicitud>().SingleAsync(x => x.Id == id, ct);
+        await db.Entry(solicitud).ReloadAsync(ct);
+        solicitud.RegistrarCambioOrquestacion(Ahora);
+        await db.SaveChangesAsync(ct);
+    }
+
 }

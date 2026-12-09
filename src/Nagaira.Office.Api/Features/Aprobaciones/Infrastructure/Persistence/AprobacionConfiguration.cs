@@ -38,6 +38,8 @@ public sealed class AprobacionConfiguration : IEntityTypeConfiguration<Aprobacio
 
     private static void ConfigurarRelaciones(EntityTypeBuilder<Aprobacion> builder)
     {
+        builder.HasOne<Nagaira.Office.Features.Orquestacion.Domain.ContratoFinalizacion>()
+            .WithMany().HasForeignKey(x => x.ContratoFinalizacionId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Oficina>().WithMany()
             .HasForeignKey(entidad => entidad.OficinaId)
             .HasPrincipalKey(principal => principal.Id)

@@ -86,11 +86,13 @@ erDiagram
         long Version
     }
     Tareas {
+        bigint Version
         string CriteriosAceptacion
         uuid MensajeOrigenId
         int IndiceEnDecision
     }
     Ejecuciones {
+        uuid SesionId FK
         uuid SolicitudId
         uuid ConversacionId
         string Tipo
@@ -107,6 +109,7 @@ erDiagram
         text InstanciaEntornoReferencia
     }
     Conversaciones {
+        bigint Version
         uuid UsuarioCreadorId
         uuid PoliticaOrquestacionId
     }
@@ -122,6 +125,7 @@ erDiagram
         text FormatoContenido
     }
     Aprobaciones {
+        uuid ContratoFinalizacionId FK
         uuid SolicitudId
         uuid UsuarioAprobadorId
         uuid ArtefactoId
@@ -133,6 +137,10 @@ erDiagram
         timestamptz FechaConsumo
     }
     Artefactos {
+        uuid ContratoFinalizacionId FK
+        uuid ArtefactoAnteriorId FK
+        int RevisionEntregable
+        text Evidencias
         string HashContenido
         text TipoMime
         bigint TamanoBytes
@@ -360,3 +368,137 @@ erDiagram
     Oficinas ||--o{ AccionesHerramientas : contratos_de_oficina
 
     Artefactos o|--o{ InvocacionesHerramientas : resultado_confirmado
+    Conversaciones ||--o{ ActivacionesAgentes : deduplica_novedades
+    Agentes ||--o{ ActivacionesAgentes : destinatario
+    Ejecuciones ||--o{ ActivacionesAgentes : agrupa
+    Mensajes ||--o| DecisionesEstado : propuesta
+    Ejecuciones ||--o{ DecisionesEstado : decide
+    Tareas o|--o{ DecisionesEstado : version_observada
+    Solicitudes o|--o{ DecisionesEstado : version_observada
+    DecisionesEstado ||--|{ EfectosDecision : confirma_atomicamente
+    ActivacionesAgentes {
+        uuid Id PK
+        uuid OficinaId FK
+        uuid ConversacionId FK
+        uuid AgenteId FK
+        uuid SolicitudId FK
+        uuid TareaId FK
+        uuid EjecucionId FK
+        string ClaveOperacion UK
+        string Tipo
+        datetime FechaCreacion
+    }
+    DecisionesEstado {
+        uuid Id PK
+        uuid OficinaId FK
+        uuid ConversacionId FK
+        uuid EjecucionId FK
+        uuid MensajeRespuestaId FK
+        uuid SolicitudId FK
+        uuid TareaId FK
+        long VersionSolicitud
+        long VersionTarea
+        json Propuesta
+        json Decision
+        string Estado
+        string Motivo
+        datetime FechaCreacion
+        datetime FechaConfirmacion
+    }
+    EfectosDecision {
+        uuid Id PK
+        uuid DecisionEstadoId FK
+        string ClaveOperacion UK
+        string Estado
+        datetime FechaCreacion
+        datetime FechaConfirmacion
+    }
+
+    Oficinas ||--o{ SupervisionesAgentes : configura
+    Agentes ||--o{ SupervisionesAgentes : agente
+    Agentes o|--o{ SupervisionesAgentes : supervisor
+    SupervisionesAgentes {
+        uuid Id PK
+        uuid OficinaId FK
+        uuid AgenteId FK
+        uuid SupervisorId FK
+        bigint Version
+        timestamptz VigenteDesde
+        timestamptz VigenteHasta
+    }
+
+    Conversaciones ||--o{ SesionesAgentes : contexto
+    Agentes ||--o{ SesionesAgentes : conserva
+    Tareas o|--o{ SesionesAgentes : alcance
+    SesionesAgentes o|--o{ Ejecuciones : reanuda
+    Mensajes o|--o{ SesionesAgentes : checkpoint
+    SesionesAgentes {
+        uuid Id PK
+        uuid OficinaId FK
+        uuid ConversacionId FK
+        uuid AgenteId FK
+        uuid TareaId FK
+        uuid ModeloId FK
+        uuid ProveedorId FK
+        string Alcance
+        string HuellaConfiguracion
+        string Estado
+        string MotivoCierre
+        uuid MensajeCheckpointId FK
+        bigint SecuenciaCheckpoint
+        bigint Version
+        timestamptz FechaCreacion
+        timestamptz FechaCierre
+    }
+
+    Solicitudes ||--o{ ContratosFinalizacion : criterios
+    Tareas o|--o{ ContratosFinalizacion : criterios
+    ContratosFinalizacion o|--o{ ContratosFinalizacion : sustituye
+    ContratosFinalizacion o|--o{ Artefactos : entrega
+    ContratosFinalizacion o|--o{ Aprobaciones : revision
+    Artefactos o|--o{ Artefactos : entregaAnterior
+    ContratosFinalizacion {
+        uuid Id PK
+        uuid OficinaId FK
+        uuid SolicitudId FK
+        uuid TareaId FK
+        uuid PoliticaOrquestacionId FK
+        uuid ContratoAnteriorId FK
+        int Revision
+        string Objetivo
+        string Criterios
+        jsonb Fuentes
+        string Huella
+        string ModoRevision
+        boolean ExigirRevisorDistinto
+        timestamptz FechaCreacion
+    }
+    Oficinas ||--o{ PoliticasPresupuesto : limita
+    Agentes o|--o{ PoliticasPresupuesto : alcance
+    Solicitudes o|--o{ PoliticasPresupuesto : alcance
+    PoliticasPresupuesto ||--o{ AdmisionesPresupuesto : admite
+    LlamadasModelo o|--o{ AdmisionesPresupuesto : reserva
+    InvocacionesHerramientas o|--o{ AdmisionesPresupuesto : reserva
+    PoliticasPresupuesto {
+        uuid Id PK
+        uuid ClavePolitica
+        uuid OficinaId FK
+        uuid AgenteId FK
+        uuid SolicitudId FK
+        string Nombre
+        decimal Limite
+        string Moneda
+        timestamptz Desde
+        timestamptz Hasta
+        bigint Revision
+        boolean Activo
+        boolean Vigente
+        timestamptz FechaCreacion
+    }
+    AdmisionesPresupuesto {
+        uuid PoliticaId PK,FK
+        uuid OperacionId PK
+        uuid LlamadaModeloId FK
+        uuid InvocacionHerramientaId FK
+        timestamptz Fecha
+    }

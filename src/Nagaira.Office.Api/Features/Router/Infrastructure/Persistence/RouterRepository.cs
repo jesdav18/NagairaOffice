@@ -110,10 +110,14 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
                     llamadaId, identificadorProveedor = consumo.IdentificadorProveedor,
                     detalle = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(consumo.Auditoria)
                 })), reloj.GetUtcNow()));
-        if (consumo.TextoRespuesta is not null)
+        if (consumo.TextoRespuesta is not null || consumo.ResultadoGeneracion is not null)
         {
             var ejecucion = await context.Set<Ejecucion>().AsNoTracking().SingleAsync(e => e.Id == llamada.EjecucionId, cancellationToken);
-            var json = JsonSerializer.Serialize(new { texto = consumo.TextoRespuesta });
+            var json = JsonSerializer.Serialize(new
+            {
+                texto = consumo.TextoRespuesta,
+                resultadoGeneracion = consumo.ResultadoGeneracion
+            });
             var evidencia = Artefacto.Crear(new(llamada.OficinaId, ejecucion.SolicitudId, ejecucion.TareaId,
                 ejecucion.Id, "respuesta-modelo:" + llamadaId, "JSON", "json:" + json), reloj.GetUtcNow());
             evidencia.ConfigurarOrquestacion(Nagaira.Office.Features.InvocacionesHerramientas.Domain.JsonOperacion.Hash(json));

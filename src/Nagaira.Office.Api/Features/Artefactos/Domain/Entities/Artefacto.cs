@@ -4,6 +4,23 @@ namespace Nagaira.Office.Features.Artefactos.Domain.Entities;
 
 public sealed class Artefacto : IRegistro<Guid, ArtefactoDatos>
 {
+    public Guid? ContratoFinalizacionId { get; private set; }
+    public Guid? ArtefactoAnteriorId { get; private set; }
+    public int? RevisionEntregable { get; private set; }
+    public string? Evidencias { get; private set; }
+
+    internal void ConfigurarEntrega(Guid contrato, Guid? anterior, int revision, string evidencias)
+    {
+        ReglasRegistro.Requerir(ContratoFinalizacionId is null && SolicitudId.HasValue,
+            "El artefacto ya tiene un contrato o no pertenece a una solicitud.");
+        ReglasRegistro.Identificador(contrato, nameof(ContratoFinalizacionId));
+        ReglasRegistro.Requerir(revision > 0 && anterior != Id, "Revision de entregable invalida.");
+        ContratoFinalizacionId = contrato;
+        ArtefactoAnteriorId = anterior;
+        RevisionEntregable = revision;
+        Evidencias = evidencias;
+    }
+
     public string? TipoMime { get; private set; }
     public long? TamanoBytes { get; private set; }
     public string? Metadatos { get; private set; }

@@ -5,7 +5,7 @@ using Nagaira.Office.Features.Shared.Domain;
 namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 [ApiController]
 [ResponseCache(NoStore=true, Location=ResponseCacheLocation.None)]
-public sealed class OrquestacionController(OrquestacionAppService service):ControllerBase
+public sealed class OrquestacionController(IOrquestacionAppService service):ControllerBase
 {
     private Guid Usuario => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var id)?id:throw new AccesoDenegadoException("Inicia sesion.");
     [HttpGet("{office:guid}")] public Task<object> Get(Guid office,CancellationToken ct)=>service.Configuracion(office,ct);

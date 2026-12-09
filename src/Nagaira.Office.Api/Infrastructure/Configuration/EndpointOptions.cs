@@ -15,5 +15,5 @@ public sealed class EndpointOptions
     [Required]
     public string Readiness { get; set; } = string.Empty;
 
-    public Dictionary<string, string> Features { get; set; } = new() { ["IntegracionesHerramientas"] = "api/capacidades/integraciones", ["InvocacionHerramienta"] = "api/herramientas/invocaciones", ["Orquestacion"] = "api/orquestacion", ["ConexionHerramienta"] = "api/capacidades/conexiones", ["EntornoEjecucion"] = "api/capacidades/entornos", ["RecursoTrabajo"] = "api/capacidades/recursos", ["AccionHerramienta"] = "api/capacidades/acciones", ["CapacidadesConfiguracion"] = "api/capacidades/configuracion" };
+    public Dictionary<string, string> Features { get; set; } = new() { ["Presupuestos"] = "api/presupuestos", ["JerarquiaAgentes"] = "api/agentes/jerarquia", ["IntegracionesHerramientas"] = "api/capacidades/integraciones", ["InvocacionHerramienta"] = "api/herramientas/invocaciones", ["Orquestacion"] = "api/orquestacion", ["ConexionHerramienta"] = "api/capacidades/conexiones", ["EntornoEjecucion"] = "api/capacidades/entornos", ["RecursoTrabajo"] = "api/capacidades/recursos", ["AccionHerramienta"] = "api/capacidades/acciones", ["CapacidadesConfiguracion"] = "api/capacidades/configuracion" };
 }

@@ -18,6 +18,8 @@ public sealed class EjecucionConfiguration : IEntityTypeConfiguration<Ejecucion>
     private static void ConfigurarPropiedades(EntityTypeBuilder<Ejecucion> builder)
     {
         builder.ToTable("Ejecuciones");
+        builder.Property(entidad => entidad.TokenArrendamiento).IsConcurrencyToken();
+        builder.Property(entidad => entidad.ArrendamientoHasta).IsConcurrencyToken();
         builder.HasKey(entidad => entidad.Id);
         builder.Property(entidad => entidad.Id).HasColumnType("uuid").ValueGeneratedNever().IsRequired();
         builder.Property(entidad => entidad.OficinaId).HasColumnType("uuid").IsConcurrencyToken().IsRequired();
@@ -37,6 +39,8 @@ public sealed class EjecucionConfiguration : IEntityTypeConfiguration<Ejecucion>
 
     private static void ConfigurarRelaciones(EntityTypeBuilder<Ejecucion> builder)
     {
+        builder.HasOne<Nagaira.Office.Features.AgentRuntime.Domain.SesionAgente>().WithMany()
+            .HasForeignKey(x => x.SesionId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Oficina>().WithMany()
             .HasForeignKey(entidad => entidad.OficinaId)
             .HasPrincipalKey(principal => principal.Id)

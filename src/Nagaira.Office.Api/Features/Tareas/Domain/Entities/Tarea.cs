@@ -15,20 +15,44 @@ public sealed class Tarea : IRegistro<Guid, TareaDatos>
         IndiceEnDecision = indiceEnDecision;
     }
 
+    internal void RestaurarTrasResultadoConfirmado(bool pausada, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(Estado is "BLOQUEADA" or "PAUSADA" or "EN_CURSO" or "PENDIENTE",
+            "La tarea ya no admite recuperar esta intervencion.");
+        Estado = pausada ? "PAUSADA" : "PENDIENTE";
+        FechaFinalizacion = null;
+        FechaModificacion = ahora.ToUniversalTime();
+        Version++;
+    }
+
     internal void TransicionarOrquestacion(string estado, DateTimeOffset ahora)
     {
         ReglasRegistro.Requerir(MensajeOrigenId.HasValue && Activo,
             "La tarea no pertenece al flujo de orquestacion.");
-        var permitido = Estado == estado || (Estado, estado) switch
+        if (Estado == estado)
         {
-            ("PENDIENTE", "EN_CURSO" or "BLOQUEADA" or "FALLIDA" or "PAUSADA") => true,
-            ("EN_CURSO", "BLOQUEADA" or "FALLIDA" or "PAUSADA" or "PENDIENTE") => true,
-            ("PAUSADA", "PENDIENTE" or "BLOQUEADA" or "FALLIDA") => true,
+            return;
+        }
+
+        var permitido = (Estado, estado) switch
+        {
+            ("PENDIENTE", "EN_CURSO" or "BLOQUEADA" or "FALLIDA" or "PAUSADA" or "CANCELADA") => true,
+            ("EN_CURSO", "EN_REVISION" or "BLOQUEADA" or "FALLIDA" or "PAUSADA" or "PENDIENTE" or "CANCELADA") => true,
+            ("EN_REVISION", "ACEPTADA" or "REQUIERE_CAMBIOS" or "CANCELADA") => true,
+            ("REQUIERE_CAMBIOS", "PENDIENTE" or "CANCELADA") => true,
+            ("PAUSADA", "PENDIENTE" or "BLOQUEADA" or "FALLIDA" or "CANCELADA") => true,
+            ("BLOQUEADA" or "FALLIDA", "CANCELADA") => true,
             _ => false
         };
         ReglasRegistro.Requerir(permitido, $"Transicion de tarea invalida: {Estado} -> {estado}.");
+        ReglasRegistro.Requerir(AgenteId.HasValue, "La tarea requiere un agente responsable.");
+        ReglasRegistro.Cronologia(FechaModificacion ?? FechaRegistro, ahora, nameof(FechaModificacion));
         Estado = estado;
-        FechaModificacion = ahora;
+        Version = checked(Version + 1);
+        FechaModificacion = ahora.ToUniversalTime();
+        FechaFinalizacion = estado is "ACEPTADA" or "CANCELADA" or "FALLIDA"
+            ? ahora.ToUniversalTime()
+            : null;
     }
 
     private Tarea()
@@ -36,6 +60,8 @@ public sealed class Tarea : IRegistro<Guid, TareaDatos>
     }
 
     public Guid Id { get; private set; }
+
+    public long Version { get; private set; }
 
     public Guid OficinaId { get; private set; }
 

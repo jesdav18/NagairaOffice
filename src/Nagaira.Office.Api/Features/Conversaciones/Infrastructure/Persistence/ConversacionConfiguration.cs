@@ -17,6 +17,7 @@ public sealed class ConversacionConfiguration : IEntityTypeConfiguration<Convers
     private static void ConfigurarPropiedades(EntityTypeBuilder<Conversacion> builder)
     {
         builder.ToTable("Conversaciones");
+        builder.Property(entidad => entidad.Version).IsConcurrencyToken();
         builder.HasKey(entidad => entidad.Id);
         builder.Property(entidad => entidad.Id).HasColumnType("uuid").ValueGeneratedNever().IsRequired();
         builder.Property(entidad => entidad.OficinaId).HasColumnType("uuid").IsConcurrencyToken().IsRequired();

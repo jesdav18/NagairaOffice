@@ -1,3 +1,4 @@
+using Nagaira.Office.Features.Orquestacion.Domain.Services.Interfaces;
 using Nagaira.Office.Features.AgentRuntime.Application;
 using System.Text.Json;
 using System.Security.Cryptography;
@@ -30,8 +31,12 @@ using Nagaira.Office.Features.LlamadasModelo.Domain.Entities;
 namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 
 public sealed partial class OrquestacionRepository(OfficeDbContext db,
-    IntegridadGrafoTareas grafos, IOptions<CatalogoOptions> acceso, TimeProvider reloj, RuntimeAgentes runtime, RegistroRecuperacion? recuperacion = null):IOrquestacionRepository, IRuntimeRepository
+    IntegridadGrafoTareas grafos, IOptions<CatalogoOptions> acceso, TimeProvider reloj, RuntimeAgentes runtime, RegistroRecuperacion? recuperacion = null,
+    ICicloOrquestacion? ciclo = null, IPlanificadorDelegacion? planificador = null):IOrquestacionRepository, IRuntimeRepository
 {
+    private readonly IPlanificadorDelegacion planes = planificador ?? new PlanificadorDelegacion();
+    private readonly ICicloOrquestacion cicloOrquestacion = ciclo ?? new CicloOrquestacion();
+
     private DateTimeOffset Ahora => reloj.GetUtcNow();
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static void Exigir(bool condition,string text)=>ReglasRegistro.Requerir(condition,text);
@@ -122,7 +127,12 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
     public async Task<object> Detalle(Guid office,Guid user,Guid id,CancellationToken ct)
     {
         var c=await Propia(office,user,id,ct);
-        return new { conversacion=c,solicitud=c.SolicitudId.HasValue?await db.Set<Solicitud>().SingleAsync(s=>s.Id==c.SolicitudId,ct):null,
+        var cicloActual = await CargarCiclo(c, ct);
+        var esperas = cicloActual.Ejecuciones.Where(x => x.Estado == "PENDIENTE")
+            .Select(x => new { ejecucionId = x.Id, evaluacion = cicloOrquestacion.EvaluarIntervencion(cicloActual, x) })
+            .Where(x => x.evaluacion.Disposicion is not (DisposicionIntervencion.Ejecutar or DisposicionIntervencion.Descartar))
+            .Select(x => new { x.ejecucionId, x.evaluacion.Codigo, x.evaluacion.Motivo }).ToArray();
+        return new { conversacion=c,esperas,contratosFinalizacion=cicloActual.Contratos,solicitud=c.SolicitudId.HasValue?await db.Set<Solicitud>().SingleAsync(s=>s.Id==c.SolicitudId,ct):null,
             participantes=await db.Set<ConversacionParticipante>().Where(x=>x.ConversacionId==c.Id).ToArrayAsync(ct),
             tareas=await db.Set<Tarea>().Where(t=>c.SolicitudId!=null&&t.SolicitudId==c.SolicitudId).ToArrayAsync(ct),
             ejecuciones=await db.Set<Ejecucion>().Where(e=>e.ConversacionId==c.Id).OrderBy(e=>e.FechaHoraInicio).ToArrayAsync(ct),
@@ -140,6 +150,14 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
             invocaciones=await db.Set<Nagaira.Office.Features.InvocacionesHerramientas.Domain.InvocacionHerramienta>()
                 .Where(i => i.OficinaId == office && db.Set<Ejecucion>().Any(e => e.Id == i.EjecucionId && e.ConversacionId == c.Id))
                 .OrderBy(i => i.FechaCreacion).ToArrayAsync(ct),
+            activaciones = await db.Set<ActivacionAgente>().Where(x => x.ConversacionId == c.Id)
+                .OrderBy(x => x.FechaCreacion).ToArrayAsync(ct),
+            decisiones = await db.Set<DecisionEstado>().Where(x => x.ConversacionId == c.Id)
+                .OrderBy(x => x.FechaCreacion)
+                .Select(x => new { x.Id, x.EjecucionId, x.MensajeRespuestaId, x.Estado,
+                    x.Motivo, x.FechaCreacion, x.FechaConfirmacion }).ToArrayAsync(ct),
+            sesiones = await db.Set<Nagaira.Office.Features.AgentRuntime.Domain.SesionAgente>()
+                .Where(x => x.ConversacionId == c.Id).OrderBy(x => x.FechaCreacion).ToArrayAsync(ct),
             mensajes=await db.Set<Mensaje>().Where(m=>m.ConversacionId==c.Id&&m.Tipo!="ENTRADA").OrderBy(m=>m.Secuencia).ToArrayAsync(ct),
             aprobaciones=await db.Set<Aprobacion>().Where(a=>db.Set<Ejecucion>().Any(e=>e.Id==a.EjecucionId&&e.ConversacionId==c.Id)).ToArrayAsync(ct),
             artefactos=await db.Set<Artefacto>().Where(a=>c.SolicitudId!=null&&a.SolicitudId==c.SolicitudId).ToArrayAsync(ct)};
@@ -160,7 +178,23 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
     }
     private async Task<Ejecucion> Programar(Conversacion c,Guid agent,Guid? task,string type,string key,CancellationToken ct)
     {
-        var old=await db.Set<Ejecucion>().SingleOrDefaultAsync(e=>e.ConversacionId==c.Id&&e.ClaveOperacion==key,ct);if(old is not null)return old;
+        var activacion = await db.Set<ActivacionAgente>().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.ConversacionId == c.Id && x.ClaveOperacion == key, ct);
+        if (activacion is not null)
+        {
+            activacion.ValidarDestino(agent, task, type);
+            return await db.Set<Ejecucion>().SingleAsync(x => x.Id == activacion.EjecucionId, ct);
+        }
+
+        var old = await db.Set<Ejecucion>()
+            .SingleOrDefaultAsync(e => e.ConversacionId == c.Id && e.ClaveOperacion == key, ct);
+        if (old is not null)
+        {
+            Exigir(old.AgenteId == agent && old.TareaId == task && old.Tipo == type,
+                "La clave de operacion pertenece a otro trabajo.");
+            await RegistrarActivacion(c, old, key, ct);
+            return old;
+        }
         Exigir(c.Estado == "ACTIVA", "La conversacion no admite nuevas intervenciones.");
         if (type == "COORDINACION")
         {
@@ -169,6 +203,7 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
                 && x.Estado == "PENDIENTE" && x.CheckpointReferencia == null, ct);
             if (pendiente is not null)
             {
+                await RegistrarActivacion(c, pendiente, key, ct);
                 return pendiente;
             }
         }
@@ -177,16 +212,29 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
         {
             var pendiente = await db.Set<Ejecucion>().FirstOrDefaultAsync(x =>
                 x.ConversacionId == c.Id && x.TareaId == task && x.Tipo == type
-                && (x.Estado == "PENDIENTE" || x.Estado == "EN_CURSO"
-                    || x.Estado == "ESPERANDO_APROBACION"), ct);
+                && x.Estado == "PENDIENTE", ct);
             if (pendiente is not null)
             {
+                await RegistrarActivacion(c, pendiente, key, ct);
                 return pendiente;
             }
         }
 
         var e=Ejecucion.Crear(new(c.OficinaId,agent,task,"PENDIENTE",null,null,null),Ahora);
-        e.ConfigurarOrquestacion(c.SolicitudId,c.Id,type,key,null,null,null);db.Add(e);await db.SaveChangesAsync(ct);return e;
+        e.ConfigurarOrquestacion(c.SolicitudId, c.Id, type, key, null, null, null);
+        db.Add(e);
+        await db.SaveChangesAsync(ct);
+        await RegistrarActivacion(c, e, key, ct);
+        return e;
     }
+    private async Task RegistrarActivacion(Conversacion conversacion, Ejecucion ejecucion,
+        string clave, CancellationToken ct)
+    {
+        db.Add(ActivacionAgente.Crear(conversacion.OficinaId, conversacion.Id,
+            ejecucion.AgenteId, conversacion.SolicitudId, ejecucion.TareaId,
+            ejecucion.Id, clave, ejecucion.Tipo!, Ahora));
+        await db.SaveChangesAsync(ct);
+    }
+
     private async Task Evento(Ejecucion e,string type,string detail,CancellationToken ct){db.Add(EventoEjecucion.Crear(new(e.Id,type,detail),Ahora));await db.SaveChangesAsync(ct);}
 }

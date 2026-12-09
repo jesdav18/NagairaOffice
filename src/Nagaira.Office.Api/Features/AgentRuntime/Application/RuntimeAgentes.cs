@@ -3,6 +3,7 @@ using Nagaira.Office.Features.InvocacionesHerramientas.Domain;
 using Nagaira.Office.Features.AgentRuntime.Domain;
 using Nagaira.Office.Features.InvocacionesHerramientas.Application;
 using Nagaira.Office.Features.Router.Application;
+using Nagaira.Office.Features.Router.Domain;
 using Nagaira.Office.Features.Shared.Domain;
 
 namespace Nagaira.Office.Features.AgentRuntime.Application;
@@ -15,9 +16,17 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
         {
             var paso = await repository.CargarPasoAsync(ejecucion, token, herramientas.Adaptadores, ct);
             if (paso is null) return;
-            if (paso.Respuesta is null && !await ConsultarAsync(repository, paso, ct)) return;
-            paso = await repository.CargarPasoAsync(ejecucion, token, herramientas.Adaptadores, ct);
-            if (paso is null || !await DecidirAsync(repository, paso, ct)) return;
+            if (paso.ResultadoGeneracion is not null)
+            {
+                if (!await ProcesarFalloGeneracionAsync(repository, paso, paso.ResultadoGeneracion, ct)) return;
+                continue;
+            }
+            if (paso.Respuesta is null)
+            {
+                if (!await ConsultarAsync(repository, paso, ct)) return;
+                continue;
+            }
+            if (!await DecidirAsync(repository, paso, ct)) return;
         }
     }
 
@@ -28,13 +37,27 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
         var resultado = await router.EjecutarAsync(paso.Solicitud!, plazo.Token);
         if (!resultado.Exito || string.IsNullOrWhiteSpace(resultado.Texto))
         {
-            await repository.BloquearAsync(paso, "El modelo no devolvio una respuesta confirmada. Causa: "
-                + (resultado.ErrorCodigo ?? "RESPUESTA_VACIA") + (resultado.ErrorDetalle is null ? "" : ". " + resultado.ErrorDetalle),
-                !resultado.RechazoConfirmado, CancellationToken.None);
-            return false;
+            var generacion = resultado.ResultadoGeneracion ?? new ResultadoGeneracion(
+                resultado.RechazoConfirmado ? EstadoGeneracion.FalloDefinitivo : EstadoGeneracion.Incierto,
+                resultado.ErrorCodigo ?? "RESPUESTA_VACIA", resultado.ErrorDetalle);
+            return await ProcesarFalloGeneracionAsync(repository, paso, generacion, CancellationToken.None);
         }
         await repository.GuardarRespuestaAsync(paso, resultado.Texto, CancellationToken.None);
         return true;
+    }
+
+    private static async Task<bool> ProcesarFalloGeneracionAsync(IRuntimeRepository repository, PasoRuntime paso,
+        ResultadoGeneracion resultado, CancellationToken ct)
+    {
+        var motivo = "El modelo no produjo una decision final utilizable. Causa: "
+            + (resultado.Codigo ?? "GENERACION_NO_COMPLETADA")
+            + (resultado.Detalle is null ? "" : ". " + resultado.Detalle);
+        if (resultado.Estado == EstadoGeneracion.FalloRecuperable)
+        {
+            return await Corregir(repository, paso, motivo, ct);
+        }
+        await repository.BloquearAsync(paso, motivo, resultado.Estado == EstadoGeneracion.Incierto, ct);
+        return false;
     }
 
     private async Task<bool> DecidirAsync(IRuntimeRepository repository, PasoRuntime paso, CancellationToken ct)
@@ -52,6 +75,13 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
         {
             return await Corregir(repository, paso, "Respuesta invalida: devuelve una accion JSON del protocolo.", ct);
         }
+        if (decision is not null && paso.LimiteProcesamientoAlcanzado)
+        {
+            await repository.BloquearAsync(paso,
+                "Se alcanzo el limite de procesamiento antes de iniciar otra operacion.", false, ct);
+            return false;
+        }
+
         return decision is null
             ? await AplicarDecisionAsync(repository, paso, ct)
             : await UsarHerramientaAsync(repository, paso, decision, ct);
@@ -105,10 +135,7 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
                 await repository.BloquearAsync(paso, motivo, true, ct);
                 return false;
             }
-            if (invocacion.LeerResultado() != ResultadoFuncional.FalloDefinitivo) return true;
-            await repository.BloquearAsync(paso, invocacion.LeerMotivo() ?? invocacion.ErrorCodigo
-                ?? "La herramienta confirmo un fallo definitivo.", false, ct);
-            return false;
+            return true;
         }
         catch (HerramientaOcupadaException ex)
         {

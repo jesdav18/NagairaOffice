@@ -4,6 +4,16 @@ namespace Nagaira.Office.Features.Ejecuciones.Domain.Entities;
 
 public sealed class Ejecucion : IRegistro<Guid, EjecucionDatos>
 {
+    public Guid? SesionId { get; private set; }
+
+    internal void AsociarSesion(Guid sesion)
+    {
+        ReglasRegistro.Identificador(sesion, nameof(SesionId));
+        ReglasRegistro.Requerir(Estado == "EN_CURSO" && TokenArrendamiento.HasValue,
+            "La sesion solo se asocia durante un turno adquirido.");
+        SesionId = sesion;
+    }
+
     public long Version { get; private set; }
     public int VersionProtocolo { get; private set; }
     public Guid? EntornoEjecucionId { get; private set; }
@@ -33,10 +43,15 @@ public sealed class Ejecucion : IRegistro<Guid, EjecucionDatos>
     {
         ReglasRegistro.Requerir(ConversacionId.HasValue && Activo,
             "La ejecucion no pertenece a una conversacion activa.");
+        if (Estado == estado)
+        {
+            return;
+        }
+
         ReglasRegistro.Requerir(Estado is "PENDIENTE" or "EN_CURSO" or "PAUSA_SOLICITADA"
             or "PAUSADA" or "ESPERANDO_APROBACION",
             "Una ejecucion terminada no puede cambiar su resultado.");
-        ReglasRegistro.Requerir(estado is "COMPLETADA" or "BLOQUEADA" or "FALLIDA" or "CANCELADA",
+        ReglasRegistro.Requerir(estado is "COMPLETADA" or "BLOQUEADA" or "FALLIDA" or "INCIERTA" or "CANCELADA",
             "Estado de cierre invalido.");
         Estado = estado;
         FechaHoraFin = ahora;
@@ -60,6 +75,84 @@ public sealed class Ejecucion : IRegistro<Guid, EjecucionDatos>
             "La espera de aprobacion se restaura antes de adquirir un turno.");
         Estado = "ESPERANDO_APROBACION";
         FechaHoraPausa = null;
+    }
+
+    internal void RecuperarIntervencion(Guid token, string estado, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(TokenArrendamiento == token && token != Guid.Empty,
+            "La recuperacion no pertenece al propietario actual.");
+        ReglasRegistro.Requerir(Estado is "EN_CURSO" or "PAUSA_SOLICITADA" or "CANCELADA",
+            "La intervencion ya no admite recuperacion.");
+        if (Estado == "CANCELADA")
+        {
+            estado = "CANCELADA";
+        }
+
+        ReglasRegistro.Requerir(estado is "PENDIENTE" or "PAUSADA" or "CANCELADA"
+            or "COMPLETADA" or "BLOQUEADA" or "INCIERTA" or "ESPERANDO_APROBACION",
+            "Estado de recuperacion invalido.");
+        Estado = estado;
+        TokenArrendamiento = null;
+        ArrendamientoHasta = null;
+        FechaHoraPausa = estado == "PAUSADA" ? ahora : null;
+        CompletarFechaCierre(ahora);
+    }
+
+    internal void ReconciliarResultadoConfirmado(string evidencia, bool pausada, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(Estado == "INCIERTA" && TokenArrendamiento is null,
+            "Solo una ejecucion incierta sin propietario puede conciliarse.");
+        ReglasRegistro.Texto(evidencia, nameof(evidencia));
+        Estado = pausada ? "PAUSADA" : "PENDIENTE";
+        FechaHoraFin = null;
+        FechaHoraPausa = pausada ? ahora : null;
+        Version++;
+    }
+
+    internal void AplicarControl(string accion, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(ConversacionId.HasValue && Activo,
+            "La ejecucion no pertenece al flujo de orquestacion.");
+        if (Estado is "COMPLETADA" or "FALLIDA" or "BLOQUEADA" or "INCIERTA" or "CANCELADA")
+        {
+            return;
+        }
+
+        if (accion == "pausar")
+        {
+            if (Estado == "EN_CURSO")
+            {
+                Estado = "PAUSA_SOLICITADA";
+            }
+            else if (Estado is "PENDIENTE" or "ESPERANDO_APROBACION")
+            {
+                Estado = "PAUSADA";
+            }
+
+            FechaHoraPausa = ahora;
+        }
+        else if (accion == "reanudar")
+        {
+            if (Estado == "PAUSA_SOLICITADA" && TokenArrendamiento.HasValue)
+            {
+                Estado = "EN_CURSO";
+            }
+            else if (Estado == "PAUSADA")
+            {
+                ReglasRegistro.Requerir(TokenArrendamiento is null,
+                    "El propietario anterior debe confirmar la pausa.");
+                Estado = "PENDIENTE";
+                FechaHoraReanudacion = ahora;
+            }
+
+            FechaHoraPausa = null;
+        }
+        else
+        {
+            ReglasRegistro.Requerir(accion == "cancelar", "Control de ejecucion desconocido.");
+            Estado = "CANCELADA";
+            CompletarFechaCierre(ahora);
+        }
     }
 
     private Ejecucion()

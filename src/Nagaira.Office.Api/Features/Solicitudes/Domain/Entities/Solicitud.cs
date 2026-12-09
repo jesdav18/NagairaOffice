@@ -17,12 +17,49 @@ public sealed class Solicitud : IRegistro<Guid, SolicitudDatos>
 
     internal void Identificar(Guid id) { ReglasRegistro.Identificador(id, nameof(id)); Id = id; }
 
+    internal void RestaurarTrasResultadoConfirmado(DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(Estado == "BLOQUEADA",
+            "La recuperacion requiere un bloqueo previo con resultado confirmado.");
+        Estado = "EN_CURSO";
+        FechaModificacion = ahora.ToUniversalTime();
+        Version++;
+    }
+
+    internal void TransicionarOrquestacion(string estado, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(PoliticaOrquestacionId.HasValue && Activo,
+            "La solicitud no pertenece al flujo de orquestacion.");
+        if (Estado == estado)
+        {
+            return;
+        }
+
+        var permitido = (Estado, estado) switch
+        {
+            ("EN_CURSO", "EN_REVISION" or "BLOQUEADA" or "PAUSADA" or "CANCELADA") => true,
+            ("EN_REVISION", "ACEPTADA" or "EN_CURSO" or "BLOQUEADA" or "PAUSADA" or "CANCELADA") => true,
+            ("PAUSADA", "EN_CURSO" or "EN_REVISION" or "BLOQUEADA" or "CANCELADA") => true,
+            ("BLOQUEADA", "CANCELADA") => true,
+            _ => false
+        };
+        ReglasRegistro.Requerir(permitido, $"Transicion de solicitud invalida: {Estado} -> {estado}.");
+        ReglasRegistro.Cronologia(FechaModificacion ?? FechaRegistro, ahora, nameof(FechaModificacion));
+        Estado = estado;
+        RegistrarCambioOrquestacion(ahora);
+    }
+
+    internal void RegistrarCambioOrquestacion(DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(PoliticaOrquestacionId.HasValue && Activo,
+            "La solicitud no pertenece al flujo de orquestacion.");
+        Version = checked(Version + 1);
+        FechaModificacion = ahora.ToUniversalTime();
+    }
+
     internal void RestaurarRevision(DateTimeOffset ahora)
     {
-        ReglasRegistro.Requerir(PoliticaOrquestacionId.HasValue && Estado == "EN_CURSO",
-            "La solicitud no admite restaurar la revision.");
-        Estado = "EN_REVISION";
-        FechaModificacion = ahora;
+        TransicionarOrquestacion("EN_REVISION", ahora);
     }
 
     private Solicitud()

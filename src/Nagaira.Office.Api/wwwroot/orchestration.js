@@ -12,11 +12,31 @@ function resultsMarkup(data) {
   const m=messages.get(a.ubicacion.slice(8)), decision=readJson(m?.contenido);
   if(decision?.accion!=="entregar" || typeof decision.texto!=="string")return null;
   const approval=(data.aprobaciones||[]).find(p=>p.artefactoId===a.id);
-  return {a,m,text:decision.texto,state:approval?.estado==="APROBADA"?"Aceptado":approval?.estado==="RECHAZADA"?"Requiere cambios":"Pendiente de aceptación"};
+  const contract = (data.contratosFinalizacion || []).find(item => item.id === a.contratoFinalizacionId);
+  return {a,m,contract,text:decision.texto,state:approval?.estado==="APROBADA"?"Aceptado":approval?.estado==="RECHAZADA"?"Requiere cambios":"Pendiente de aceptación"};
  }).filter(Boolean).sort((a,b)=>Number(!!a.a.tareaId)-Number(!!b.a.tareaId)||new Date(b.m.fechaEnvio)-new Date(a.m.fechaEnvio));
  if(!deliveries.length)return "";
- const card=d=>`<article class="work-delivery"><p class="work-delivery-status">${esc(d.state)} · ${esc(d.a.tareaId?"Entregable de tarea":"Resultado final")}</p><div class="work-delivery-text">${prose(d.text)}</div></article>`;
+ const card=d=>`<article class="work-delivery"><p class="work-delivery-status">${esc(d.state)} · ${esc(d.a.tareaId?"Entregable de tarea":"Resultado final")}</p><div class="work-delivery-text">${prose(d.text)}</div>${d.contract ? `<details><summary>Criterios de esta entrega ? revisi?n ${esc(d.a.revisionEntregable)}</summary>${prose(d.contract.criterios)}<p>Evidencias registradas: ${esc((readJson(d.a.evidencias) || []).length)}</p></details>` : ""}</article>`;
  return `<section aria-label="Resultado de la solicitud"><h4>Resultado</h4>${card(deliveries[0])}${deliveries.length>1?`<details><summary>Otros entregables (${deliveries.length-1})</summary>${deliveries.slice(1).map(card).join("")}</details>`:""}</section>`;
+}
+function progressMarkup(data) {
+  const waits = data.esperas || [];
+  const tasks = new Map((data.tareas || []).map(item => [item.id, item]));
+  const sessions = data.sesiones || [];
+  const activations = data.activaciones || [];
+  const decisions = data.decisiones || [];
+  const hierarchy = (data.tareas || []).filter(item => item.tareaPadreId);
+  if (!waits.length && !sessions.length && !activations.length && !decisions.length && !hierarchy.length) return "";
+  const pendingDecisions = decisions.filter(item => item.estado === "PENDIENTE");
+  return `<section aria-label="Coordinaci?n del trabajo">
+    ${waits.length ? `<p>${[...new Set(waits.map(item => item.motivo))].map(esc).join("<br>")}</p>` : ""}
+    ${pendingDecisions.length ? `<p>Decisiones guardadas pendientes de confirmar: ${pendingDecisions.length}</p>` : ""}
+    <details><summary>Coordinaci?n y continuidad</summary>
+      ${hierarchy.length ? `<ul>${hierarchy.map(item => `<li>${esc(tasks.get(item.tareaPadreId)?.nombre)} ? ${esc(item.nombre)}</li>`).join("")}</ul>` : ""}
+      <p>Activaciones registradas: ${activations.length}. Decisiones confirmadas: ${decisions.filter(item => item.estado === "CONFIRMADA").length}.</p>
+      <ul>${sessions.map(item => `<li>Sesi?n ${esc(item.id)} ? ${esc(item.estado === "ACTIVA" ? "Activa" : "Cerrada")} ? ${item.secuenciaCheckpoint ? "Progreso guardado" : "Sin checkpoint confirmado"}${item.motivoCierre ? " ? " + esc(item.motivoCierre) : ""}</li>`).join("")}</ul>
+    </details>
+  </section>`;
 }
 function consumptionMarkup(data) {
  const calls=data.llamadasModelo||[];
@@ -41,8 +61,112 @@ function toolsMarkup(data) {
   return `<details class="work-operation"><summary>${esc(names.get(i.accionHerramientaId)||"Operación")} · ${esc(outcomes[outcome?.resultado]||states[i.estado]||i.estado)}</summary><p>Estado técnico: ${esc(states[i.estado]||i.estado)} · Costo confirmado: ${number(i.costoConfirmado)} ${esc(i.moneda||"")}</p>${parameters?`<h5>Parámetros efectivos</h5><pre>${esc(JSON.stringify(parameters,null,2))}</pre>`:""}${outcome?.motivo||i.errorCodigo?`<p class="work-operation-error">${esc(outcome?.motivo||i.errorCodigo)}</p>`:""}${i.errorCodigo?`<button type="button" data-tool-retry="${i.id}">Solicitar reintento seguro</button>`:""}${output!=null?`<h5>Resultado recibido</h5><pre>${esc(typeof output==="string"?output:JSON.stringify(output,null,2))}</pre>`:""}</details>`;
  }).join("")}</section>`;
 }
+  async function showSharedBudgets(host, endpoint, workEndpoint, agents, request, notice, current) {
+    const section = document.createElement("details");
+    section.className = "card orchestration-setup";
+    section.innerHTML = '<summary>Presupuestos compartidos</summary><p>Los l?mites se aplican conjuntamente antes de cada operaci?n. Las reservas sin liquidar conservan su exposici?n al cambiar de periodo.</p><div data-budget-list></div><form data-budget-form><label>Pol?tica<select name="politica"><option value="">Nueva pol?tica</option></select></label><label>Nombre<input name="nombre" required></label><label>Alcance<select name="alcance"><option value="OFICINA">Toda la oficina</option><option value="AGENTE">Un agente</option><option value="SOLICITUD">Una solicitud</option></select></label><label data-budget-agent hidden>Agente<select name="agenteId"><option value="">Seleccionar</option></select></label><label data-budget-request hidden>Solicitud<select name="solicitudId"><option value="">Seleccionar</option></select></label><label>L?mite<input name="limite" type="number" min="0" step="any" required></label><label>Moneda<input name="moneda" required></label><label>Desde<input name="desde" type="datetime-local" required></label><label>Hasta<input name="hasta" type="datetime-local" required></label><label><input name="activo" type="checkbox" checked> Activa</label><button type="submit" disabled>Guardar presupuesto</button></form>';
+    host.querySelector(".orchestration").append(section);
+    const form = section.querySelector("form");
+    const button = form.querySelector("button");
+    let policies = [];
+    let key = crypto.randomUUID();
+    let revision = 0;
+    const addOption = (select, value, label) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.append(option);
+    };
+    const localDate = value => {
+      const date = new Date(value);
+      return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    };
+    const scopeChanged = () => {
+      const scope = form.elements.alcance.value;
+      section.querySelector("[data-budget-agent]").hidden = scope !== "AGENTE";
+      section.querySelector("[data-budget-request]").hidden = scope !== "SOLICITUD";
+      form.elements.agenteId.required = scope === "AGENTE";
+      form.elements.solicitudId.required = scope === "SOLICITUD";
+    };
+    form.elements.alcance.onchange = scopeChanged;
+    const refresh = async () => {
+      const values = await request(endpoint);
+      if (!current() || !section.isConnected) return;
+      policies = values.filter(item => item.vigente);
+      form.elements.politica.innerHTML = '<option value="">Nueva pol?tica</option>';
+      for (const policy of policies) {
+        addOption(form.elements.politica, policy.clavePolitica, policy.nombre);
+      }
+      section.querySelector("[data-budget-list]").innerHTML = policies.map(policy =>
+        `<p><strong>${esc(policy.nombre)}</strong>: ${number(policy.limite)} ${esc(policy.moneda)} ? ${policy.activo ? "Activa" : "Inactiva"} ? ${esc(new Date(policy.desde).toLocaleString())} ? ${esc(new Date(policy.hasta).toLocaleString())}</p>`
+      ).join("");
+    };
+    form.elements.politica.onchange = () => {
+      const policy = policies.find(item => item.clavePolitica === form.elements.politica.value);
+      if (!policy) {
+        form.reset();
+        key = crypto.randomUUID();
+        revision = 0;
+      } else {
+        key = policy.clavePolitica;
+        revision = policy.revision;
+        for (const field of ["nombre", "moneda", "limite"]) {
+          form.elements[field].value = policy[field];
+        }
+        form.elements.alcance.value = policy.agenteId ? "AGENTE" : policy.solicitudId ? "SOLICITUD" : "OFICINA";
+        form.elements.agenteId.value = policy.agenteId || "";
+        form.elements.solicitudId.value = policy.solicitudId || "";
+        form.elements.desde.value = localDate(policy.desde);
+        form.elements.hasta.value = localDate(policy.hasta);
+        form.elements.activo.checked = policy.activo;
+      }
+      scopeChanged();
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      button.disabled = true;
+      try {
+        const fields = form.elements;
+        const saved = await request(endpoint + "/" + key, "PUT", {
+          revision,
+          datos: {
+            nombre: fields.nombre.value,
+            agenteId: fields.alcance.value === "AGENTE" ? fields.agenteId.value : null,
+            solicitudId: fields.alcance.value === "SOLICITUD" ? fields.solicitudId.value : null,
+            limite: Number(fields.limite.value),
+            moneda: fields.moneda.value,
+            desde: new Date(fields.desde.value).toISOString(),
+            hasta: new Date(fields.hasta.value).toISOString(),
+            activo: fields.activo.checked
+          }
+        });
+        revision = saved.revision;
+        await refresh();
+        form.elements.politica.value = key;
+        notice("Presupuesto guardado. Se aplica a las nuevas reservas de su periodo.");
+      } catch (error) {
+        notice(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    };
+    try {
+      for (const agent of agents) {
+        addOption(form.elements.agenteId, agent.id, agent.nombre);
+      }
+      const requests = await request(workEndpoint + "/solicitudes");
+      if (!current() || !section.isConnected) return;
+      for (const item of requests.filter(item => item.solicitudId)) {
+        addOption(form.elements.solicitudId, item.solicitudId, item.objetivo);
+      }
+      await refresh();
+      button.disabled = false;
+    } catch (error) {
+      notice(error.message, true);
+    }
+  }
   window.closeOrchestration = () => generation++;
-  window.openOrchestration = async ({ host, officeId, request, notice, isCurrent, mode = "settings" }) => {
+  window.openOrchestration = async ({ host, officeId, request, notice, isCurrent, budgetUrl, mode = "settings" }) => {
     const version = ++generation, current = () => version === generation && isCurrent(), url = "/api/orquestacion/" + officeId;
     let selected = mode === "work" ? new URLSearchParams(location.search).get("solicitud") : null, pending = null, lastDetail = "", refreshing = false;
     host.innerHTML = '<p role="status">Cargando configuracion...</p>';
@@ -95,6 +219,9 @@ function toolsMarkup(data) {
       host.innerHTML = `<div class="orchestration ${mode === "work" ? "work-console" : ""}">${mode === "work" ? workMarkup : setupMarkup}</div>`;
       if (mode === "work" && !p?.activo) host.querySelector(".orchestration").insertAdjacentHTML("afterbegin", '<p role="status">Falta configurar el coordinador y el presupuesto en Configuraci&oacute;n &rarr; Orquestaci&oacute;n.</p>');
       if (mode !== "work") {
+        if (budgetUrl) {
+          await showSharedBudgets(host, budgetUrl, url, config.agentes, request, notice, current);
+        }
         const form = host.querySelector("#orchestration-config");
         form.elements.coordinadorId.value = config.coordinadorId ?? "";
         form.elements.modoAceptacionTareas.value = p?.modoAceptacionTareas ?? "USUARIO";
@@ -177,7 +304,7 @@ function toolsMarkup(data) {
         const expanded = area.dataset.detailId === id ? new Set([...area.querySelectorAll("details[open]>summary")].map(x => x.textContent)) : new Set();
         const scroll = area.dataset.detailId === id ? area.scrollTop : 0;
         area.dataset.detailId = id;
-        area.innerHTML = `<h3>${esc(s?.titulo ?? "Conversacion directa")}</h3><p><strong>${esc(states[s?.estado ?? c.estado] ?? c.estado)}</strong></p>${consumptionMarkup(data)}${resultsMarkup(data)}${c.estado === "BLOQUEADA" ? `<section class="work-blockage" role="alert"><h4>Motivo del bloqueo</h4>${prose([...data.mensajes].reverse().find(m=>m.tipo==="BLOQUEO")?.contenido || "Revisa el historial de la solicitud.")}</section>` : ""}<div class="orchestration-actions">${!["ACEPTADA", "CANCELADA"].includes(c.estado) ? `${c.estado === "PAUSADA" ? '<button data-control="reanudar">Reanudar</button>' : c.estado === "ACTIVA" ? '<button data-control="pausar">Pausar</button>' : ""}<button data-control="cancelar">Cancelar</button>` : ""}${["ACEPTADA", "CANCELADA", "BLOQUEADA"].includes(c.estado) ? '<button type="button" class="danger" data-delete-request>Eliminar solicitud</button>' : ""}</div>${data.tareas.length ? `<h4>Tareas</h4><ul>${data.tareas.map((t) => `<li>${esc(t.nombre)}: ${esc(states[t.estado] ?? t.estado)}</li>`).join("")}</ul>` : ""}${data.aprobaciones.filter((a) => a.estado === "PENDIENTE").map((a) => `<section class="orchestration-approval"><strong>${esc(a.accion)}</strong>${["ACEPTAR_TAREA","ACEPTAR_SOLICITUD"].includes(a.accion) ? "<p>Revisa el entregable mostrado arriba para registrar tu decision.</p>" : prose(a.parametrosAccion)}${!a.agenteAprobadorId && c.estado === "ACTIVA" ? `<label>Motivo de la decision<textarea data-reason="${a.id}" rows="2"></textarea></label><button data-approve="${a.id}" data-value="true">Aprobar</button><button data-approve="${a.id}" data-value="false">Rechazar</button>` : "<p>Pendiente de revision por el agente asignado.</p>"}</section>`).join("")}${toolsMarkup(data)}<h4>Historial</h4>${data.mensajes.map((m) => `<details><summary>${esc(m.tipo ?? "Mensaje")} &middot; ${esc(new Date(m.fechaEnvio).toLocaleString())}</summary><pre>${esc(m.contenido)}</pre></details>`).join("")}<details><summary>Ejecuciones tecnicas</summary><ul>${data.ejecuciones.map((e) => `<li>${esc(e.tipo)}: ${esc(states[e.estado] ?? e.estado)}</li>`).join("")}</ul></details>`;
+        area.innerHTML = `<h3>${esc(s?.titulo ?? "Conversacion directa")}</h3><p><strong>${esc(states[s?.estado ?? c.estado] ?? c.estado)}</strong></p>${progressMarkup(data)}${consumptionMarkup(data)}${resultsMarkup(data)}${c.estado === "BLOQUEADA" ? `<section class="work-blockage" role="alert"><h4>Motivo del bloqueo</h4>${prose([...data.mensajes].reverse().find(m=>m.tipo==="BLOQUEO")?.contenido || "Revisa el historial de la solicitud.")}</section>` : ""}<div class="orchestration-actions">${!["ACEPTADA", "CANCELADA"].includes(c.estado) ? `${c.estado === "PAUSADA" ? '<button data-control="reanudar">Reanudar</button>' : c.estado === "ACTIVA" ? '<button data-control="pausar">Pausar</button>' : ""}<button data-control="cancelar">Cancelar</button>` : ""}${["ACEPTADA", "CANCELADA", "BLOQUEADA"].includes(c.estado) ? '<button type="button" class="danger" data-delete-request>Eliminar solicitud</button>' : ""}</div>${data.tareas.length ? `<h4>Tareas</h4><ul>${data.tareas.map((t) => `<li>${esc(t.nombre)}: ${esc(states[t.estado] ?? t.estado)}</li>`).join("")}</ul>` : ""}${data.aprobaciones.filter((a) => a.estado === "PENDIENTE").map((a) => `<section class="orchestration-approval"><strong>${esc(a.accion)}</strong>${["ACEPTAR_TAREA","ACEPTAR_SOLICITUD"].includes(a.accion) ? "<p>Revisa el entregable mostrado arriba para registrar tu decision.</p>" : prose(a.parametrosAccion)}${!a.agenteAprobadorId && c.estado === "ACTIVA" ? `<label>Motivo de la decision<textarea data-reason="${a.id}" rows="2"></textarea></label><button data-approve="${a.id}" data-value="true">Aprobar</button><button data-approve="${a.id}" data-value="false">Rechazar</button>` : "<p>Pendiente de revision por el agente asignado.</p>"}</section>`).join("")}${toolsMarkup(data)}<h4>Historial</h4>${data.mensajes.map((m) => `<details><summary>${esc(m.tipo ?? "Mensaje")} &middot; ${esc(new Date(m.fechaEnvio).toLocaleString())}</summary><pre>${esc(m.contenido)}</pre></details>`).join("")}<details><summary>Ejecuciones tecnicas</summary><ul>${data.ejecuciones.map((e) => `<li>${esc(e.tipo)}: ${esc(states[e.estado] ?? e.estado)}</li>`).join("")}</ul></details>`;
         area.querySelectorAll("[data-reason]").forEach(x => { x.value = drafts.get(x.dataset.reason) || ""; });
         area.querySelectorAll("details").forEach(x => { x.open = expanded.has(x.querySelector("summary")?.textContent); });
         area.scrollTop = scroll;

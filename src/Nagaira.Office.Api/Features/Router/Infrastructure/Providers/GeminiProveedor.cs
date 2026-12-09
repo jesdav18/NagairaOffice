@@ -26,11 +26,25 @@ public sealed class GeminiProveedor(TransporteProveedor transporte) : IProveedor
                 .Where(item => item.Campo("thought").ValueKind != JsonValueKind.True).Select(item => item.Texto("text")))
             : string.Empty;
         var uso = raiz.Campo("usageMetadata");
+        var motivo = candidatos.Length == 1 ? candidatos[0].Texto("finishReason") : null;
+        var bloqueo = raiz.Campo("promptFeedback").Texto("blockReason");
+        var completa = candidatos.Length == 1 && motivo == "STOP" && bloqueo is null
+            && !string.IsNullOrWhiteSpace(texto);
         return new RespuestaProveedor(texto, uso.Numero("promptTokenCount"),
             JsonProveedor.Sumar(uso.Numero("candidatesTokenCount"), uso.Numero("thoughtsTokenCount")),
             uso.Numero("cachedContentTokenCount") is null or 0,
-            candidatos.Length == 1 && candidatos[0].Texto("finishReason") == "STOP" && !string.IsNullOrEmpty(texto))
+            completa)
         {
+            Finalizada = bloqueo is not null || candidatos.Length > 0
+                && candidatos.All(item => item.Texto("finishReason") is not null and not "FINISH_REASON_UNSPECIFIED"),
+            FalloRecuperable = bloqueo is null && candidatos.Length == 1
+                && (motivo == "MAX_TOKENS" || motivo == "STOP" && !completa),
+            MotivoFinalizacion = $"Motivo del proveedor: {motivo ?? bloqueo ?? "no informado"}.",
+            MetadatosRespuesta = JsonSerializer.Serialize(new
+            {
+                motivos = candidatos.Select(item => item.Texto("finishReason")), bloqueo,
+                maxTokensSalidaSolicitados = peticion.MaxTokensSalida
+            }),
             TokensCacheLectura = uso.Numero("cachedContentTokenCount"),
             UsoOriginal = uso.ValueKind == JsonValueKind.Object ? uso.GetRawText() : null,
             Identificador = raiz.Texto("responseId")

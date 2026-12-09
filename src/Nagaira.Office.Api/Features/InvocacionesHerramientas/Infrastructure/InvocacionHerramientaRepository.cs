@@ -1,3 +1,5 @@
+using Nagaira.Office.Features.Presupuestos.Domain;
+using Nagaira.Office.Features.Presupuestos.Infrastructure;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Nagaira.Office.Infrastructure.Persistence;
@@ -14,9 +16,13 @@ using Nagaira.Office.Features.Shared.Domain;
 
 namespace Nagaira.Office.Features.InvocacionesHerramientas.Infrastructure;
 
-public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, TimeProvider reloj, RegistroRecuperacion? recuperacion = null)
+public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, TimeProvider reloj, RegistroRecuperacion? recuperacion = null,
+    IAdmisionPresupuesto? admision = null)
     : IInvocacionHerramientaRepository
 {
+    private readonly IAdmisionPresupuesto presupuestos = admision
+        ?? new PresupuestosRepository(db, new ExposicionPresupuesto(), reloj);
+
     private DateTimeOffset Ahora => reloj.GetUtcNow();
 
     public async Task<TurnoHerramienta> PrepararAsync(Guid oficina, SolicitarHerramienta pedido,
@@ -134,6 +140,8 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
                 if (aprobacion.FechaConsumo is null) aprobacion.ConsumirHerramienta(contexto.Hash, Ahora);
             }
             await Reservar(ejecucion, politica, cotizacion, contexto, ct);
+            await presupuestos.ReservarAsync(ejecucion.Id, invocacion.Id, false,
+                cotizacion.CotaCosto, cotizacion.Moneda, ct);
             token = invocacion.Iniciar(Ahora, contexto.Accion.TimeoutSegundos, cotizacion.CotaCosto, cotizacion.Moneda);
             Auditar(invocacion, "HERRAMIENTA_INICIADA");
         }

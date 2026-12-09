@@ -1,3 +1,5 @@
+using Nagaira.Office.Features.Presupuestos.Domain;
+using Nagaira.Office.Features.Presupuestos.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Nagaira.Office.Infrastructure.Persistence;
 using Nagaira.Office.Features.Router.Domain;
@@ -8,12 +10,19 @@ using Nagaira.Office.Features.LlamadasModelo.Domain.Entities;
 using Nagaira.Office.Features.Orquestacion.Domain;
 namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 
-public sealed class PresupuestoOrquestacion(OfficeDbContext db)
+public sealed class PresupuestoOrquestacion(OfficeDbContext db, IAdmisionPresupuesto? admision = null)
 {
+    private readonly IAdmisionPresupuesto presupuestos = admision
+        ?? new PresupuestosRepository(db, new ExposicionPresupuesto(), TimeProvider.System);
+
     public async Task Iniciar(LlamadaModelo llamada,SolicitudRouter solicitud,CandidatoModelo modelo,CancellationToken ct)
     {
         var execution=await db.Set<Ejecucion>().AsNoTracking().SingleAsync(e=>e.Id==solicitud.EjecucionId,ct);
-        if(execution.ConversacionId is null){db.Add(llamada);await db.SaveChangesAsync(ct);return;}
+        if (execution.ConversacionId is null)
+        {
+            await ReservarConversacionDirecta(llamada, solicitud, modelo, ct);
+            return;
+        }
         await using var tx=await db.Database.BeginTransactionAsync(ct);
         var conversation=execution.ConversacionId.Value;
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"orquestacion:"+conversation},0))",ct);
@@ -41,8 +50,30 @@ public sealed class PresupuestoOrquestacion(OfficeDbContext db)
             where (execution.SolicitudId != null ? e.SolicitudId == execution.SolicitudId : e.ConversacionId == conversation) select i).AsNoTracking().ToArrayAsync(ct);
         usedCost += herramientas.Sum(i => i.CostoContabilizado);
         ReglasRegistro.Requerir(ledger.Count(l=>l.ErrorCodigo!="MODELO_NO_ENVIADO")<p.MaxLlamadasPorSolicitud&&usedTokens+tokens<=p.MaxTokensTotalesPorSolicitud&&usedCost+cost<=p.PresupuestoMaximoPorSolicitud,"La solicitud no tiene presupuesto disponible para reservar esta llamada.");
-        llamada.ConfigurarOrquestacion(null,tokens,cost,"RESERVADA");db.Add(llamada);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);
+        await presupuestos.ReservarAsync(execution.Id, llamada.Id, true, cost, modelo.Moneda!, ct);
+        llamada.ConfigurarOrquestacion(null, tokens, cost, "RESERVADA");
+        db.Add(llamada);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
     }
+    private async Task ReservarConversacionDirecta(LlamadaModelo llamada,
+        SolicitudRouter solicitud, CandidatoModelo modelo, CancellationToken ct)
+    {
+        ReglasRegistro.Requerir(modelo.PrecioEntrada is >= 0 && modelo.PrecioSalida is >= 0
+            && modelo.UnidadPrecioTokens is > 0 && !string.IsNullOrWhiteSpace(modelo.Moneda),
+            "Configura los precios, su unidad y la moneda antes de reservar una llamada.");
+        var tokens = SeleccionModelo.PresupuestoConservador(solicitud);
+        var costo = (tokens - solicitud.MaxTokensSalida) * modelo.PrecioEntrada!.Value
+            * modelo.CotaMultiplicadorEntrada / modelo.UnidadPrecioTokens!.Value
+            + solicitud.MaxTokensSalida * modelo.PrecioSalida!.Value / modelo.UnidadPrecioTokens.Value;
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        await presupuestos.ReservarAsync(llamada.EjecucionId, llamada.Id, true, costo, modelo.Moneda!, ct);
+        llamada.ConfigurarOrquestacion(null, tokens, costo, "RESERVADA");
+        db.Add(llamada);
+        await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
+    }
+
     public static void Liquidar(LlamadaModelo llamada,ConsumoRouter consumo)
     {
         if(llamada.EstadoReserva is null)return;

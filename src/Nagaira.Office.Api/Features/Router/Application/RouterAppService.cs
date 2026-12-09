@@ -39,9 +39,13 @@ public sealed class RouterAppService(
             resultado = await ejecutor.EjecutarAsync(solicitud, politica, modelos[indice], intento, cancellationToken);
             if (resultado.Respuesta is not null || !resultado.ReintentableSeguro || intento == politica.IntentosMaximos)
             {
-                return new ResultadoRouter(resultado.Respuesta is { Completa: true }, resultado.LlamadaId, modelos[indice].Id,
+                return new ResultadoRouter(resultado.ResultadoGeneracion?.Estado == EstadoGeneracion.Completa, resultado.LlamadaId, modelos[indice].Id,
                     resultado.Respuesta?.Texto, resultado.Error, intento)
-                { RechazoConfirmado = resultado.RechazoConfirmado, ErrorDetalle = resultado.ErrorDetalle };
+                {
+                    ResultadoGeneracion = resultado.ResultadoGeneracion,
+                    RechazoConfirmado = resultado.RechazoConfirmado,
+                    ErrorDetalle = resultado.ErrorDetalle
+                };
             }
             await Task.Delay(_options.EsperaReintentoMilisegundos, cancellationToken);
         }

@@ -13,6 +13,10 @@ public static class RepeticionSinProgreso
         foreach (var observacion in historial.Reverse())
         {
             if (observacion.Estado == ResultadoFuncional.Exito) break;
+            if (observacion.Hash == hash && observacion.Estado == ResultadoFuncional.FalloDefinitivo)
+            {
+                return true;
+            }
             if (observacion.Hash == hash && observacion.Estado == ResultadoFuncional.FalloRecuperable
                 && !observacion.ReintentoTransitorio) fallos.Add(observacion);
         }

@@ -24,10 +24,19 @@ public sealed class AnthropicProveedor(TransporteProveedor transporte) : IProvee
         var cacheLectura = uso.Numero("cache_read_input_tokens");
         var cacheEscritura = uso.Numero("cache_creation_input_tokens");
         var texto = string.Concat(raiz.Lista("content").Where(item => item.Texto("type") == "text").Select(item => item.Texto("text")));
+        var motivo = raiz.Texto("stop_reason");
+        var completa = motivo is "end_turn" or "stop_sequence" && !string.IsNullOrWhiteSpace(texto);
         return new RespuestaProveedor(texto, JsonProveedor.Sumar(uso.Numero("input_tokens"), cacheLectura, cacheEscritura),
             uso.Numero("output_tokens"), cacheLectura is null or 0 && cacheEscritura is null or 0,
-            raiz.Texto("stop_reason") is "end_turn" or "stop_sequence" && !string.IsNullOrEmpty(texto))
+            completa)
         {
+            Finalizada = motivo is not null,
+            FalloRecuperable = motivo == "max_tokens" || motivo is "end_turn" or "stop_sequence" && !completa,
+            MotivoFinalizacion = $"Motivo del proveedor: {motivo ?? "no informado"}.",
+            MetadatosRespuesta = JsonSerializer.Serialize(new
+            {
+                motivo, maxTokensSalidaSolicitados = peticion.MaxTokensSalida
+            }),
             TokensCacheLectura = cacheLectura,
             TokensCacheEscritura = cacheEscritura,
             UsoOriginal = uso.ValueKind == JsonValueKind.Object ? uso.GetRawText() : null,

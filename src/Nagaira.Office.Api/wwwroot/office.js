@@ -194,7 +194,7 @@ function agentsView() {
     const agent = agents.find(item => item.id === state.selectedAgent);
     const policy = list("PoliticaEnrutamiento").find(item => item.id === (agent?.politicaEnrutamientoId || state.office.politicaEnrutamientoId));
     const assignments = list("AgenteModelo").filter(item => item.agenteId === agent?.id);
-    content.innerHTML = intro("Agentes", "Configura una politica y autoriza sus modelos. Este paso prepara el router; no ejecuta un motor autonomo de agentes.") +
+    content.innerHTML = intro("Agentes", "Configura instrucciones, modelos, permisos y supervisi?n para el trabajo de tu oficina.") +
         `<div class="agent-picker"><label>Agente<select id="agent-select"><option value="">Crear un nuevo agente</option>${agents.map(item => `<option value="${item.id}" ${item.id === agent?.id ? "selected" : ""}>${escapeHtml(item.nombre)}</option>`).join("")}</select></label></div>
         <form id="agent-form" class="agent-editor"><div class="agent-columns"><div class="card agent-details"><h2>Datos del agente</h2><label>Nombre<input name="nombre" required value="${escapeHtml(agent?.nombre || "")}" placeholder="Ej. Analista de proyectos"></label>
         <label>Instrucciones del agente<textarea name="instrucciones" required maxlength="12000" rows="6">${escapeHtml(agent?.instrucciones || "Responder a la solicitud del usuario.")}</textarea></label>
@@ -223,6 +223,7 @@ function agentsView() {
         const permissions=document.createElement('details');permissions.className='agent-policy';
         content.querySelector('.agent-details').append(permissions);
         window.openAgentPermissions({host:permissions,officeId:state.office.id,agentId:agent.id,request,notice});
+        configureSupervision(content.querySelector(".agent-details"), agent, agents);
         const memory = document.createElement("details");
         memory.innerHTML='<summary>Memoria guardada para este agente</summary><textarea maxlength="6000" rows="5" aria-label="Memoria del agente" disabled></textarea><button type="button" class="secondary" disabled>Guardar memoria</button>';
         content.querySelector('.agent-details').append(memory);
@@ -273,6 +274,47 @@ function agentsView() {
             await load();
             notice("Agente y modelos guardados. Ya puedes ejecutar una solicitud.");
         });
+    };
+}
+
+function configureSupervision(host, agent, agents) {
+    const officeId = state.office.id;
+    const section = document.createElement("details");
+    section.className = "agent-policy";
+    section.innerHTML = '<summary>Supervisi?n</summary><label>Supervisor<select disabled><option value="">Sin supervisor</option></select></label><small>La supervisi?n no concede permisos. El supervisor puede revisar entregables cuando la pol?tica y sus permisos lo permiten.</small><button type="button" class="secondary" disabled>Guardar supervisi?n</button>';
+    host.append(section);
+    const select = section.querySelector("select");
+    const save = section.querySelector("button");
+    for (const available of agents.filter(item => item.id !== agent.id)) {
+        const option = document.createElement("option");
+        option.value = available.id;
+        option.textContent = available.nombre;
+        select.append(option);
+    }
+    let version;
+    const endpoint = route("JerarquiaAgentes") + "/" + officeId;
+    request(endpoint).then(relations => {
+        if (!section.isConnected) return;
+        const current = relations.find(item => item.agenteId === agent.id && item.vigenteHasta == null);
+        select.value = current?.supervisorId || "";
+        version = current?.version ?? 0;
+        select.disabled = false;
+        save.disabled = false;
+    }).catch(error => notice(error.message, true));
+    save.onclick = async () => {
+        save.disabled = true;
+        try {
+            const relation = await request(endpoint + "/" + agent.id, "PUT", {
+                supervisorId: select.value || null,
+                version
+            });
+            version = relation.version;
+            notice("Supervisi?n guardada.");
+        } catch (error) {
+            notice(error.message, true);
+        } finally {
+            save.disabled = false;
+        }
     };
 }
 
@@ -344,7 +386,7 @@ start();
 
 function behaviorView() { const officeId=state.office.id; intro('Comportamiento','En Actividades elige No hacer, Poco, Normal o Mucho. Son preferencias al elegir la siguiente actividad, no horarios. En Se aplica a puedes ver los personajes afectados. Para uno distinto, crea una copia y asígnala en Personajes. Opciones avanzadas permite elegir por orden; en ese modo Poco, Normal y Mucho no se usan.'); window.openBehavior({officeId,host:content,request,notice,isCurrent:()=>state.page==='behavior'&&state.office?.id===officeId}); }
 
-function orchestrationView(){const officeId=state.office.id;intro('Orquestacion','Define el coordinador, presupuesto, limites y revision de resultados. Los permisos se configuran en Agentes. Las solicitudes se gestionan desde la oficina.');window.openOrchestration({host:content,officeId,request,notice,isCurrent:()=>state.page==='orchestration'&&state.office?.id===officeId});}
+function orchestrationView(){const officeId=state.office.id;intro('Orquestacion','Define el coordinador, presupuesto, limites y revision de resultados. Los permisos se configuran en Agentes. Las solicitudes se gestionan desde la oficina.');window.openOrchestration({host:content,officeId,request,notice,budgetUrl:route("Presupuestos")+"/"+officeId,isCurrent:()=>state.page==='orchestration'&&state.office?.id===officeId});}
 
 function capabilitiesView() {
     const officeId = state.office.id;

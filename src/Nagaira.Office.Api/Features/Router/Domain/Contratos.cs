@@ -65,6 +65,9 @@ public sealed record RespuestaProveedor(
     public string? UsoOriginal { get; init; }
     public string? MetadatosRespuesta { get; init; }
     public string? Identificador { get; init; }
+    public bool Finalizada { get; init; } = true;
+    public bool FalloRecuperable { get; init; }
+    public string? MotivoFinalizacion { get; init; }
 }
 
 public sealed record ModeloDescubierto(
@@ -86,6 +89,7 @@ public sealed record ConexionProveedor(string Codigo, string UrlBase, Credencial
 public sealed record ConsumoRouter(long? Entrada, long? Salida, decimal? Costo)
 {
     public string? TextoRespuesta { get; init; }
+    public ResultadoGeneracion? ResultadoGeneracion { get; init; }
     public string? Auditoria { get; init; }
     public string? IdentificadorProveedor { get; init; }
 }

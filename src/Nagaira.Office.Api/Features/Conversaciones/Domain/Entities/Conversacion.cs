@@ -15,11 +15,45 @@ public sealed class Conversacion : IRegistro<Guid, ConversacionDatos>
 
     internal void Identificar(Guid id) { ReglasRegistro.Identificador(id, nameof(id)); Id = id; }
 
+    internal void RestaurarTrasResultadoConfirmado(DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(Estado == "BLOQUEADA",
+            "La recuperacion requiere un bloqueo previo con resultado confirmado.");
+        Estado = "ACTIVA";
+        FechaModificacion = ahora.ToUniversalTime();
+        Version++;
+    }
+
+    internal void TransicionarOrquestacion(string estado, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(PoliticaOrquestacionId.HasValue && Activo,
+            "La conversacion no pertenece al flujo de orquestacion.");
+        if (Estado == estado)
+        {
+            return;
+        }
+
+        var permitido = (Estado, estado) switch
+        {
+            ("ACTIVA", "PAUSADA" or "BLOQUEADA" or "CANCELADA" or "ACEPTADA") => true,
+            ("PAUSADA", "ACTIVA" or "CANCELADA") => true,
+            ("BLOQUEADA", "CANCELADA") => true,
+            _ => false
+        };
+        ReglasRegistro.Requerir(permitido, $"Transicion de conversacion invalida: {Estado} -> {estado}.");
+        ReglasRegistro.Cronologia(FechaModificacion ?? FechaCreacion, ahora, nameof(FechaModificacion));
+        Estado = estado;
+        Version = checked(Version + 1);
+        FechaModificacion = ahora.ToUniversalTime();
+    }
+
     private Conversacion()
     {
     }
 
     public Guid Id { get; private set; }
+
+    public long Version { get; private set; }
 
     public Guid OficinaId { get; private set; }
 

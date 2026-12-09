@@ -4,6 +4,16 @@ namespace Nagaira.Office.Features.Aprobaciones.Domain.Entities;
 
 public sealed class Aprobacion : IRegistro<Guid, AprobacionDatos>
 {
+    public Guid? ContratoFinalizacionId { get; private set; }
+
+    internal void AsociarContrato(Guid contrato)
+    {
+        ReglasRegistro.Requerir(Estado == "PENDIENTE" && ArtefactoId.HasValue
+            && ContratoFinalizacionId is null, "La aprobacion no admite asociar un contrato.");
+        ReglasRegistro.Identificador(contrato, nameof(ContratoFinalizacionId));
+        ContratoFinalizacionId = contrato;
+    }
+
     public Guid? InvocacionHerramientaId { get; private set; }
     public string? HashOperacion { get; private set; }
     public DateTimeOffset? FechaVencimiento { get; private set; }
@@ -22,6 +32,35 @@ public sealed class Aprobacion : IRegistro<Guid, AprobacionDatos>
         ArtefactoId = artefactoId;
         ClaveOperacion = claveOperacion;
         ParametrosAccion = parametrosAccion;
+    }
+
+    internal void ResolverOrquestacion(bool aprobar, string motivo, Guid? usuario,
+        Guid? agente, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(ClaveOperacion is not null && InvocacionHerramientaId is null,
+            "La aprobacion no pertenece a este flujo de revision.");
+        ReglasRegistro.Requerir(Estado == "PENDIENTE", "La aprobacion ya fue resuelta.");
+        ReglasRegistro.Requerir(usuario.HasValue != agente.HasValue,
+            "La decision debe identificar un unico responsable.");
+        ReglasRegistro.Requerir(AgenteAprobadorId == agente,
+            "La decision no pertenece al revisor asignado.");
+        ReglasRegistro.Texto(motivo, nameof(Motivo));
+        ReglasRegistro.Cronologia(FechaSolicitud, ahora, nameof(FechaDecision));
+        Estado = aprobar ? "APROBADA" : "RECHAZADA";
+        Motivo = motivo;
+        UsuarioAprobadorId = usuario;
+        FechaDecision = ahora.ToUniversalTime();
+    }
+
+    internal void CancelarOrquestacion(DateTimeOffset ahora)
+    {
+        if (Estado != "PENDIENTE")
+        {
+            return;
+        }
+
+        Estado = "CANCELADA";
+        FechaDecision = ahora.ToUniversalTime();
     }
 
     private Aprobacion()

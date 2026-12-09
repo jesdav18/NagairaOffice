@@ -40,3 +40,13 @@ appsettings.*.Local.json
 **/.cache/
 .DS_Store
 Thumbs.db
+
+!/database/
+/database/*
+!/database/versions/
+/database/versions/*
+!/database/versions/V022__arbitraje_y_activaciones_durables.sql
+!/database/versions/V023__jerarquia_configurable.sql
+!/database/versions/V024__sesiones_agentes.sql
+!/database/versions/V025__contratos_finalizacion.sql
+!/database/versions/V026__presupuestos_por_alcance.sql

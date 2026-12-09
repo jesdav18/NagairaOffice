@@ -6,7 +6,9 @@ namespace Nagaira.Office.Features.AgentRuntime.Application;
 public sealed record PasoRuntime(Guid OficinaId, Guid EjecucionId, Guid Token, int Ciclo,
     int MaxCorrecciones, int Correcciones, SolicitudRouter? Solicitud, string? Respuesta, double SegundosRestantes)
 {
+    public bool LimiteProcesamientoAlcanzado { get; init; }
     public string? EntradaPersistida { get; init; }
+    public ResultadoGeneracion? ResultadoGeneracion { get; init; }
 }
 
 public interface IRuntimeRepository

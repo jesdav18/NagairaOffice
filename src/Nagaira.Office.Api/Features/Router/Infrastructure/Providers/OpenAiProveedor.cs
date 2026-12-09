@@ -27,15 +27,31 @@ public sealed class OpenAiProveedor(TransporteProveedor transporte) : IProveedor
             .Where(item => item.Texto("type") == "output_text").Select(item => item.Texto("text")));
         var uso = raiz.Campo("usage");
         var detalles = uso.Campo("input_tokens_details");
+        var estado = raiz.Texto("status");
+        var motivo = raiz.Campo("incomplete_details").Texto("reason");
+        var codigoError = raiz.Campo("error").Texto("code");
+        var rechazo = mensajes.SelectMany(item => item.Lista("content"))
+            .Any(item => item.Texto("type") == "refusal");
+        var completa = estado == "completed" && !rechazo
+            && finales.All(item => item.Texto("status") is null or "completed")
+            && !string.IsNullOrWhiteSpace(texto);
         return new RespuestaProveedor(texto, uso.Numero("input_tokens"), uso.Numero("output_tokens"),
             detalles.Numero("cached_tokens") is null or 0 && detalles.Numero("cache_write_tokens") is null or 0,
-            raiz.Texto("status") == "completed" && finales.All(item => item.Texto("status") is null or "completed") && !string.IsNullOrEmpty(texto))
+            completa)
         {
+            Finalizada = estado is "completed" or "incomplete" or "failed" or "cancelled",
+            FalloRecuperable = !rechazo && (estado == "incomplete" && motivo == "max_output_tokens"
+                || estado == "completed" && !completa),
+            MotivoFinalizacion = $"Estado del proveedor: {estado ?? "ausente"}. Motivo: {motivo ?? codigoError ?? (rechazo ? "refusal" : "no informado")}.",
             TokensCacheLectura = detalles.Numero("cached_tokens"),
             TokensCacheEscritura = detalles.Numero("cache_write_tokens"),
             UsoOriginal = uso.ValueKind == JsonValueKind.Object ? uso.GetRawText() : null,
             Identificador = raiz.Texto("id"),
-            MetadatosRespuesta = JsonSerializer.Serialize(new { formatoSolicitado = peticion.ObjetoJson ? "json_object" : "text",
+            MetadatosRespuesta = JsonSerializer.Serialize(new
+            {
+                estado, motivo, codigoError, rechazo,
+                maxTokensSalidaSolicitados = peticion.MaxTokensSalida,
+                formatoSolicitado = peticion.ObjetoJson ? "json_object" : "text",
                 mensajes = mensajes.Select(item => new { id = item.Texto("id"), fase = item.Texto("phase"),
                     estado = item.Texto("status"), seleccionado = item.Texto("phase") is null or "final_answer",
                     bloques = item.Lista("content").Select(b => new { tipo = b.Texto("type"), caracteres = b.Texto("text")?.Length }) }) })

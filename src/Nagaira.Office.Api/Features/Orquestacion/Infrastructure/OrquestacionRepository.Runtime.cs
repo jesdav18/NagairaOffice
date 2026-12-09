@@ -56,12 +56,11 @@ public sealed partial class OrquestacionRepository
         var restantes = p.TiempoMaximoProcesamientoSegundos - await SegundosActivos(c.Id, ct);
         var paso = new PasoRuntime(c.OficinaId, e.Id, token, ciclo, p.MaxCorreccionesPorTarea,
             correcciones, null, respuesta?.Contenido, restantes);
-        if (ciclo > (p.MaxCiclosPorEjecucion ?? p.MaxLlamadasPorSolicitud)
-            || restantes <= 0)
+        paso = paso with
         {
-            await BloquearAsync(paso, "Se alcanzo el limite de ciclos o tiempo activo.", false, ct);
-            return null;
-        }
+            LimiteProcesamientoAlcanzado = ciclo > (p.MaxCiclosPorEjecucion ?? p.MaxLlamadasPorSolicitud)
+                || restantes <= 0
+        };
         if (respuesta is not null)
         {
             var entradaPersistida = await db.Set<Mensaje>().AsNoTracking()
@@ -69,12 +68,12 @@ public sealed partial class OrquestacionRepository
                 .Select(x => x.Contenido).SingleOrDefaultAsync(ct);
             return paso with { EntradaPersistida = entradaPersistida };
         }
-        if (await db.Set<LlamadaModelo>().AnyAsync(x => x.EjecucionId == e.Id
-            && (x.ClaveOperacion == ClaveCiclo("modelo", e.Id, ciclo) || x.ClaveOperacion == null && ciclo == 1), ct))
+        var llamadas = await db.Set<LlamadaModelo>().AsNoTracking().Where(x => x.EjecucionId == e.Id
+            && (x.ClaveOperacion == ClaveCiclo("modelo", e.Id, ciclo) || x.ClaveOperacion == null && ciclo == 1))
+            .OrderByDescending(x => x.NumeroIntento).ToArrayAsync(ct);
+        if (llamadas.Length > 0)
         {
-            var claves = await db.Set<LlamadaModelo>().AsNoTracking().Where(x => x.EjecucionId == e.Id
-                && (x.ClaveOperacion == ClaveCiclo("modelo", e.Id, ciclo) || x.ClaveOperacion == null && ciclo == 1))
-                .Select(x => "respuesta-modelo:" + x.Id).ToArrayAsync(ct);
+            var claves = llamadas.Select(x => "respuesta-modelo:" + x.Id).ToArray();
             var evidencia = await db.Set<Artefacto>().AsNoTracking().Where(x => x.EjecucionId == e.Id
                 && x.HashContenido != null && claves.Contains(x.Nombre)).OrderByDescending(x => x.FechaCreacion).FirstOrDefaultAsync(ct);
             if (evidencia is not null)
@@ -82,13 +81,42 @@ public sealed partial class OrquestacionRepository
                 Exigir(evidencia.Ubicacion.StartsWith("json:", StringComparison.Ordinal)
                     && JsonOperacion.Hash(evidencia.Ubicacion[5..]) == evidencia.HashContenido,
                     "La respuesta confirmada no supera la verificacion de integridad.");
-                var texto = JsonDocument.Parse(evidencia.Ubicacion[5..]);
-                using (texto) await GuardarRespuestaAsync(paso, texto.RootElement.GetProperty("texto").GetString()!, ct);
+                using var documento = JsonDocument.Parse(evidencia.Ubicacion[5..]);
+                if (documento.RootElement.TryGetProperty("resultadoGeneracion", out var resultado)
+                    && resultado.ValueKind == JsonValueKind.Object)
+                {
+                    var generacion = resultado.Deserialize<ResultadoGeneracion>();
+                    Exigir(generacion is not null && Enum.IsDefined(generacion.Estado),
+                        "El resultado persistido del modelo no tiene un estado valido.");
+                    if (generacion!.Estado != EstadoGeneracion.Completa)
+                    {
+                        return paso with { ResultadoGeneracion = generacion };
+                    }
+                }
+                var texto = documento.RootElement.GetProperty("texto").GetString();
+                Exigir(!string.IsNullOrWhiteSpace(texto), "La respuesta persistida del modelo esta vacia.");
+                await GuardarRespuestaAsync(paso, texto!, ct);
                 return await CargarPasoAsync(ejecucion, token, adaptadores, ct);
+            }
+            var ultima = llamadas[0];
+            if (ultima.FechaHoraFin.HasValue && ultima.Estado == "INCOMPLETA")
+            {
+                return paso with
+                {
+                    ResultadoGeneracion = new(EstadoGeneracion.FalloDefinitivo,
+                        ultima.ErrorCodigo ?? "GENERACION_NO_COMPLETADA",
+                        "La llamada historica termino incompleta. Su motivo de terminacion no fue conservado; no se reintentara automaticamente.")
+                };
             }
             await BloquearAsync(paso, "Existe una llamada sin respuesta persistida. No se reenviara.", true, ct);
             return null;
         }
+        if (paso.LimiteProcesamientoAlcanzado)
+        {
+            await BloquearAsync(paso, "Se alcanzo el limite de ciclos o tiempo activo.", false, ct);
+            return null;
+        }
+
         var herramientas = await CatalogoRuntime(e.OficinaId, e.AgenteId, e.EntornoEjecucionId, adaptadores, ct);
         var entrada = await PrepararEntrada(c, e, ciclo, herramientas, adaptadores, ct);
         var credenciales = await db.Set<ProveedorCredencial>().AsNoTracking()
@@ -105,10 +133,22 @@ public sealed partial class OrquestacionRepository
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await Bloquear(c.Id, ct);
         var actual = await db.Set<Conversacion>().AsNoTracking().SingleAsync(x => x.Id == c.Id, ct);
-        if (actual.Estado == "ACTIVA" && e.Estado == "EN_CURSO") return;
-        var estado = CicloOrquestacion.EstadoTrasSuspension(actual.Estado, e.Estado);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"={estado},"TokenArrendamiento"=NULL,"ArrendamientoHasta"=NULL WHERE "Id"={e.Id} AND "TokenArrendamiento"={e.TokenArrendamiento}""", ct);
-        await CompletarFechaCierre(e.Id, ct);
+        var ejecucion = await db.Set<Ejecucion>().SingleAsync(x => x.Id == e.Id, ct);
+        await db.Entry(ejecucion).ReloadAsync(ct);
+        if (ejecucion.TokenArrendamiento != e.TokenArrendamiento
+            || ejecucion.TokenArrendamiento is null)
+        {
+            return;
+        }
+
+        if (actual.Estado == "ACTIVA" && ejecucion.Estado == "EN_CURSO")
+        {
+            return;
+        }
+
+        var estado = cicloOrquestacion.EstadoTrasSuspension(actual.Estado, ejecucion.Estado);
+        ejecucion.RecuperarIntervencion(e.TokenArrendamiento!.Value, estado, Ahora);
+        await db.SaveChangesAsync(ct);
         await Evento(e, estado == "PAUSADA" ? "PAUSA" : "FIN", estado, ct);
         await tx.CommitAsync(ct);
     }
@@ -122,6 +162,7 @@ public sealed partial class OrquestacionRepository
         var c = await db.Set<Conversacion>().AsNoTracking().SingleAsync(x => x.Id == e.ConversacionId, ct);
         var mensaje = await Mensaje(c, e.AgenteId, null, null, e.Id, e.TareaId, "RESPUESTA",
             respuesta, ClaveCiclo("respuesta", e.Id, paso.Ciclo), ct);
+        await ConfirmarCheckpointSesion(e, mensaje, ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "CheckpointReferencia"={"mensaje:" + mensaje.Id},"VersionProtocolo"=1 WHERE "Id"={e.Id}""", ct);
         await tx.CommitAsync(ct);
     }
@@ -142,11 +183,22 @@ public sealed partial class OrquestacionRepository
         await ExigirTurno(e, ct);
         var c = await db.Set<Conversacion>().AsNoTracking().SingleAsync(x => x.Id == e.ConversacionId, ct);
         if (tipo == "ERROR_RUNTIME")
+        {
+            var respuesta = await db.Set<Mensaje>().AsNoTracking()
+                .SingleOrDefaultAsync(x => x.EjecucionId == e.Id
+                    && x.ClaveOperacion == ClaveCiclo("respuesta", e.Id, paso.Ciclo), ct);
+            if (respuesta is not null)
+            {
+                await DescartarDecisionDurable(respuesta.Id, texto, ct);
+            }
+
             texto = JsonSerializer.Serialize(new { error = texto, decisionAnteriorNoConfiable = paso.Respuesta }, Json);
+        }
         var mensaje = await Mensaje(c, null, null, e.AgenteId, e.Id, e.TareaId, tipo, texto,
             $"observacion-runtime:{e.Id}:{paso.Ciclo}", ct);
         var formato = invocacion.HasValue || tipo == "ERROR_RUNTIME" ? "JSON" : "TEXTO";
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Mensajes" SET "InvocacionHerramientaId"={invocacion},"FormatoContenido"={formato} WHERE "Id"={mensaje.Id}""", ct);
+        await ConfirmarCheckpointSesion(e, mensaje, ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "CheckpointReferencia"={"mensaje:" + mensaje.Id} WHERE "Id"={e.Id}""", ct);
         await Evento(e, "CICLO_RUNTIME", $"Ciclo {paso.Ciclo}: {tipo}", ct);
         await tx.CommitAsync(ct);
@@ -156,12 +208,19 @@ public sealed partial class OrquestacionRepository
     {
         Exigir(invocacion.EjecucionId == paso.EjecucionId && invocacion.OficinaId == paso.OficinaId,
             "Resultado fuera de la ejecucion.");
+        var contenido = await ConstruirObservacionHerramienta(invocacion, ct);
+        await ObservarAsync(paso, "RESULTADO_HERRAMIENTA", contenido, invocacion.Id, ct);
+    }
+
+    private async Task<string> ConstruirObservacionHerramienta(InvocacionHerramienta invocacion,
+        CancellationToken ct)
+    {
         var resultado = invocacion.ResultadoArtefactoId.HasValue
-            ? await db.Set<Artefacto>().AsNoTracking().SingleAsync(x => x.Id == invocacion.ResultadoArtefactoId && x.OficinaId == paso.OficinaId, ct)
+            ? await db.Set<Artefacto>().AsNoTracking().SingleAsync(x => x.Id == invocacion.ResultadoArtefactoId && x.OficinaId == invocacion.OficinaId, ct)
             : null;
         var parametros = await db.Set<Artefacto>().AsNoTracking().SingleAsync(x => x.Id == invocacion.ParametrosArtefactoId, ct);
         var pedido = JsonSerializer.Deserialize<Nagaira.Office.Features.InvocacionesHerramientas.Application.SolicitarHerramienta>(parametros.Ubicacion[5..])!;
-        await ObservarAsync(paso, "RESULTADO_HERRAMIENTA", JsonSerializer.Serialize(new
+        return JsonSerializer.Serialize(new
         {
             invocacionId = invocacion.Id, accionId = invocacion.AccionHerramientaId, entornoId = invocacion.EntornoId,
             parametrosEfectivos = JsonSerializer.Deserialize<JsonElement>(pedido.Parametros), recursos = pedido.Recursos,
@@ -169,7 +228,7 @@ public sealed partial class OrquestacionRepository
             artefactoId = resultado?.Id, error = invocacion.ErrorCodigo, motivo = invocacion.LeerMotivo(),
             datosNoConfiables = resultado?.Ubicacion.StartsWith("json:") == true
                 ? JsonSerializer.Deserialize<JsonElement>(resultado.Ubicacion[5..]) : (JsonElement?)null
-        }, Json), invocacion.Id, ct);
+        }, Json);
     }
 
     public async Task EsperarCapacidadAsync(PasoRuntime paso, string motivo, CancellationToken ct)
@@ -198,7 +257,10 @@ public sealed partial class OrquestacionRepository
         var i = await db.Set<InvocacionHerramienta>().AsNoTracking().SingleAsync(x => x.Id == invocacion && x.EjecucionId == e.Id, ct);
         var estado = c.Estado == "CANCELADA" ? "CANCELADA" : c.Estado == "PAUSADA" ? "PAUSADA"
             : i.Estado == "PENDIENTE_APROBACION" ? "ESPERANDO_APROBACION" : "PENDIENTE";
-        await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"={estado},"TokenArrendamiento"=NULL,"ArrendamientoHasta"=NULL WHERE "Id"={e.Id}""", ct);
+        var actual = await db.Set<Ejecucion>().SingleAsync(x => x.Id == e.Id, ct);
+        await db.Entry(actual).ReloadAsync(ct);
+        actual.RecuperarIntervencion(paso.Token, estado, Ahora);
+        await db.SaveChangesAsync(ct);
         await Evento(e, "PAUSA", "Autorizacion de herramienta pendiente.", ct);
         await tx.CommitAsync(ct);
     }
@@ -212,6 +274,27 @@ public sealed partial class OrquestacionRepository
         await AplicarRespuesta(c, e, respuesta, ct);
     }
 
+    private async Task<string> ConservarCausaRuntime(Guid ejecucion, string motivo, CancellationToken ct)
+    {
+        var observacion = await db.Set<Mensaje>().AsNoTracking()
+            .Where(m => m.EjecucionId == ejecucion && m.ClaveOperacion != null
+                && m.ClaveOperacion.StartsWith("observacion-runtime:"))
+            .OrderByDescending(m => m.Secuencia).FirstOrDefaultAsync(ct);
+        if (observacion?.Tipo != "ERROR_RUNTIME") return motivo;
+        string? causa;
+        try
+        {
+            using var documento = JsonDocument.Parse(observacion.Contenido);
+            causa = documento.RootElement.TryGetProperty("error", out var error) ? error.GetString() : null;
+        }
+        catch (JsonException)
+        {
+            causa = observacion.Contenido;
+        }
+        return string.IsNullOrWhiteSpace(causa) || motivo.Contains(causa, StringComparison.Ordinal)
+            ? motivo : motivo + " Causa previa sin resolver: " + causa;
+    }
+
     public async Task BloquearAsync(PasoRuntime paso, string motivo, bool incierto, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -220,9 +303,12 @@ public sealed partial class OrquestacionRepository
         await ExigirTurno(e, ct);
         var c = await db.Set<Conversacion>().AsNoTracking().SingleAsync(x => x.Id == e.ConversacionId, ct);
         var estado = c.Estado == "CANCELADA" ? "CANCELADA" : c.Estado == "PAUSADA" ? "PAUSADA" : incierto ? "INCIERTA" : "BLOQUEADA";
-        await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"={estado},"TokenArrendamiento"=NULL,"ArrendamientoHasta"=NULL WHERE "Id"={e.Id}""", ct);
-        if (estado != "PAUSADA")
-            await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "FechaHoraFin"={Ahora} WHERE "Id"={e.Id}""", ct);
+        var actual = await db.Set<Ejecucion>().SingleAsync(x => x.Id == e.Id, ct);
+        await db.Entry(actual).ReloadAsync(ct);
+        actual.RecuperarIntervencion(paso.Token, estado, Ahora);
+        await db.SaveChangesAsync(ct);
+
+
         if (motivo.Contains("limite", StringComparison.OrdinalIgnoreCase))
         {
             var errores = await db.Set<InvocacionHerramienta>().AsNoTracking()
@@ -234,6 +320,12 @@ public sealed partial class OrquestacionRepository
                 .OrderByDescending(m => m.Secuencia).Select(m => m.Contenido).FirstOrDefaultAsync(ct);
             if (espera is not null) motivo += " Motivo de espera: " + espera;
         }
+        motivo = await ConservarCausaRuntime(e.Id, motivo, ct);
+        if (estado is "BLOQUEADA" or "CANCELADA")
+        {
+            await DescartarDecisionesEjecucion(e.Id, motivo, ct);
+        }
+
         await Evento(e, estado == "PAUSADA" ? "PAUSA" : "FIN", motivo, ct);
         if (c.Estado == "ACTIVA")
         {

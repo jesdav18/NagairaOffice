@@ -20,6 +20,7 @@ public sealed record ResultadoRouter(
     string? ErrorCodigo,
     int Intentos)
 {
+    public ResultadoGeneracion? ResultadoGeneracion { get; init; }
     public bool RechazoConfirmado { get; init; }
     public string? ErrorDetalle { get; init; }
 }

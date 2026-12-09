@@ -38,6 +38,10 @@ public sealed class ArtefactoConfiguration : IEntityTypeConfiguration<Artefacto>
 
     private static void ConfigurarRelaciones(EntityTypeBuilder<Artefacto> builder)
     {
+        builder.HasOne<Nagaira.Office.Features.Orquestacion.Domain.ContratoFinalizacion>()
+            .WithMany().HasForeignKey(x => x.ContratoFinalizacionId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Artefacto>().WithMany().HasForeignKey(x => x.ArtefactoAnteriorId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Oficina>().WithMany()
             .HasForeignKey(entidad => entidad.OficinaId)
             .HasPrincipalKey(principal => principal.Id)

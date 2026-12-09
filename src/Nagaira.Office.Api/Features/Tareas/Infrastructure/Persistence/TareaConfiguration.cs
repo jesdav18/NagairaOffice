@@ -18,6 +18,7 @@ public sealed class TareaConfiguration : IEntityTypeConfiguration<Tarea>
     private static void ConfigurarPropiedades(EntityTypeBuilder<Tarea> builder)
     {
         builder.ToTable("Tareas");
+        builder.Property(entidad => entidad.Version).IsConcurrencyToken();
         builder.HasKey(entidad => entidad.Id);
         builder.Property(entidad => entidad.Id).HasColumnType("uuid").ValueGeneratedNever().IsRequired();
         builder.Property(entidad => entidad.OficinaId).HasColumnType("uuid").IsConcurrencyToken().IsRequired();
