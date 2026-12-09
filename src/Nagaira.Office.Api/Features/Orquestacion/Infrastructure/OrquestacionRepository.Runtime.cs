@@ -71,6 +71,20 @@ public sealed partial class OrquestacionRepository
         if (await db.Set<LlamadaModelo>().AnyAsync(x => x.EjecucionId == e.Id
             && (x.ClaveOperacion == ClaveCiclo("modelo", e.Id, ciclo) || x.ClaveOperacion == null && ciclo == 1), ct))
         {
+            var claves = await db.Set<LlamadaModelo>().AsNoTracking().Where(x => x.EjecucionId == e.Id
+                && (x.ClaveOperacion == ClaveCiclo("modelo", e.Id, ciclo) || x.ClaveOperacion == null && ciclo == 1))
+                .Select(x => "respuesta-modelo:" + x.Id).ToArrayAsync(ct);
+            var evidencia = await db.Set<Artefacto>().AsNoTracking().Where(x => x.EjecucionId == e.Id
+                && x.HashContenido != null && claves.Contains(x.Nombre)).OrderByDescending(x => x.FechaCreacion).FirstOrDefaultAsync(ct);
+            if (evidencia is not null)
+            {
+                Exigir(evidencia.Ubicacion.StartsWith("json:", StringComparison.Ordinal)
+                    && JsonOperacion.Hash(evidencia.Ubicacion[5..]) == evidencia.HashContenido,
+                    "La respuesta confirmada no supera la verificacion de integridad.");
+                var texto = JsonDocument.Parse(evidencia.Ubicacion[5..]);
+                using (texto) await GuardarRespuestaAsync(paso, texto.RootElement.GetProperty("texto").GetString()!, ct);
+                return await CargarPasoAsync(ejecucion, token, adaptadores, ct);
+            }
             await BloquearAsync(paso, "Existe una llamada sin respuesta persistida. No se reenviara.", true, ct);
             return null;
         }

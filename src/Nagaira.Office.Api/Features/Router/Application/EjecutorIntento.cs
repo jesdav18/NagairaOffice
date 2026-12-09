@@ -70,6 +70,7 @@ public sealed class EjecutorIntento(
                 IdentificadorProveedor = rechazo.IdentificadorProveedor,
                 Auditoria = System.Text.Json.JsonSerializer.Serialize(new { rechazo.Codigo, rechazo.Detalle, rechazo.RechazoConfirmado })
             };
+        consumo = consumo with { TextoRespuesta = respuesta is { Completa: true } ? respuesta.Texto : null };
         using var auditoria = new CancellationTokenSource(TimeSpan.FromSeconds(options.Value.AuditoriaTimeoutSegundos));
         await repository.FinalizarAsync(id, estado, error, consumo, auditoria.Token);
         cancellationToken.ThrowIfCancellationRequested();

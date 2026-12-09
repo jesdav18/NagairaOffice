@@ -85,6 +85,7 @@ public sealed record ConexionProveedor(string Codigo, string UrlBase, Credencial
 
 public sealed record ConsumoRouter(long? Entrada, long? Salida, decimal? Costo)
 {
+    public string? TextoRespuesta { get; init; }
     public string? Auditoria { get; init; }
     public string? IdentificadorProveedor { get; init; }
 }

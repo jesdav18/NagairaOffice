@@ -40,7 +40,7 @@ public sealed class PresupuestoOrquestacion(OfficeDbContext db)
             join e in db.Set<Ejecucion>() on i.EjecucionId equals e.Id
             where (execution.SolicitudId != null ? e.SolicitudId == execution.SolicitudId : e.ConversacionId == conversation) select i).AsNoTracking().ToArrayAsync(ct);
         usedCost += herramientas.Sum(i => i.CostoContabilizado);
-        ReglasRegistro.Requerir(ledger.Length<p.MaxLlamadasPorSolicitud&&usedTokens+tokens<=p.MaxTokensTotalesPorSolicitud&&usedCost+cost<=p.PresupuestoMaximoPorSolicitud,"La solicitud no tiene presupuesto disponible para reservar esta llamada.");
+        ReglasRegistro.Requerir(ledger.Count(l=>l.ErrorCodigo!="MODELO_NO_ENVIADO")<p.MaxLlamadasPorSolicitud&&usedTokens+tokens<=p.MaxTokensTotalesPorSolicitud&&usedCost+cost<=p.PresupuestoMaximoPorSolicitud,"La solicitud no tiene presupuesto disponible para reservar esta llamada.");
         llamada.ConfigurarOrquestacion(null,tokens,cost,"RESERVADA");db.Add(llamada);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);
     }
     public static void Liquidar(LlamadaModelo llamada,ConsumoRouter consumo)

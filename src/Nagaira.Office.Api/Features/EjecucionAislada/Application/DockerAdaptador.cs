@@ -34,6 +34,9 @@ public sealed class DockerAdaptador(PlanificadorDocker planificador, IProcesoDoc
 
     public string Codigo => "DOCKER";
 
+    // The planner enforces that read actions cannot execute commands or modify spaces.
+    public bool PermiteRepetirLectura => true;
+
     public CotizacionHerramienta Validar(ContextoHerramienta contexto, string moneda)
     {
         var plan = planificador.Preparar(contexto, moneda);

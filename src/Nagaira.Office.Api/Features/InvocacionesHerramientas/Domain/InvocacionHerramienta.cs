@@ -85,6 +85,8 @@ public sealed class InvocacionHerramienta
     {
         Exigir(Estado == "LISTA" && costo >= 0 && timeout > 0);
         Estado = "EN_CURSO";
+        ErrorCodigo = null;
+        CostoConfirmado = null;
         FechaInicio = ahora;
         ArrendamientoHasta = ahora.AddSeconds(timeout);
         TokenArrendamiento = Guid.NewGuid();
@@ -97,7 +99,7 @@ public sealed class InvocacionHerramienta
 
     public void Completar(Guid token, Guid resultado, decimal costo, string? externo, DateTimeOffset ahora)
     {
-        Exigir(Estado == "EN_CURSO" && TokenArrendamiento == token && costo >= 0);
+        Exigir((Estado == "EN_CURSO" || Estado == "INCIERTA" && ErrorCodigo == "ARRENDAMIENTO_VENCIDO") && TokenArrendamiento == token && costo >= 0);
         ResultadoArtefactoId = resultado;
         IdentificadorExterno = externo;
         CostoConfirmado = costo;
@@ -149,7 +151,7 @@ public sealed class InvocacionHerramienta
 
     public void FallarSinIniciar(Guid token, DateTimeOffset ahora)
     {
-        Exigir(Estado == "EN_CURSO" && TokenArrendamiento == token);
+        Exigir((Estado == "EN_CURSO" || Estado == "INCIERTA" && ErrorCodigo == "ARRENDAMIENTO_VENCIDO") && TokenArrendamiento == token);
         Estado = "FALLIDA";
         EstadoReserva = "LIQUIDADA";
         CostoConfirmado = 0;
@@ -160,13 +162,28 @@ public sealed class InvocacionHerramienta
         Version++;
     }
 
-    public void MarcarIncierta(Guid? token, string codigo, DateTimeOffset ahora)
+    public void MarcarIncierta(Guid? token, string codigo, DateTimeOffset ahora, bool conservarToken = false)
     {
-        Exigir(Estado == "EN_CURSO" && TokenArrendamiento == token);
+        Exigir((Estado == "EN_CURSO" || Estado == "INCIERTA" && ErrorCodigo == "ARRENDAMIENTO_VENCIDO") && TokenArrendamiento == token);
         Estado = "INCIERTA";
         EstadoReserva = "INCIERTA";
         ErrorCodigo = codigo;
         FechaFin = ahora;
+        if (!conservarToken) TokenArrendamiento = null;
+        ArrendamientoHasta = null;
+        Version++;
+    }
+
+    public void RestablecerReservaNoEjecutada(Guid token)
+    {
+        Exigir((Estado == "EN_CURSO" || Estado == "INCIERTA" && ErrorCodigo == "ARRENDAMIENTO_VENCIDO")
+            && TokenArrendamiento == token);
+        Estado = "LISTA";
+        EstadoReserva = "LIQUIDADA";
+        CostoConfirmado = 0;
+        ErrorCodigo = "RESERVA_NO_CONFIRMADA";
+        FechaInicio = null;
+        FechaFin = null;
         TokenArrendamiento = null;
         ArrendamientoHasta = null;
         Version++;

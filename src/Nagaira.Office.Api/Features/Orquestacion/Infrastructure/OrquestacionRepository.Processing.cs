@@ -1,4 +1,7 @@
 using System.Text.Json;
+using Nagaira.Office.Infrastructure.Persistence;
+using Nagaira.Office.Features.InvocacionesHerramientas.Domain;
+using Nagaira.Office.Features.Artefactos.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Nagaira.Office.Features.Orquestacion.Application;
 using Nagaira.Office.Features.Orquestacion.Domain;
@@ -27,8 +30,23 @@ public sealed partial class OrquestacionRepository
         foreach(var candidate in candidates)
         {
             var e=await Reclamar(candidate.Id,ct);if(e is null)continue;
-            try{await Ejecutar(e,ct);}
-            catch(Exception ex){await Fallar(e,ex is DomainValidationException?ex.Message:"No se confirmo el procesamiento. Revisa el historial antes de reintentar.",CancellationToken.None);}
+            try { await Ejecutar(e,ct); }
+            catch (Exception ex) when (FallosPersistencia.EsTransitorio(ex))
+            {
+                var interrupcion = new InterrupcionPersistencia(e.Id, e.TokenArrendamiento!.Value, Ahora,
+                    "PERSISTENCIA_TRANSITORIA: " + FallosPersistencia.Describir(ex));
+                if (recuperacion is not null)
+                    await recuperacion.GuardarAsync("interrupcion", e.Id, interrupcion, CancellationToken.None);
+                try { await RecuperarInterrupcionAsync(interrupcion, CancellationToken.None); }
+                catch (Exception pendiente) when (FallosPersistencia.EsTransitorio(pendiente)) { }
+                throw; // The worker backs off; this is not a functional failure.
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                await Fallar(e, ex is DomainValidationException ? ex.Message
+                    : "Fallo interno: " + FallosPersistencia.Describir(ex), CancellationToken.None);
+            }
             return true;
         }
         return false;
@@ -62,10 +80,16 @@ public sealed partial class OrquestacionRepository
             if(e.ArrendamientoHasta>=Ahora||e.TokenArrendamiento!=item.TokenArrendamiento)continue;
             var ciclo = await CicloActual(e.Id, ct);
             var response=await db.Set<Mensaje>().AnyAsync(m=>m.EjecucionId==e.Id&&m.ClaveOperacion==ClaveCiclo("respuesta",e.Id,ciclo),ct);
-            var sent=await db.Set<LlamadaModelo>().AnyAsync(l=>l.EjecucionId==e.Id&&(l.ClaveOperacion==ClaveCiclo("modelo",e.Id,ciclo)||l.ClaveOperacion==null&&ciclo==1),ct);
+            var llamadas = await db.Set<LlamadaModelo>().AsNoTracking().Where(l=>l.EjecucionId==e.Id
+                &&(l.ClaveOperacion==ClaveCiclo("modelo",e.Id,ciclo)||l.ClaveOperacion==null&&ciclo==1)).ToArrayAsync(ct);
+            var sent = llamadas.Length > 0;
+            var claves = llamadas.Select(l => "respuesta-modelo:" + l.Id).ToArray();
+            response |= await db.Set<Artefacto>().AnyAsync(a => a.EjecucionId == e.Id && a.HashContenido != null && claves.Contains(a.Nombre), ct);
             var c=await db.Set<Conversacion>().AsNoTracking().SingleAsync(x=>x.Id==e.ConversacionId,ct);
             var state=c.Estado=="CANCELADA"?"CANCELADA":sent&&!response?"INCIERTA":c.Estado=="PAUSADA"?"PAUSADA":"PENDIENTE";
             await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"={state},"TokenArrendamiento"=NULL,"ArrendamientoHasta"=NULL WHERE "Id"={e.Id}""",ct);
+            if (state is "CANCELADA" or "INCIERTA")
+                await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "FechaHoraFin"={Ahora} WHERE "Id"={e.Id}""", ct);
             await Evento(e,"RECUPERACION",state,ct);
             if(state=="INCIERTA")await BloquearConversacion(c,"Llamada sin resultado confirmado; no se repetira automaticamente.",ct);
             await tx.CommitAsync(ct);db.ChangeTracker.Clear();
@@ -80,7 +104,20 @@ public sealed partial class OrquestacionRepository
         var events=await (from ev in db.Set<EventoEjecucion>() join e in db.Set<Ejecucion>() on ev.EjecucionId equals e.Id where e.ConversacionId==conversation select ev).AsNoTracking().OrderBy(ev=>ev.FechaEvento).ToArrayAsync(ct);
         double seconds=0;
         foreach(var group in events.GroupBy(ev=>ev.EjecucionId)){
-            DateTimeOffset? start=null;foreach(var ev in group){if(ev.Tipo=="INICIO")start??=ev.FechaEvento;else if(ev.Tipo is "FIN" or "PAUSA" or "RECUPERACION"&&start.HasValue){seconds+=(ev.FechaEvento-start.Value).TotalSeconds;start=null;}}
+            DateTimeOffset? start=null, ultimaActividad=null;
+            foreach(var ev in group)
+            {
+                if(ev.Tipo=="INICIO") { start??=ev.FechaEvento; ultimaActividad=ev.FechaEvento; }
+                else if(ev.Tipo is "FIN" or "PAUSA" or "RECUPERACION" && start.HasValue)
+                {
+                    // An abandoned worker's downtime is not active work. Its confirmed
+                    // activity remains charged; unknown external outcomes remain uncertain.
+                    var fin = ev.Tipo == "RECUPERACION" ? ultimaActividad ?? start.Value : ev.FechaEvento;
+                    seconds += Math.Max(0, (fin-start.Value).TotalSeconds);
+                    start=null;
+                }
+                else if(start.HasValue) ultimaActividad=ev.FechaEvento;
+            }
             if(start.HasValue)seconds+=(Ahora-start.Value).TotalSeconds;
         }
         return seconds;
@@ -110,6 +147,7 @@ public sealed partial class OrquestacionRepository
         var llamadasUsadas = await (from l in db.Set<LlamadaModelo>()
             join anterior in db.Set<Ejecucion>() on l.EjecucionId equals anterior.Id
             where (e.SolicitudId != null ? anterior.SolicitudId == e.SolicitudId : anterior.ConversacionId == c.Id)
+                && l.ErrorCodigo != "MODELO_NO_ENVIADO"
             select l.Id).CountAsync(ct);
         var limitesRestantes = new
         {
@@ -156,7 +194,9 @@ public sealed partial class OrquestacionRepository
         var ciclo = await CicloActual(e.Id, ct);
         var ledger=await db.Set<LlamadaModelo>().AsNoTracking().Where(l=>l.EjecucionId==e.Id&&(l.ClaveOperacion==ClaveCiclo("modelo",e.Id,ciclo)||l.ClaveOperacion==null&&ciclo==1)).ToArrayAsync(ct);
         bool response=await db.Set<Mensaje>().AnyAsync(m=>m.EjecucionId==e.Id&&m.ClaveOperacion==ClaveCiclo("respuesta",e.Id,ciclo),ct);
-        var uncertain=!response&&ledger.Any(l=>l.EstadoReserva!="LIQUIDADA");
+        var herramientaSinConfirmar = await db.Set<InvocacionHerramienta>().AnyAsync(i => i.EjecucionId == e.Id
+            && (i.Estado == "EN_CURSO" || i.Estado == "INCIERTA"), ct);
+        var uncertain=(!response&&ledger.Any(l=>l.EstadoReserva!="LIQUIDADA")) || herramientaSinConfirmar;
         var state=current.Estado=="CANCELADA"?"CANCELADA":uncertain?"INCIERTA":"FALLIDA";
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"={state},"FechaHoraFin"={Ahora},"TokenArrendamiento"=NULL,"ArrendamientoHasta"=NULL WHERE "Id"={e.Id}""",ct);
         await Evento(e,"FIN",reason,ct);var c=await db.Set<Conversacion>().SingleAsync(x=>x.Id==e.ConversacionId,ct);

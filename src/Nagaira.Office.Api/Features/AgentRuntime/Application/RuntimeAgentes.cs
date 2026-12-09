@@ -81,6 +81,12 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
                 new(paso.EjecucionId, decision.AccionId, decision.EntornoId,
                     $"runtime:{paso.EjecucionId}:{paso.Ciclo}", decision.Parametros.GetRawText(), decision.Recursos)
                 { TokenProcesamiento = paso.Token }, plazo.Token);
+            if (invocacion.Estado == "EN_CURSO")
+            {
+                await repository.EsperarCapacidadAsync(paso, "La operacion ya esta iniciada; esperando su confirmacion.", ct);
+                await Task.Delay(TimeSpan.FromSeconds(Math.Min(1, paso.SegundosRestantes)), ct);
+                return true;
+            }
             if (invocacion.Estado == "PENDIENTE_APROBACION")
             {
                 await repository.EsperarAsync(paso, invocacion.Id, ct);

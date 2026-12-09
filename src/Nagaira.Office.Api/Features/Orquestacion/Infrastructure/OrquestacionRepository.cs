@@ -30,7 +30,7 @@ using Nagaira.Office.Features.LlamadasModelo.Domain.Entities;
 namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 
 public sealed partial class OrquestacionRepository(OfficeDbContext db,
-    IntegridadGrafoTareas grafos, IOptions<CatalogoOptions> acceso, TimeProvider reloj, RuntimeAgentes runtime):IOrquestacionRepository, IRuntimeRepository
+    IntegridadGrafoTareas grafos, IOptions<CatalogoOptions> acceso, TimeProvider reloj, RuntimeAgentes runtime, RegistroRecuperacion? recuperacion = null):IOrquestacionRepository, IRuntimeRepository
 {
     private DateTimeOffset Ahora => reloj.GetUtcNow();
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

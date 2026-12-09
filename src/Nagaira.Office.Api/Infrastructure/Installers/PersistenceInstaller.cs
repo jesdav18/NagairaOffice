@@ -12,6 +12,12 @@ public sealed class PersistenceInstaller : IInstaller
         var connectionString = configuration.GetConnectionString("Office");
         ValidateConnectionString(connectionString);
         services.AddDbContext<OfficeDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDataProtection();
+        services.AddSingleton(provider => new RegistroRecuperacion(
+            Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, "App_Data", "recuperacion"),
+            provider.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(),
+            provider.GetRequiredService<ILogger<RegistroRecuperacion>>()));
+        services.AddScoped<RecuperacionPersistencia>();
     }
 
     private static void ValidateConnectionString(string? connectionString)

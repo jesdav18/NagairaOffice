@@ -153,7 +153,7 @@ public sealed class ToolEngineTests
     }
 
     [OrchestrationPostgresFact]
-    public async Task ConcurrenciaEjecutaUnaVezYRecuperacionNoReenvia()
+    public async Task ConcurrenciaNoDuplicaYRecuperacionReintentaLecturaSegura()
     {
         await using var scope = await OrquestacionPostgresTests.Scope.Create();
         var pedido = await Preparar(scope, "PERMITIDO");
@@ -169,7 +169,9 @@ public sealed class ToolEngineTests
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "InvocacionesHerramientas" SET "ArrendamientoHasta"={DateTimeOffset.UtcNow.AddSeconds(-1)} WHERE "Id"={turno.Invocacion.Id}""");
         db.ChangeTracker.Clear();
         await repository.RecuperarAsync(scope.Office, default);
-        Assert.Equal("INCIERTA", (await Motor(db).EjecutarAsync(scope.Office, siguiente, default)).Estado);
+        Assert.Equal("COMPLETADA", (await Motor(db).EjecutarAsync(scope.Office, siguiente, default)).Estado);
+        Assert.Single(await db.Set<Nagaira.Office.Features.EventosEjecucion.Domain.Entities.EventoEjecucion>()
+            .Where(e => e.InvocacionHerramientaId == turno.Invocacion.Id && e.Tipo == "HERRAMIENTA_REINTENTO").ToArrayAsync());
         Assert.Equal(2, await db.Set<InvocacionHerramienta>().CountAsync());
         Assert.Equal("COMPLETADA", (await Motor(db).ReintentarAsync(scope.Office, turno.Invocacion.Id, default)).Estado);
         Assert.Equal(2, await db.Set<InvocacionHerramienta>().CountAsync());

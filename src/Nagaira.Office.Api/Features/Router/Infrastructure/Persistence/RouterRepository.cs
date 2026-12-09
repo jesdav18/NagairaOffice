@@ -1,4 +1,6 @@
 using Nagaira.Office.Features.Orquestacion.Infrastructure;
+using Nagaira.Office.Features.Artefactos.Domain.Entities;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Nagaira.Office.Features.Agentes.Domain.Entities;
 using Nagaira.Office.Features.AgentesModelos.Domain.Entities;
@@ -17,7 +19,7 @@ using Nagaira.Office.Infrastructure.Persistence;
 
 namespace Nagaira.Office.Features.Router.Infrastructure.Persistence;
 
-public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository catalogo, TimeProvider reloj, PresupuestoOrquestacion presupuesto) : IRouterRepository
+public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository catalogo, TimeProvider reloj, PresupuestoOrquestacion presupuesto, RegistroRecuperacion? recuperacion = null) : IRouterRepository
 {
     public async Task<ContextoRouter> CargarAsync(SolicitudRouter solicitud, CancellationToken cancellationToken)
     {
@@ -60,19 +62,45 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             PrecioPorToken(modelo.PrecioSalida, modelo.UnidadPrecioTokens), modelo.Moneda, null, null);
         var llamada = LlamadaModelo.Crear(datos, reloj.GetUtcNow());
         llamada.IdentificarOperacion(solicitud.ClaveOperacion);
-        await presupuesto.Iniciar(llamada, solicitud, modelo, cancellationToken);
+        try { await presupuesto.Iniciar(llamada, solicitud, modelo, cancellationToken); }
+        catch (Exception ex) when (recuperacion is not null && FallosPersistencia.EsTransitorio(ex))
+        {
+            // No provider call is possible until this method successfully returns.
+            var noEnviado = new ConsumoRouter(0, 0, 0)
+            {
+                Auditoria = JsonSerializer.Serialize(new { fase = "RESERVA", solicitud.ClaveOperacion,
+                    causa = FallosPersistencia.Describir(ex) })
+            };
+            await recuperacion.GuardarAsync("modelo", llamada.Id,
+                new ConfirmacionModelo("FALLIDA", "MODELO_NO_ENVIADO", noEnviado), CancellationToken.None);
+            throw;
+        }
         context.Entry(llamada).State = EntityState.Detached;
         return llamada.Id;
     }
 
     public async Task FinalizarAsync(Guid llamadaId, string estado, string? error, ConsumoRouter consumo, CancellationToken cancellationToken)
     {
+        if (recuperacion is not null)
+            await recuperacion.GuardarAsync("modelo", llamadaId, new ConfirmacionModelo(estado, error, consumo), CancellationToken.None);
+        try { await ConfirmarAsync(llamadaId, estado, error, consumo, cancellationToken); }
+        catch (OperationCanceledException ex) { throw new ConfirmacionPendienteException(ex); }
+    }
+
+    private async Task ConfirmarAsync(Guid llamadaId, string estado, string? error, ConsumoRouter consumo, CancellationToken cancellationToken)
+    {
+        context.ChangeTracker.Clear();
+        await using var tx = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"llamada:" + llamadaId},0))", cancellationToken);
         var llamada = await context.Set<LlamadaModelo>().SingleAsync(item => item.Id == llamadaId, cancellationToken);
+        if (llamada.FechaHoraFin.HasValue) return; // Commit acknowledgement may have been lost.
         var datos = new LlamadaModeloDatos(llamada.OficinaId, llamada.EjecucionId, llamada.ModeloId,
             llamada.ProveedorId, llamada.ProveedorCredencialId, llamada.PoliticaEnrutamientoId,
             llamada.MotivoSeleccion, llamada.NumeroIntento, estado, error, consumo.Entrada, consumo.Salida,
             llamada.CostoEntradaAplicado, llamada.CostoSalidaAplicado, llamada.Moneda, consumo.Costo, reloj.GetUtcNow());
         llamada.Actualizar(datos, reloj.GetUtcNow());
+        if (error == "MODELO_NO_ENVIADO")
+            llamada.IdentificarOperacion("no-enviada:" + llamada.Id); // Preserve the row; release only the unsent cycle key.
         llamada.ConfigurarOrquestacion(consumo.IdentificadorProveedor, llamada.TokensReservados, llamada.CostoReservado, llamada.EstadoReserva);
         PresupuestoOrquestacion.Liquidar(llamada, consumo);
         if (consumo.Auditoria is not null)
@@ -82,8 +110,18 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
                     llamadaId, identificadorProveedor = consumo.IdentificadorProveedor,
                     detalle = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(consumo.Auditoria)
                 })), reloj.GetUtcNow()));
+        if (consumo.TextoRespuesta is not null)
+        {
+            var ejecucion = await context.Set<Ejecucion>().AsNoTracking().SingleAsync(e => e.Id == llamada.EjecucionId, cancellationToken);
+            var json = JsonSerializer.Serialize(new { texto = consumo.TextoRespuesta });
+            var evidencia = Artefacto.Crear(new(llamada.OficinaId, ejecucion.SolicitudId, ejecucion.TareaId,
+                ejecucion.Id, "respuesta-modelo:" + llamadaId, "JSON", "json:" + json), reloj.GetUtcNow());
+            evidencia.ConfigurarOrquestacion(Nagaira.Office.Features.InvocacionesHerramientas.Domain.JsonOperacion.Hash(json));
+            context.Add(evidencia);
+        }
         await context.SaveChangesAsync(cancellationToken);
-        context.Entry(llamada).State = EntityState.Detached;
+        await tx.CommitAsync(cancellationToken);
+        context.ChangeTracker.Clear();
     }
 
     public Task<int> SincronizarAsync(ConexionProveedor conexion, IReadOnlyList<ModeloDescubierto> modelos, CancellationToken cancellationToken)

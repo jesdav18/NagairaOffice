@@ -1,0 +1,77 @@
+NAGAIRA OFFICE - RECUPERACION DE PERSISTENCIA
+
+Alcance
+Se corrige la confirmacion de resultados y la recuperacion de turnos.
+No se modifica el ER, las tablas, el catalogo, las instrucciones ni los limites.
+La clasificacion PostgreSQL, los recibos y su reconciliacion permanecen en
+Infrastructure. Application utiliza los puertos de repositorio existentes.
+No hay ramas por agente, modelo, profesion o repositorio del usuario.
+
+Flujo
+1. El resultado de herramienta o modelo se guarda en un recibo local protegido
+   con ASP.NET Data Protection antes de intentar confirmarlo en PostgreSQL.
+2. La confirmacion transaccional es idempotente. Un commit cuya respuesta se
+   pierde no vuelve a crear artefactos, eventos de consumo ni efectos externos.
+3. Una excepcion transitoria de persistencia registra una interrupcion y libera
+   el turno para reanudarlo. No representa un fallo funcional de la solicitud.
+   Si PostgreSQL sigue caido, el recibo de interrupcion conserva el trabajo.
+4. El worker procesa recibos antes de reclamar nuevos turnos, usando los mismos
+   repositorios. Repite la confirmacion, no la llamada al modelo ni la herramienta.
+5. La respuesta confirmada del modelo se conserva atomicamente con su consumo
+   en Artefactos, con hash de integridad y proteccion contra edicion manual. El runtime restaura el mensaje faltante desde esa evidencia.
+6. Las invocaciones vencidas se concilian aunque no lleguen nuevas solicitudes.
+   Una confirmacion tardia necesita el token original. Sin resultado confirmado,
+   las escrituras permanecen INCIERTA; nunca se reenvian por inferencia.
+7. Solo una LECTURA de costo reservado cero y con garantia explicita del adaptador
+   puede repetirse automaticamente tras vencer. Se revalidan permisos,
+   configuracion, estado de ejecucion y MaxReintentosSeguros.
+8. Una reserva cuya confirmacion falla antes de retornar al invocador conserva
+   prueba de que no hubo envio externo. Se reconcilia sin cobro; un intento de
+   modelo no enviado conserva su fila y auditoria, libera su clave de ciclo y no
+   cuenta como llamada enviada. Una reserva de herramienta vuelve a LISTA.
+9. Pausas, cancelaciones y decisiones terminales no se revierten al recuperar.
+   El tiempo sin trabajador no cuenta como tiempo activo; se conserva el consumo
+   de la actividad confirmada y siguen vigentes todos los limites de negocio.
+
+Almacenamiento operativo
+Los recibos se guardan fuera de wwwroot en App_Data/recuperacion.
+Este directorio y las claves de Data Protection deben sobrevivir a reinicios y
+despliegues. No contienen credenciales de conexion; los resultados estan cifrados.
+No eliminarlos para desbloquear una operacion. Se retiran tras la reconciliacion.
+La recuperacion corre con el worker normal cuando Orquestacion:Habilitada=true.
+No promete recuperar resultados que nunca llegaron al host o se perdieron antes
+de poder guardar evidencia durable. La incertidumbre real de efectos externos
+requiere reconciliacion; no se convierte artificialmente en exito.
+Un recibo ilegible o incompatible queda conservado y se registra su identificador
+sin contenido sensible; no detiene el procesamiento de solicitudes independientes.
+
+Incidente investigado
+Solicitud 815b68a6-05b1-4270-a8c0-60ca2708ffbd.
+Invocacion 5daa7869-4151-44cb-9f1f-0183e81acf28.
+La consulta de FinalizarAsync fallo con NpgsqlException/TimeoutException mientras
+leia PostgreSQL. El orquestador anterior sustituyo el error por un mensaje generico.
+Los datos historicos no se reescriben ni se declaran exitosos por esta correccion.
+El nuevo recibo no existia durante esa ejecucion; no se inventa su resultado.
+
+Investigacion del origen
+El log del cliente muestra CommandTimeout=30 y una duracion observada de 47.771 ms
+en el SELECT por OficinaId e Id. Hubo otros timeouts de consulta/conexion en ese
+tramo del mismo proceso, lo que no demuestra por si solo una causa de red.
+La consulta actual usa Index Scan, devuelve una fila y tarda 0,183 ms en servidor.
+pg_stat_database registra cero deadlocks y cero conflicts desde 2026-11-22.
+No estaban habilitados log_lock_waits, track_io_timing ni el registro de consultas
+lentas; tampoco esta instalada pg_stat_statements.
+Estos datos no permiten reconstruir retrospectivamente si el origen fue red,
+carga del servidor o una espera interna. No se atribuye una causa no probada.
+No se aumentaron timeouts ni se modifico la configuracion del servidor.
+
+Validacion
+RecuperacionPersistenciaTests corta conexiones PostgreSQL reales con
+pg_terminate_backend exclusivamente en esquemas de pruebas locales.
+Cubre timeout real de SELECT por bloqueo controlado, resultado de herramienta,
+consumo, respuesta de modelo, confirmacion de
+commit perdida, reapertura de recibos, concurrencia, cancelacion, operacion vencida,
+reintento seguro acotado, escritura incierta, reservas no enviadas, recibos de
+turnos diferentes y trabajo independiente.
+El proveedor/modelo y la herramienta estan controlados para contar exactamente
+sus invocaciones. Estas pruebas no se presentan como una nueva ejecucion IA real.

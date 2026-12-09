@@ -14,7 +14,7 @@ using Nagaira.Office.Features.Shared.Domain;
 
 namespace Nagaira.Office.Features.InvocacionesHerramientas.Infrastructure;
 
-public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, TimeProvider reloj)
+public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, TimeProvider reloj, RegistroRecuperacion? recuperacion = null)
     : IInvocacionHerramientaRepository
 {
     private DateTimeOffset Ahora => reloj.GetUtcNow();
@@ -56,6 +56,21 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
         {
             var original = await db.Set<Artefacto>().SingleAsync(x => x.Id == existente.ParametrosArtefactoId, ct);
             ReglasRegistro.Requerir(original.Ubicacion == "json:" + pedidoJson, "La clave de idempotencia ya identifica otra operacion.");
+            if (existente.Estado == "INCIERTA" && existente.ErrorCodigo == "ARRENDAMIENTO_VENCIDO"
+                && existente.CostoReservado == 0)
+            {
+                var reanudable = await Contexto(ejecucion, pedido, ct);
+                var reintentos = await db.Set<EventoEjecucion>().CountAsync(x => x.InvocacionHerramientaId == existente.Id
+                    && x.Tipo == "HERRAMIENTA_REINTENTO", ct);
+                if (reanudable.Hash == existente.HashOperacion && reanudable.Nivel != "PROHIBIDO"
+                    && reanudable.Accion.ClaseEfecto == "LECTURA"
+                    && adaptadores.TryGetValue(reanudable.Adaptador, out var seguro) && seguro.PermiteRepetirLectura
+                    && reintentos < (politica.MaxReintentosSeguros ?? 0))
+                {
+                    existente.ReintentarLectura();
+                    Auditar(existente, "HERRAMIENTA_REINTENTO");
+                }
+            }
             if (existente.Estado != "LISTA") return new(existente, null, null);
         }
         ReglasRegistro.Requerir(conversacion.Estado == "ACTIVA" && ejecucion.Estado == "EN_CURSO"
@@ -122,8 +137,18 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
             token = invocacion.Iniciar(Ahora, contexto.Accion.TimeoutSegundos, cotizacion.CotaCosto, cotizacion.Moneda);
             Auditar(invocacion, "HERRAMIENTA_INICIADA");
         }
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        catch (Exception ex) when (token.HasValue && recuperacion is not null && FallosPersistencia.EsTransitorio(ex))
+        {
+            // PrepararAsync has not returned: the caller cannot have started the adapter.
+            await recuperacion.GuardarAsync("herramienta", invocacion.Id,
+                new ConfirmacionHerramienta(oficina, token!.Value, null, "RESERVA_NO_CONFIRMADA"), CancellationToken.None);
+            throw;
+        }
         return new(invocacion, token.HasValue ? contexto : null, token);
     }
 
@@ -171,12 +196,25 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
     public async Task<InvocacionHerramienta> FinalizarAsync(Guid oficina, Guid id, Guid token,
         ResultadoHerramienta? resultado, string? error, CancellationToken ct)
     {
+        if (recuperacion is not null)
+            await recuperacion.GuardarAsync("herramienta", id, new ConfirmacionHerramienta(oficina, token, resultado, error), CancellationToken.None);
+        var invocacion = await ConfirmarResultadoAsync(oficina, id, token, resultado, error, ct);
+        return invocacion;
+    }
+
+    private async Task<InvocacionHerramienta> ConfirmarResultadoAsync(Guid oficina, Guid id, Guid token,
+        ResultadoHerramienta? resultado, string? error, CancellationToken ct)
+    {
         db.ChangeTracker.Clear();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await Bloquear(oficina, ct);
         var invocacion = await db.Set<InvocacionHerramienta>().SingleAsync(x => x.OficinaId == oficina && x.Id == id, ct);
-        if (invocacion.Estado != "EN_CURSO" || invocacion.TokenArrendamiento != token) return invocacion;
-        if (resultado is null && error == "PROCESO_NO_INICIADO") invocacion.FallarSinIniciar(token, Ahora);
+        // A late, confirmed result may reconcile an expired lease with its original token.
+        if (invocacion.TokenArrendamiento != token ||
+            invocacion.Estado != "EN_CURSO" && !(invocacion.Estado == "INCIERTA" && invocacion.ErrorCodigo == "ARRENDAMIENTO_VENCIDO"))
+            return invocacion;
+        if (resultado is null && error == "RESERVA_NO_CONFIRMADA") invocacion.RestablecerReservaNoEjecutada(token);
+        else if (resultado is null && error == "PROCESO_NO_INICIADO") invocacion.FallarSinIniciar(token, Ahora);
         else if (resultado is null) invocacion.MarcarIncierta(token, error ?? "RESULTADO_NO_CONFIRMADO", Ahora);
         else
         {
@@ -246,7 +284,7 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
         var vencidas = await db.Set<InvocacionHerramienta>().Where(x => x.OficinaId == oficina && x.Estado == "EN_CURSO" && x.ArrendamientoHasta <= ahora).ToArrayAsync(ct);
         foreach (var invocacion in vencidas)
         {
-            invocacion.MarcarIncierta(invocacion.TokenArrendamiento, "ARRENDAMIENTO_VENCIDO", ahora);
+            invocacion.MarcarIncierta(invocacion.TokenArrendamiento, "ARRENDAMIENTO_VENCIDO", ahora, conservarToken: true);
             Auditar(invocacion, "HERRAMIENTA_INCIERTA");
         }
         await db.SaveChangesAsync(ct);
@@ -274,7 +312,7 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
     private void Auditar(InvocacionHerramienta invocacion, string tipo)
     {
         var evento = EventoEjecucion.Crear(new(invocacion.EjecucionId, tipo,
-            JsonSerializer.Serialize(new { invocacion.Id, invocacion.Estado, invocacion.HashOperacion })), Ahora);
+            JsonSerializer.Serialize(new { invocacion.Id, invocacion.Estado, invocacion.HashOperacion, invocacion.ErrorCodigo })), Ahora);
         evento.VincularHerramienta(invocacion.Id, invocacion.Version);
         db.Add(evento);
     }
