@@ -161,6 +161,30 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
     private async Task<Ejecucion> Programar(Conversacion c,Guid agent,Guid? task,string type,string key,CancellationToken ct)
     {
         var old=await db.Set<Ejecucion>().SingleOrDefaultAsync(e=>e.ConversacionId==c.Id&&e.ClaveOperacion==key,ct);if(old is not null)return old;
+        Exigir(c.Estado == "ACTIVA", "La conversacion no admite nuevas intervenciones.");
+        if (type == "COORDINACION")
+        {
+            var pendiente = await db.Set<Ejecucion>().OrderBy(x => x.FechaHoraInicio).FirstOrDefaultAsync(x =>
+                x.ConversacionId == c.Id && x.AgenteId == agent && x.Tipo == type
+                && x.Estado == "PENDIENTE" && x.CheckpointReferencia == null, ct);
+            if (pendiente is not null)
+            {
+                return pendiente;
+            }
+        }
+
+        if (type == "TAREA")
+        {
+            var pendiente = await db.Set<Ejecucion>().FirstOrDefaultAsync(x =>
+                x.ConversacionId == c.Id && x.TareaId == task && x.Tipo == type
+                && (x.Estado == "PENDIENTE" || x.Estado == "EN_CURSO"
+                    || x.Estado == "ESPERANDO_APROBACION"), ct);
+            if (pendiente is not null)
+            {
+                return pendiente;
+            }
+        }
+
         var e=Ejecucion.Crear(new(c.OficinaId,agent,task,"PENDIENTE",null,null,null),Ahora);
         e.ConfigurarOrquestacion(c.SolicitudId,c.Id,type,key,null,null,null);db.Add(e);await db.SaveChangesAsync(ct);return e;
     }

@@ -17,6 +17,14 @@ public sealed class Solicitud : IRegistro<Guid, SolicitudDatos>
 
     internal void Identificar(Guid id) { ReglasRegistro.Identificador(id, nameof(id)); Id = id; }
 
+    internal void RestaurarRevision(DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(PoliticaOrquestacionId.HasValue && Estado == "EN_CURSO",
+            "La solicitud no admite restaurar la revision.");
+        Estado = "EN_REVISION";
+        FechaModificacion = ahora;
+    }
+
     private Solicitud()
     {
     }

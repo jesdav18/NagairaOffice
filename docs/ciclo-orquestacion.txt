@@ -1,0 +1,59 @@
+CICLO DE ORQUESTACION - REVISION DEL MOTOR
+
+Alcance
+Cambios de dominio y coordinacion sobre las entidades y contratos existentes.
+Sin cambios de ER, migraciones, sentencias SQL, limites, presupuestos,
+instrucciones de agentes, controllers o Startup.
+
+Inconsistencias corregidas
+La delegacion programaba inmediatamente otra llamada del coordinador.
+La decision bloquear se aplicaba a toda la conversacion sin considerar
+ejecuciones ni aprobaciones pendientes.
+Un error de una ejecucion detenia tambien el trabajo independiente.
+Las tareas permanecian PENDIENTE mientras su ejecucion estaba EN_CURSO.
+Habia intervenciones duplicadas u obsoletas que podian consumir otra llamada.
+Reanudar podia perder el estado de revision o intentar procesar una
+herramienta cuya aprobacion seguia pendiente.
+La suspension convertia situaciones terminales en pausas o nuevas colas.
+
+Reglas del ciclo
+La IA propone; CicloOrquestacion valida con tareas, dependencias, ejecuciones
+y aprobaciones actuales dentro de la transaccion de la conversacion.
+Esperar cierra una intervencion tecnica y mantiene activa la conversacion.
+No equivale a aceptar una tarea ni a terminar la solicitud.
+Delegar habilita la tarea y no programa otra consulta solo para esperar.
+Los resultados se someten a la revision configurada; una decision de revision
+habilita dependencias y programa coordinacion cuando hay algo que decidir.
+Las coordinaciones pendientes se consolidan antes de iniciar otra llamada.
+Las respuestas obsoletas se conservan; si solo falta trabajo en curso,
+se espera sin volver a consultar al modelo.
+
+Una propuesta de bloqueo o entrega final del coordinador con trabajo
+pendiente se convierte en espera y se registra la decision aplicada.
+Los errores reales se conservan en la ejecucion y como incidencias.
+Una tarea fallida o bloqueada no paraliza las otras tareas que pueden avanzar.
+Cuando no queda trabajo habilitado ni una decision externa esperable,
+el impedimento se presenta en la solicitud conservando sus causas.
+
+Pausar conserva resultados, aprobaciones y trabajo pendiente.
+Reanudar no convierte un resultado incierto en exito ni reenvia operaciones.
+Cancelar impide nuevas decisiones y conserva los resultados ya registrados.
+COMPLETADA es cierre tecnico; ACEPTADA requiere la aprobacion del entregable.
+La entrega final exige tareas aceptadas. La aprobacion valida el estado
+actual de la tarea para impedir la aceptacion de revisiones obsoletas.
+
+Duplicacion
+Se evita programar simultaneamente la misma tarea y se consolidan
+coordinaciones pendientes. Un encargo con el mismo agente, descripcion,
+criterios y dependencias se reconoce sin crear otra tarea.
+Se normalizan espacios y representacion Unicode. No se afirma equivalencia
+semantica entre encargos redactados de formas distintas.
+
+Limitaciones y comprobacion
+Solo revision estatica y compilacion. No se crearon, ejecutaron ni eliminaron
+pruebas automatizadas y no se ejecutaron solicitudes reales.
+No se corrigieron registros historicos ni se modifico la base de datos.
+Los resultados externos realmente inciertos siguen necesitando conciliacion;
+la espera del coordinador no liquida consumos ni libera escrituras inciertas.
+La validacion funcional corresponde al usuario desde la interfaz tras cargar
+esta version de la API. La compilacion no acredita el exito de una solicitud.

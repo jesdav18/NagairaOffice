@@ -15,6 +15,22 @@ public sealed class Tarea : IRegistro<Guid, TareaDatos>
         IndiceEnDecision = indiceEnDecision;
     }
 
+    internal void TransicionarOrquestacion(string estado, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(MensajeOrigenId.HasValue && Activo,
+            "La tarea no pertenece al flujo de orquestacion.");
+        var permitido = Estado == estado || (Estado, estado) switch
+        {
+            ("PENDIENTE", "EN_CURSO" or "BLOQUEADA" or "FALLIDA" or "PAUSADA") => true,
+            ("EN_CURSO", "BLOQUEADA" or "FALLIDA" or "PAUSADA" or "PENDIENTE") => true,
+            ("PAUSADA", "PENDIENTE" or "BLOQUEADA" or "FALLIDA") => true,
+            _ => false
+        };
+        ReglasRegistro.Requerir(permitido, $"Transicion de tarea invalida: {Estado} -> {estado}.");
+        Estado = estado;
+        FechaModificacion = ahora;
+    }
+
     private Tarea()
     {
     }

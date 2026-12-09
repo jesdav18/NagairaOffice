@@ -8,6 +8,7 @@ using Nagaira.Office.Features.InvocacionesHerramientas.Domain;
 using Nagaira.Office.Features.LlamadasModelo.Domain.Entities;
 using Nagaira.Office.Features.Mensajes.Domain.Entities;
 using Nagaira.Office.Features.Router.Domain;
+using Nagaira.Office.Features.Orquestacion.Domain;
 using Nagaira.Office.Features.ProveedorCredenciales.Domain.Entities;
 
 namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
@@ -105,8 +106,9 @@ public sealed partial class OrquestacionRepository
         await Bloquear(c.Id, ct);
         var actual = await db.Set<Conversacion>().AsNoTracking().SingleAsync(x => x.Id == c.Id, ct);
         if (actual.Estado == "ACTIVA" && e.Estado == "EN_CURSO") return;
-        var estado = actual.Estado == "CANCELADA" ? "CANCELADA" : actual.Estado == "ACTIVA" ? "PENDIENTE" : "PAUSADA";
+        var estado = CicloOrquestacion.EstadoTrasSuspension(actual.Estado, e.Estado);
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"={estado},"TokenArrendamiento"=NULL,"ArrendamientoHasta"=NULL WHERE "Id"={e.Id} AND "TokenArrendamiento"={e.TokenArrendamiento}""", ct);
+        await CompletarFechaCierre(e.Id, ct);
         await Evento(e, estado == "PAUSADA" ? "PAUSA" : "FIN", estado, ct);
         await tx.CommitAsync(ct);
     }
@@ -233,7 +235,10 @@ public sealed partial class OrquestacionRepository
             if (espera is not null) motivo += " Motivo de espera: " + espera;
         }
         await Evento(e, estado == "PAUSADA" ? "PAUSA" : "FIN", motivo, ct);
-        if (c.Estado == "ACTIVA") await BloquearConversacion(c, motivo, ct);
+        if (c.Estado == "ACTIVA")
+        {
+            await PropagarIncidencia(c, e, motivo, ct);
+        }
         await tx.CommitAsync(ct);
     }
 }

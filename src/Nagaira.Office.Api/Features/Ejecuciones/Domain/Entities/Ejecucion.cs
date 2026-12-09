@@ -29,6 +29,39 @@ public sealed class Ejecucion : IRegistro<Guid, EjecucionDatos>
         FechaHoraPausa = fechaHoraPausa;
     }
 
+    internal void CerrarIntervencion(string estado, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(ConversacionId.HasValue && Activo,
+            "La ejecucion no pertenece a una conversacion activa.");
+        ReglasRegistro.Requerir(Estado is "PENDIENTE" or "EN_CURSO" or "PAUSA_SOLICITADA"
+            or "PAUSADA" or "ESPERANDO_APROBACION",
+            "Una ejecucion terminada no puede cambiar su resultado.");
+        ReglasRegistro.Requerir(estado is "COMPLETADA" or "BLOQUEADA" or "FALLIDA" or "CANCELADA",
+            "Estado de cierre invalido.");
+        Estado = estado;
+        FechaHoraFin = ahora;
+        TokenArrendamiento = null;
+        ArrendamientoHasta = null;
+        FechaHoraPausa = null;
+    }
+
+    internal void CompletarFechaCierre(DateTimeOffset ahora)
+    {
+        if (Estado is "COMPLETADA" or "FALLIDA" or "BLOQUEADA" or "INCIERTA" or "CANCELADA"
+            && TokenArrendamiento is null)
+        {
+            FechaHoraFin ??= ahora;
+        }
+    }
+
+    internal void ConservarEsperaAprobacion()
+    {
+        ReglasRegistro.Requerir(Estado == "PENDIENTE" && TokenArrendamiento is null,
+            "La espera de aprobacion se restaura antes de adquirir un turno.");
+        Estado = "ESPERANDO_APROBACION";
+        FechaHoraPausa = null;
+    }
+
     private Ejecucion()
     {
     }

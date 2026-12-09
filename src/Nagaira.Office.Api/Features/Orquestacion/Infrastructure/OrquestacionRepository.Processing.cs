@@ -59,6 +59,13 @@ public sealed partial class OrquestacionRepository
         e=await db.Set<Ejecucion>().AsNoTracking().SingleAsync(x=>x.Id==id,ct);
         var c=await db.Set<Conversacion>().AsNoTracking().SingleOrDefaultAsync(x=>x.Id==e.ConversacionId,ct);
         if(c is null||e.Estado!="PENDIENTE"||c.Estado!="ACTIVA")return null;
+        if (!await PrepararIntervencion(c, e, ct))
+        {
+            await tx.CommitAsync(ct);
+            db.ChangeTracker.Clear();
+            return null;
+        }
+
         var p=await Politica(c.PoliticaOrquestacionId,ct);
         var office=await db.Oficinas.AsNoTracking().SingleAsync(x=>x.Id==e.OficinaId,ct);var live=await Politica(office.PoliticaOrquestacionId,ct);
         if(!p.Activo||!live.Activo)return null;
@@ -67,6 +74,7 @@ public sealed partial class OrquestacionRepository
         if(e.Tipo=="COORDINACION"&&await active.AnyAsync(x=>x.ConversacionId==c.Id&&x.Tipo=="COORDINACION",ct))return null;
         var token=Guid.NewGuid();var until=Ahora.AddSeconds(p.TiempoMaximoProcesamientoSegundos);
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"='EN_CURSO',"TokenArrendamiento"={token},"ArrendamientoHasta"={until},"FechaHoraPausa"=NULL,"FechaHoraReanudacion"=CASE WHEN "CheckpointReferencia" IS NULL THEN "FechaHoraReanudacion" ELSE {Ahora} END WHERE "Id"={id} AND "Estado"='PENDIENTE'""",ct);
+        await MarcarTareaEnCurso(e, ct);
         await Evento(e,"INICIO","Turno adquirido: "+token,ct);await tx.CommitAsync(ct);db.ChangeTracker.Clear();
         return await db.Set<Ejecucion>().AsNoTracking().SingleAsync(x=>x.Id==id,ct);
     }
@@ -86,12 +94,17 @@ public sealed partial class OrquestacionRepository
             var claves = llamadas.Select(l => "respuesta-modelo:" + l.Id).ToArray();
             response |= await db.Set<Artefacto>().AnyAsync(a => a.EjecucionId == e.Id && a.HashContenido != null && claves.Contains(a.Nombre), ct);
             var c=await db.Set<Conversacion>().AsNoTracking().SingleAsync(x=>x.Id==e.ConversacionId,ct);
-            var state=c.Estado=="CANCELADA"?"CANCELADA":sent&&!response?"INCIERTA":c.Estado=="PAUSADA"?"PAUSADA":"PENDIENTE";
+            var state = c.Estado == "CANCELADA" ? "CANCELADA" : sent && !response
+                ? "INCIERTA" : CicloOrquestacion.EstadoTrasSuspension(c.Estado, e.Estado);
             await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"={state},"TokenArrendamiento"=NULL,"ArrendamientoHasta"=NULL WHERE "Id"={e.Id}""",ct);
             if (state is "CANCELADA" or "INCIERTA")
                 await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "FechaHoraFin"={Ahora} WHERE "Id"={e.Id}""", ct);
             await Evento(e,"RECUPERACION",state,ct);
-            if(state=="INCIERTA")await BloquearConversacion(c,"Llamada sin resultado confirmado; no se repetira automaticamente.",ct);
+            if (state == "INCIERTA")
+            {
+                await PropagarIncidencia(c, e,
+                    "Llamada sin resultado confirmado; no se repetira automaticamente.", ct);
+            }
             await tx.CommitAsync(ct);db.ChangeTracker.Clear();
         }
     }
@@ -200,7 +213,9 @@ public sealed partial class OrquestacionRepository
         var state=current.Estado=="CANCELADA"?"CANCELADA":uncertain?"INCIERTA":"FALLIDA";
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"={state},"FechaHoraFin"={Ahora},"TokenArrendamiento"=NULL,"ArrendamientoHasta"=NULL WHERE "Id"={e.Id}""",ct);
         await Evento(e,"FIN",reason,ct);var c=await db.Set<Conversacion>().SingleAsync(x=>x.Id==e.ConversacionId,ct);
-        if(c.Estado!="CANCELADA")await BloquearConversacion(c,reason,ct);await tx.CommitAsync(ct);db.ChangeTracker.Clear();
+        await PropagarIncidencia(c, e, reason, ct);
+        await tx.CommitAsync(ct);
+        db.ChangeTracker.Clear();
     }
     private async Task BloquearConversacion(Conversacion c,string reason,CancellationToken ct)
     {

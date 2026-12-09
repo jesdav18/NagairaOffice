@@ -34,16 +34,48 @@ public sealed partial class OrquestacionRepository
             using var data=JsonDocument.Parse(input.Contenido);
             if(data.RootElement.GetProperty("version").GetInt64()!=s!.Version){
                 await Evento(e,"DECISION_OBSOLETA","Se conserva la respuesta; se vuelve a evaluar el estado actual.",ct);
-                await TerminarEjecucion(e,ct);await Programar(c,e.AgenteId,null,"COORDINACION","reevaluar:"+e.Id,ct);await tx.CommitAsync(ct);return;
+                var estadoActual = await CargarCiclo(c, ct);
+                if (CicloOrquestacion.DebeEsperarCoordinacion(estadoActual, e))
+                {
+                    await RegistrarEsperaResultados(c, e, null, response, ct);
+                }
+                else
+                {
+                    await TerminarEjecucion(e, ct);
+                    await Programar(c, e.AgenteId, null, "COORDINACION", "reevaluar:" + e.Id, ct);
+                }
+
+                await tx.CommitAsync(ct);
+                return;
             }
         }
         var d=ReglasDecision.Leer(response.Contenido);
         await UsuarioActivo(c.OficinaId,c.UsuarioCreadorId!.Value,ct);
+        var estadoCiclo = await CargarCiclo(c, ct);
+        d = CicloOrquestacion.ValidarDecision(d, e, coordinator, estadoCiclo);
+        if (d.Accion == "esperar")
+        {
+            await RegistrarEsperaResultados(c, e, d, response, ct);
+            await tx.CommitAsync(ct);
+            return;
+        }
+
+        if (d.Accion == "bloquear")
+        {
+            await CerrarDecisionBloqueada(c, e, response, d.Texto!, ct);
+            await tx.CommitAsync(ct);
+            return;
+        }
+
         switch(d.Accion)
         {
             case "incorporar":
                 Exigir(coordinator,"Solo el coordinador puede incorporar participantes al plan.");await Permiso(c.OficinaId,e.AgenteId,"ORQUESTAR",ct);
-                await Permiso(c.OficinaId,d.AgenteId!.Value,"EJECUTAR_TAREA",ct);await Incorporar(c,d.AgenteId.Value,d.Texto!,response.Id,ct);
+                await Permiso(c.OficinaId,d.AgenteId!.Value,"EJECUTAR_TAREA",ct);
+                Exigir(!await db.Set<SolicitudAgente>().AnyAsync(x => x.SolicitudId == c.SolicitudId
+                    && x.AgenteId == d.AgenteId && x.EstadoParticipacion == "ACTIVA", ct),
+                    "El agente ya participa en la solicitud. Decide el siguiente paso sin incorporarlo otra vez.");
+                await Incorporar(c,d.AgenteId.Value,d.Texto!,response.Id,ct);
                 await Programar(c,e.AgenteId,null,"COORDINACION","seguir:"+e.Id,ct);break;
             case "delegar":
                 Exigir(coordinator,"Solo el coordinador puede crear tareas.");await Permiso(c.OficinaId,e.AgenteId,"ORQUESTAR",ct);
@@ -52,12 +84,16 @@ public sealed partial class OrquestacionRepository
                 await Incorporar(c,d.AgenteId.Value,"Resolver el encargo delegado",response.Id,ct);
                 var t=Tarea.Crear(new(c.OficinaId,s!.Id,null,d.AgenteId,d.Texto![..Math.Min(160,d.Texto!.Length)],d.Texto,0,"PENDIENTE",null),Ahora);
                 t.ConfigurarOrquestacion(d.Criterios,response.Id,0);db.Add(t);await db.SaveChangesAsync(ct);
-                foreach(var predecessor in d.Dependencias??[]){
+                foreach(var predecessor in (d.Dependencias ?? []).Distinct()){
                     Exigir(await db.Set<Tarea>().AnyAsync(x=>x.Id==predecessor&&x.SolicitudId==s!.Id,ct),"Dependencia fuera de la solicitud.");
                     var dependency=DependenciaTarea.Crear(new(c.OficinaId,t.Id,predecessor,"ACEPTADA",s.Id),Ahora);
                     await grafos.ValidarDependenciaAsync(dependency,ct);db.Add(dependency);await db.SaveChangesAsync(ct);
                 }
-                await HabilitarTareas(c,ct);await Programar(c,e.AgenteId,null,"COORDINACION","plan:"+e.Id,ct);break;
+                await HabilitarTareas(c, ct);
+                await Mensaje(c, null, null, e.AgenteId, e.Id, t.Id, "ESPERA_RESULTADOS",
+                    "La coordinacion espera el resultado y la revision del encargo delegado.",
+                    "espera-resultados:" + e.Id, ct);
+                break;
             case "corregir":
                 Exigir(coordinator,"Solo el coordinador puede solicitar correcciones.");await Permiso(c.OficinaId,e.AgenteId,"ORQUESTAR",ct);
                 var correction=await db.Set<Tarea>().AsNoTracking().SingleOrDefaultAsync(t=>t.Id==d.TareaId&&t.SolicitudId==s!.Id,ct)??throw new DomainValidationException("Tarea fuera de la solicitud.");
@@ -99,9 +135,6 @@ public sealed partial class OrquestacionRepository
                 Exigir(approval.SolicitudId==c.SolicitudId&&c.SolicitudId!=null&&approval.AgenteAprobadorId==e.AgenteId,"Este agente no es el revisor asignado.");
                 await Permiso(c.OficinaId,e.AgenteId,"REVISAR",ct);await Permiso(c.OficinaId,e.AgenteId,"ACEPTAR",ct);
                 await Resolver(c,approval,d.Accion=="aprobar",d.Texto!,null,e.AgenteId,ct);break;
-            case "esperar":
-                Exigir(await db.Set<Ejecucion>().AnyAsync(x=>x.ConversacionId==c.Id&&x.Id!=e.Id&&(x.Estado=="PENDIENTE"||x.Estado=="EN_CURSO"),ct)||await db.Set<Aprobacion>().AnyAsync(a=>a.SolicitudId==c.SolicitudId&&c.SolicitudId!=null&&a.Estado=="PENDIENTE",ct),"No hay operaciones pendientes que justifiquen esperar.");break;
-            case "bloquear":await BloquearConversacion(c,d.Texto!,ct);break;
         }
         // Solo se registra despues de aplicar la decision; las obsoletas y rechazadas no llegan aqui.
         var tareaCreada = d.Accion == "delegar"
@@ -146,6 +179,7 @@ public sealed partial class OrquestacionRepository
         Exigir(!string.IsNullOrWhiteSpace(reason),"Explica la decision.");
         var target=approve?"APROBADA":"RECHAZADA";
         if(a.Estado!="PENDIENTE"){Exigir(a.Estado==target&&a.UsuarioAprobadorId==user&&a.AgenteAprobadorId==agent&&a.Motivo==reason,"La aprobacion ya tiene otra decision.");return;}
+        CicloOrquestacion.ValidarRevision(a, await CargarCiclo(c, ct));
         var p=await Politica(c.PoliticaOrquestacionId,ct);
         Exigir(agent is null||!p.ExigirRevisorDistinto||a.AgenteSolicitanteId!=agent,"El productor no puede autoaprobarse.");
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Aprobaciones" SET "Estado"={target},"Motivo"={reason},"FechaDecision"={Ahora},"UsuarioAprobadorId"={user},"AgenteAprobadorId"={agent} WHERE "Id"={a.Id} AND "Estado"='PENDIENTE'""",ct);
@@ -166,8 +200,7 @@ public sealed partial class OrquestacionRepository
             var origin=await db.Set<Ejecucion>().AsNoTracking().SingleAsync(x=>x.Id==a.EjecucionId,ct);
             await Programar(c,origin.AgenteId,origin.TareaId,origin.Tipo!,"autorizacion:"+a.Id,ct);
         }else if(c.SolicitudId.HasValue&&!(a.Accion=="ACEPTAR_SOLICITUD"&&approve)){
-            var s=await db.Set<Solicitud>().AsNoTracking().SingleAsync(x=>x.Id==c.SolicitudId,ct);
-            await Programar(c,s.AgenteOrquestadorId!.Value,null,"COORDINACION","aprobacion:"+a.Id,ct);
+            await CoordinarTrasRevision(c, a, ct);
         }
     }
     public async Task Aprobar(Guid office,Guid user,Guid id,ResolverAprobacion decision,CancellationToken ct)
@@ -216,6 +249,7 @@ public sealed partial class OrquestacionRepository
         }
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Conversaciones" SET "Estado"={status},"FechaModificacion"={Ahora} WHERE "Id"={c.Id}""",ct);
         if(c.SolicitudId.HasValue){var state=status=="ACTIVA"?"EN_CURSO":status;await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Solicitudes" SET "Estado"={state},"Version"="Version"+1,"FechaModificacion"={Ahora} WHERE "Id"={c.SolicitudId}""",ct);}
+        await SincronizarControl(c, action, ct);
         foreach(var e in executions.Where(e=>e.Estado is "PENDIENTE" or "EN_CURSO" or "PAUSADA"))await Evento(e,action=="pausar"&&e.Estado=="EN_CURSO"?"PAUSA_SOLICITADA":action.ToUpperInvariant(),"Control del usuario",ct);
         await tx.CommitAsync(ct);db.ChangeTracker.Clear();
     }
