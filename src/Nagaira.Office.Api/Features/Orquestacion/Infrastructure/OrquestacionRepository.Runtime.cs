@@ -201,7 +201,7 @@ public sealed partial class OrquestacionRepository
         }
         var mensaje = await Mensaje(c, null, null, e.AgenteId, e.Id, e.TareaId, tipo, texto,
             $"observacion-runtime:{e.Id}:{paso.Ciclo}", ct);
-        var formato = invocacion.HasValue || tipo == "ERROR_RUNTIME" ? "JSON" : "TEXTO";
+        var formato = invocacion.HasValue || tipo is "ERROR_RUNTIME" or "RESULTADO_CONTEXTO" ? "JSON" : "TEXTO";
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Mensajes" SET "InvocacionHerramientaId"={invocacion},"FormatoContenido"={formato} WHERE "Id"={mensaje.Id}""", ct);
         await ConfirmarCheckpointSesion(e, mensaje, ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "CheckpointReferencia"={"mensaje:" + mensaje.Id} WHERE "Id"={e.Id}""", ct);

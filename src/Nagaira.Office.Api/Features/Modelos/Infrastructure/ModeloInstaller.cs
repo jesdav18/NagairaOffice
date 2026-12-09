@@ -18,5 +18,6 @@ public sealed class ModeloInstaller : IInstaller
         services.AddScoped<IModeloDomainService, ModeloDomainService>();
         services.AddScoped<IModeloRepository, ModeloRepository>();
         services.AddSingleton<IModeloMapper, ModeloMapper>();
+        services.AddSingleton<IReglasRuntimeModelo, ReglasRuntimeModelo>();
     }
 }

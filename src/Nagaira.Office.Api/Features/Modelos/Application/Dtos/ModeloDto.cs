@@ -16,4 +16,5 @@ public sealed record ModeloDto(
     DateTimeOffset? FechaUltimaSincronizacion,
     string OrigenDatos,
     string? Moneda = null,
-    long? UnidadPrecioTokens = null);
+    long? UnidadPrecioTokens = null,
+    Nagaira.Office.Features.Modelos.Domain.ConfiguracionRuntimeModelo? ConfiguracionRuntime = null);

@@ -61,6 +61,20 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
         DecisionHerramientaRuntime? decision;
         try
         {
+            var consulta = ConsultaContexto.Leer(paso.Respuesta!);
+            if (consulta is not null)
+            {
+                if (paso.LimiteProcesamientoAlcanzado)
+                {
+                    await repository.BloquearAsync(paso,
+                        "Se alcanzo el limite de procesamiento antes de consultar el contexto.", false, ct);
+                    return false;
+                }
+
+                await repository.ConsultarContextoAsync(paso, consulta, ct);
+                return true;
+            }
+
             decision = DecisionRuntime.Leer(paso.Respuesta!, paso.EntradaPersistida);
         }
         catch (DomainValidationException ex)

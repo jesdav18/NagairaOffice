@@ -16,6 +16,8 @@ public interface IRuntimeRepository
     Task<PasoRuntime?> CargarPasoAsync(Guid ejecucion, Guid token, IReadOnlyCollection<string> adaptadores, CancellationToken ct);
     Task GuardarRespuestaAsync(PasoRuntime paso, string respuesta, CancellationToken ct);
     Task ObservarAsync(PasoRuntime paso, string tipo, string texto, Guid? invocacion, CancellationToken ct);
+    Task ConsultarContextoAsync(PasoRuntime paso,
+        Nagaira.Office.Features.AgentRuntime.Domain.ConsultaContexto consulta, CancellationToken ct);
     Task ResultadoAsync(PasoRuntime paso, InvocacionHerramienta invocacion, CancellationToken ct);
     Task EsperarCapacidadAsync(PasoRuntime paso, string motivo, CancellationToken ct);
     Task EsperarAsync(PasoRuntime paso, Guid invocacion, CancellationToken ct);

@@ -32,8 +32,11 @@ namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 
 public sealed partial class OrquestacionRepository(OfficeDbContext db,
     IntegridadGrafoTareas grafos, IOptions<CatalogoOptions> acceso, TimeProvider reloj, RuntimeAgentes runtime, RegistroRecuperacion? recuperacion = null,
-    ICicloOrquestacion? ciclo = null, IPlanificadorDelegacion? planificador = null, IContextoOperativo? contexto = null, IRecuperacionOperativa? reactivacion = null):IOrquestacionRepository, IProcesoOrquestacionRepository
+    ICicloOrquestacion? ciclo = null, IPlanificadorDelegacion? planificador = null, IContextoOperativo? contexto = null, IRecuperacionOperativa? reactivacion = null, ILecturaContexto? lectura = null,
+    IOptions<RouterOptions>? opcionesRouter = null):IOrquestacionRepository, IProcesoOrquestacionRepository
 {
+    private readonly ILecturaContexto lecturaContexto = lectura
+        ?? new LecturaContexto(new ContadorTokens(), contexto ?? new ContextoOperativo(new ContadorTokens()));
     private readonly IRecuperacionOperativa recuperacionOperativa = reactivacion ?? new RecuperacionOperativa();
     private readonly IContextoOperativo contextoOperativo = contexto ?? new ContextoOperativo(new ContadorTokens());
     private readonly IPlanificadorDelegacion planes = planificador ?? new PlanificadorDelegacion();
@@ -175,7 +178,7 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
             mensajes=await db.Set<Mensaje>().Where(m=>m.ConversacionId==c.Id&&m.Tipo!="ENTRADA").OrderBy(m=>m.Secuencia).ToArrayAsync(ct),
             aprobaciones=await db.Set<Aprobacion>().Where(a=>db.Set<Ejecucion>().Any(e=>e.Id==a.EjecucionId&&e.ConversacionId==c.Id)).ToArrayAsync(ct),
             artefactos = await db.Set<Artefacto>().AsNoTracking()
-                .Where(a => a.OficinaId == office
+                .Where(a => a.OficinaId == office && !a.Nombre.StartsWith("archivo-contexto:")
                     && (c.SolicitudId != null && a.SolicitudId == c.SolicitudId
                         || db.Set<Ejecucion>().Any(e => e.Id == a.EjecucionId && e.ConversacionId == c.Id)))
                 .ToArrayAsync(ct)

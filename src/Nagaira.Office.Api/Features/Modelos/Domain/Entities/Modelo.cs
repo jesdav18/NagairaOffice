@@ -38,6 +38,8 @@ public sealed class Modelo : IRegistro<Guid, ModeloDatos>
 
     public long? UnidadPrecioTokens { get; private set; }
 
+    public string? ConfiguracionRuntime { get; private set; }
+
     public Guid Clave => Id;
 
     public bool Disponible => Activo;
@@ -85,6 +87,7 @@ public sealed class Modelo : IRegistro<Guid, ModeloDatos>
         OrigenDatos = datos.OrigenDatos.Trim();
         Moneda = datos.Moneda?.Trim().ToUpperInvariant();
         UnidadPrecioTokens = datos.UnidadPrecioTokens;
+        ConfiguracionRuntime = ConfiguracionRuntimeModelo.Leer(datos.ConfiguracionRuntime)?.Serializar();
     }
 
     private static void Validar(ModeloDatos datos)

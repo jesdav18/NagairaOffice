@@ -14,4 +14,5 @@ public sealed record ModeloDatos(
     DateTimeOffset? FechaUltimaSincronizacion,
     string OrigenDatos,
     string? Moneda = null,
-    long? UnidadPrecioTokens = null);
+    long? UnidadPrecioTokens = null,
+    string? ConfiguracionRuntime = null);

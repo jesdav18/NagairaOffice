@@ -502,3 +502,10 @@ erDiagram
         uuid InvocacionHerramientaId FK
         timestamptz Fecha
     }
+
+
+    Modelos ||--o{ LlamadasModelo : tarifa_aplicada_por_intento
+    Modelos {
+        uuid Id PK
+        jsonb ConfiguracionRuntime
+    }

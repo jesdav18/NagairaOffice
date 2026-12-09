@@ -12,8 +12,10 @@ public interface IContadorTokens
 
 public sealed class ContadorTokens : IContadorTokens
 {
-    private static readonly Lazy<TiktokenTokenizer> Tokenizador = new(
+    private static readonly Lazy<TiktokenTokenizer> O200k = new(
         () => TiktokenTokenizer.CreateForEncoding("o200k_base"));
+    private static readonly Lazy<TiktokenTokenizer> Cl100k = new(
+        () => TiktokenTokenizer.CreateForEncoding("cl100k_base"));
 
     public MedicionTokens Medir(SolicitudRouter solicitud)
     {
@@ -24,6 +26,23 @@ public sealed class ContadorTokens : IContadorTokens
             objetoJson = solicitud.RequiereObjetoJson,
             solicitud.Funciones
         });
-        return new(Tokenizador.Value.CountTokens(contenido), "o200k_base", true);
+        var configuracion = solicitud.ConfiguracionRuntime
+            ?? new Nagaira.Office.Features.Modelos.Domain.ConfiguracionRuntimeModelo();
+        configuracion.Validar();
+        var tokenizador = configuracion.Codificacion == "cl100k_base" ? Cl100k.Value : O200k.Value;
+        decimal entrada;
+        try
+        {
+            entrada = decimal.Ceiling(tokenizador.CountTokens(contenido)
+                * configuracion.FactorEstimacionEntrada + configuracion.TokensAdicionalesEntrada);
+        }
+        catch (OverflowException)
+        {
+            throw new Nagaira.Office.Features.Shared.Domain.DomainValidationException(
+                "La configuracion de tokenizacion excede el rango admitido.");
+        }
+        Nagaira.Office.Features.Shared.Domain.ReglasRegistro.Requerir(entrada <= long.MaxValue,
+            "La configuracion de tokenizacion excede el rango admitido.");
+        return new((long)entrada, configuracion.Codificacion, true);
     }
 }

@@ -10,6 +10,6 @@ public static class SincronizacionModelos
             descubierto.Descripcion ?? modelo?.Descripcion, descubierto.Identificador,
             modelo?.CostoEntrada, modelo?.CostoSalida, descubierto.VentanaContexto ?? modelo?.VentanaContexto,
             descubierto.MaxTokensSalida ?? modelo?.MaxTokensSalida, modelo?.CalidadEstimada,
-            fecha, conexion.Codigo, modelo?.Moneda, modelo?.UnidadPrecioTokens);
+            fecha, conexion.Codigo, modelo?.Moneda, modelo?.UnidadPrecioTokens, modelo?.ConfiguracionRuntime);
     }
 }

@@ -32,6 +32,7 @@ public sealed partial class OrquestacionRepository
                 modelo.Identificador,
                 modelo.VentanaContexto,
                 modelo.MaxTokensSalida,
+                modelo.ConfiguracionRuntime,
                 asignacion.Prioridad,
                 asignacion.Predeterminado
             }).AsNoTracking().ToArrayAsync(ct);

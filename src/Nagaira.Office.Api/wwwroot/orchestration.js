@@ -60,6 +60,45 @@ function traceMarkup(data) {
     </details>`).join("")}
   </details>`;
 }
+function tariffHistoryMarkup(data) {
+  const calls = data.llamadasModelo || [];
+  const inputs = new Map((data.artefactos || [])
+    .filter(item => item.nombre?.startsWith("entrada-modelo:"))
+    .map(item => [item.nombre.slice("entrada-modelo:".length), readJson(item.ubicacion?.slice(5))]));
+  const receipts = new Map((data.eventos || [])
+    .filter(item => item.tipo === "CONSUMO_MODELO")
+    .map(item => readJson(item.detalle))
+    .filter(Boolean)
+    .map(item => [item.llamadaId, item.detalle]));
+  return `<details><summary>Tarifas y consumo historico por intento</summary>
+    <p>Estos valores corresponden al momento de cada llamada. Editar el modelo no modifica las liquidaciones anteriores.</p>
+    ${calls.map(call => {
+      const input = inputs.get(call.id);
+      const receipt = receipts.get(call.id);
+      const tariff = input?.tarifa || receipt;
+      const runtime = input?.configuracionRuntime || receipt?.configuracionRuntime;
+      return `<details><summary>${esc(call.modelo)} - intento ${esc(call.numeroIntento)} - ${esc(call.id)}</summary>
+        ${tariff ? `<dl>
+          <dt>Precio base de entrada</dt><dd>${number(tariff.PrecioEntrada)}</dd>
+          <dt>Precio de salida</dt><dd>${number(tariff.PrecioSalida)}</dd>
+          <dt>Unidad de precio</dt><dd>${number(tariff.UnidadPrecioTokens)} tokens / ${esc(tariff.Moneda)}</dd>
+          <dt>Multiplicador de lectura de cache</dt><dd>${number(tariff.MultiplicadorCacheLectura)}</dd>
+          <dt>Multiplicador de escritura de cache</dt><dd>${number(tariff.MultiplicadorCacheEscritura)}</dd>
+          <dt>Tokens leidos de cache</dt><dd>${number(receipt?.TokensCacheLectura)}</dd>
+          <dt>Tokens escritos en cache</dt><dd>${number(receipt?.TokensCacheEscritura)}</dd>
+          <dt>Maximo de entrada cubierto por la tarifa</dt><dd>${number(tariff.MaxEntradaTarifa)}</dd>
+          <dt>Factor de estimacion</dt><dd>${number(runtime?.FactorEstimacionEntrada)}</dd>
+          <dt>Margen de entrada</dt><dd>${number(runtime?.TokensAdicionalesEntrada)} tokens</dd>
+          <dt>Referencia tarifaria</dt><dd>${esc(runtime?.ReferenciaTarifa || "Sin referencia registrada")}</dd>
+          <dt>Origen de configuracion</dt><dd>${esc(input?.origenConfiguracion || receipt?.origenConfiguracion || "Registro historico")}</dd>
+          <dt>Codificacion estimada</dt><dd>${esc(input?.medicion?.Codificacion || "No registrada")}</dd>
+        </dl>` : "<p>Esta llamada historica no tiene una instantanea tarifaria disponible.</p>"}
+        ${receipt?.motivoCostoDesconocido ? `<p>${esc(receipt.motivoCostoDesconocido)}</p>` : ""}
+        ${receipt?.huellaTarifa ? `<p>Huella de tarifa: <code>${esc(receipt.huellaTarifa)}</code></p>` : ""}
+      </details>`;
+    }).join("")}
+  </details>`;
+}
 function consumptionMarkup(data) {
  const calls=data.llamadasModelo||[];
  if(!calls.length)return "";
@@ -68,7 +107,7 @@ function consumptionMarkup(data) {
  const open=calls.filter(c=>c.estadoReserva!=="LIQUIDADA"||c.costoTotal==null);
  const currencies=[...new Set(calls.filter(c=>c.costoTotal!=null&&c.estadoReserva==="LIQUIDADA").map(c=>c.moneda||"Moneda no informada"))];
  const costs=currencies.map(currency=>number(calls.filter(c=>(c.moneda||"Moneda no informada")===currency&&c.estadoReserva==="LIQUIDADA").reduce((n,c)=>n+(c.costoTotal??0),0))+" "+currency);
- return `<section class="work-consumption" aria-label="Consumo de modelos"><h4>Consumo de modelos</h4><dl class="work-metrics"><div><dt>Modelo</dt><dd>${esc([...new Set(calls.map(c=>c.modelo))].join(", "))}</dd></div><div><dt>Llamadas</dt><dd>${calls.length}</dd></div><div><dt>Tokens${unknownTokens?" conocidos":" totales"}</dt><dd>${number(knownTokens)}</dd></div><div><dt>Costo liquidado</dt><dd>${esc(costs.join(" + ")||"Sin liquidar")}</dd></div></dl><p>${open.length?`${open.length} llamada(s) con costo pendiente o sin confirmar. El costo liquidado es parcial.`:"Todas las llamadas están liquidadas."}${unknownTokens?" Hay consumos de tokens desconocidos.":""}</p><details><summary>Detalle de las llamadas</summary><div class="work-table"><table><thead><tr><th>Modelo / intento</th><th>Entrada</th><th>Salida</th><th>Costo</th><th>Reserva</th></tr></thead><tbody>${calls.map(c=>`<tr><td>${esc(c.modelo)}<br>Intento ${esc(c.numeroIntento)}${c.errorCodigo?`<br>${esc(c.errorCodigo)}`:""}</td><td>${number(c.tokensEntrada)}</td><td>${number(c.tokensSalida)}</td><td>${number(c.costoTotal)} ${esc(c.moneda||"")}</td><td>${esc(c.estadoReserva||"Sin informar")}</td></tr>`).join("")}</tbody></table></div></details></section>`;
+ return `<section class="work-consumption" aria-label="Consumo de modelos"><h4>Consumo de modelos</h4><dl class="work-metrics"><div><dt>Modelo</dt><dd>${esc([...new Set(calls.map(c=>c.modelo))].join(", "))}</dd></div><div><dt>Llamadas</dt><dd>${calls.length}</dd></div><div><dt>Tokens${unknownTokens?" conocidos":" totales"}</dt><dd>${number(knownTokens)}</dd></div><div><dt>Costo liquidado</dt><dd>${esc(costs.join(" + ")||"Sin liquidar")}</dd></div></dl><p>${open.length?`${open.length} llamada(s) con costo pendiente o sin confirmar. El costo liquidado es parcial.`:"Todas las llamadas están liquidadas."}${unknownTokens?" Hay consumos de tokens desconocidos.":""}</p><details><summary>Detalle de las llamadas</summary><div class="work-table"><table><thead><tr><th>Modelo / intento</th><th>Entrada</th><th>Salida</th><th>Costo</th><th>Reserva</th></tr></thead><tbody>${calls.map(c=>`<tr><td>${esc(c.modelo)}<br>Intento ${esc(c.numeroIntento)}${c.errorCodigo?`<br>${esc(c.errorCodigo)}`:""}</td><td>${number(c.tokensEntrada)}</td><td>${number(c.tokensSalida)}</td><td>${number(c.costoTotal)} ${esc(c.moneda||"")}</td><td>${esc(c.estadoReserva||"Sin informar")}</td></tr>`).join("")}</tbody></table></div></details>${tariffHistoryMarkup(data)}</section>`;
 }
 function toolsMarkup(data) {
  const operations=data.invocaciones||[], artifacts=new Map((data.artefactos||[]).map(a=>[a.id,a])), names=new Map((data.accionesHerramientas||[]).map(a=>[a.id,a.nombre]));

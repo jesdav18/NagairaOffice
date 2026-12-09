@@ -16,16 +16,15 @@ public sealed class SeleccionModelo
     {
         Validar(solicitud, contexto);
         var elegibles = contexto.Modelos.Where(modelo => Compatible(modelo, solicitud));
+        var configurados = elegibles.Where(modelo => AdmiteDatos(politica.Estrategia, modelo.Calidad,
+            modelo.PrecioEntrada, modelo.PrecioSalida, modelo.UnidadPrecioTokens, modelo.Moneda, moneda));
         var ordenados = politica.Estrategia switch
         {
-            "CALIDAD" => elegibles.Where(modelo => modelo.Calidad.HasValue)
-                .OrderByDescending(modelo => modelo.Calidad),
-            "ECONOMIA" => elegibles.Where(modelo => TienePrecio(modelo, moneda))
-                .OrderBy(Precio),
-            "EQUILIBRADO" => elegibles.Where(modelo => modelo.Calidad.HasValue && TienePrecio(modelo, moneda))
-                .OrderByDescending(modelo => Precio(modelo) == 0)
+            "CALIDAD" => configurados.OrderByDescending(modelo => modelo.Calidad),
+            "ECONOMIA" => configurados.OrderBy(Precio),
+            "EQUILIBRADO" => configurados.OrderByDescending(modelo => Precio(modelo) == 0)
                 .ThenByDescending(Balance),
-            "PRIORIDAD" => elegibles.OrderBy(modelo => modelo.Prioridad),
+            "PRIORIDAD" => configurados.OrderBy(modelo => modelo.Prioridad),
             _ => throw new DomainValidationException("Estrategia de enrutamiento no reconocida.")
         };
         var resultado = ordenados.ThenBy(modelo => modelo.Prioridad)
@@ -44,22 +43,47 @@ public sealed class SeleccionModelo
         return resultado;
     }
 
+    public static bool AdmiteDatos(string estrategia, decimal? calidad, decimal? entrada,
+        decimal? salida, long? unidad, string? moneda, string monedaComparacion)
+    {
+        var tienePrecio = entrada is >= 0 && salida is >= 0 && unidad is > 0
+            && !string.IsNullOrWhiteSpace(moneda)
+            && string.Equals(moneda, monedaComparacion, StringComparison.Ordinal);
+        return estrategia switch
+        {
+            "CALIDAD" => calidad.HasValue,
+            "ECONOMIA" => tienePrecio,
+            "EQUILIBRADO" => calidad.HasValue && tienePrecio,
+            "PRIORIDAD" => true,
+            _ => throw new DomainValidationException("Estrategia de enrutamiento no reconocida.")
+        };
+    }
+
     public ConsumoRouter CalcularConsumo(CandidatoModelo modelo, RespuestaProveedor respuesta)
     {
         decimal? costo = null;
+        string? motivoCostoDesconocido = null;
         var lectura = respuesta.TokensCacheLectura ?? 0;
         var escritura = respuesta.TokensCacheEscritura ?? 0;
         if (respuesta.TokensEntrada is >= 0 && respuesta.TokensSalida is >= 0
-            && lectura >= 0 && escritura >= 0 && lectura + escritura <= respuesta.TokensEntrada
+            && lectura >= 0 && escritura >= 0 && (decimal)lectura + escritura <= respuesta.TokensEntrada
             && (respuesta.TarifaSimple || respuesta.TokensCacheLectura.HasValue || respuesta.TokensCacheEscritura.HasValue)
             && (lectura == 0 || modelo.MultiplicadorCacheLectura is >= 0)
             && (escritura == 0 || modelo.MultiplicadorCacheEscritura is >= 0)
             && TienePrecio(modelo, modelo.Moneda))
         {
-            costo = ((respuesta.TokensEntrada.Value - lectura - escritura)
-                + lectura * (modelo.MultiplicadorCacheLectura ?? 0)
-                + escritura * (modelo.MultiplicadorCacheEscritura ?? 0)) * modelo.PrecioEntrada / modelo.UnidadPrecioTokens
-                + respuesta.TokensSalida.Value * modelo.PrecioSalida / modelo.UnidadPrecioTokens;
+            try
+            {
+                costo = ((respuesta.TokensEntrada.Value - lectura - escritura)
+                    + lectura * (modelo.MultiplicadorCacheLectura ?? 0)
+                    + escritura * (modelo.MultiplicadorCacheEscritura ?? 0))
+                    * modelo.PrecioEntrada / modelo.UnidadPrecioTokens
+                    + respuesta.TokensSalida.Value * modelo.PrecioSalida / modelo.UnidadPrecioTokens;
+            }
+            catch (OverflowException)
+            {
+                motivoCostoDesconocido = "La tarifa configurada excede el rango monetario admitido.";
+            }
         }
         if (modelo.MaxEntradaTarifa.HasValue && respuesta.TokensEntrada > modelo.MaxEntradaTarifa) costo = null;
         return new ConsumoRouter(respuesta.TokensEntrada, respuesta.TokensSalida, costo)
@@ -74,8 +98,19 @@ public sealed class SeleccionModelo
                 respuesta.TokensCacheLectura, respuesta.TokensCacheEscritura, respuesta.TarifaSimple,
                 respuesta.FuncionesInvocadas,
                 modelo.PrecioEntrada, modelo.PrecioSalida, modelo.UnidadPrecioTokens, modelo.Moneda,
+                configuracionRuntime = modelo.ConfiguracionRuntime,
+                origenConfiguracion = modelo.OrigenConfiguracionRuntime,
+                huellaTarifa = Nagaira.Office.Features.InvocacionesHerramientas.Domain.JsonOperacion.Hash(
+                    System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        modelo.PrecioEntrada, modelo.PrecioSalida, modelo.UnidadPrecioTokens, modelo.Moneda,
+                        modelo.MultiplicadorCacheLectura, modelo.MultiplicadorCacheEscritura, modelo.MaxEntradaTarifa,
+                        modelo.ConfiguracionRuntime
+                    })),
                 modelo.MultiplicadorCacheLectura, modelo.MultiplicadorCacheEscritura, modelo.MaxEntradaTarifa,
-                costo, motivoCostoDesconocido = costo is null ? "Uso incompleto o tarifa no configurada para las categorias/contexto recibidos." : null
+                costo, motivoCostoDesconocido = costo is null
+                    ? motivoCostoDesconocido ?? "Uso incompleto o tarifa no configurada para las categorias/contexto recibidos."
+                    : null
             })
         };
     }
@@ -102,7 +137,7 @@ public sealed class SeleccionModelo
             && modelo.Capacidades.Contains("TEXTO")
             && solicitud.Capacidades.All(modelo.Capacidades.Contains)
             && (!modelo.MaxTokensSalida.HasValue || modelo.MaxTokensSalida >= solicitud.MaxTokensSalida)
-            && (!modelo.VentanaContexto.HasValue || PresupuestoConservador(solicitud) <= modelo.VentanaContexto.Value);
+            && (!modelo.VentanaContexto.HasValue || PresupuestoConservador(solicitud with { ConfiguracionRuntime = modelo.ConfiguracionRuntime }) <= modelo.VentanaContexto.Value);
     }
 
     public static long PresupuestoConservador(SolicitudRouter solicitud)

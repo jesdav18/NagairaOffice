@@ -13,6 +13,7 @@ public sealed class OrquestacionInstaller : IInstaller
         services.AddScoped<IPlanificadorDelegacion, PlanificadorDelegacion>();
         services.AddScoped<ICicloOrquestacion, CicloOrquestacion>();
         services.AddScoped<IRecuperacionOperativa, RecuperacionOperativa>();
+        services.AddSingleton<ILecturaContexto, LecturaContexto>();
         services.AddScoped<OrquestacionAppService>();
         services.AddScoped<IOrquestacionAppService>(provider =>
             provider.GetRequiredService<OrquestacionAppService>());

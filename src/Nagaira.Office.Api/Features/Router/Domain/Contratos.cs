@@ -1,3 +1,5 @@
+using Nagaira.Office.Features.Modelos.Domain;
+
 namespace Nagaira.Office.Features.Router.Domain;
 
 public sealed record SolicitudRouter(
@@ -10,6 +12,7 @@ public sealed record SolicitudRouter(
     string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null, int? LimiteIntentos = null, Guid? TokenProcesamiento = null, string? ClaveOperacion = null, bool RequiereObjetoJson = false)
 {
     public IReadOnlyList<FuncionModelo> Funciones { get; init; } = [];
+    public ConfiguracionRuntimeModelo? ConfiguracionRuntime { get; init; }
 }
 
 public sealed record FuncionModelo(string Nombre, string Descripcion, System.Text.Json.JsonElement Esquema);
@@ -39,6 +42,8 @@ public sealed record CandidatoModelo(
     long? UnidadPrecioTokens,
     CredencialRouter Credencial, long? VentanaContexto = null)
 {
+    public ConfiguracionRuntimeModelo? ConfiguracionRuntime { get; init; }
+    public string OrigenConfiguracionRuntime { get; init; } = "MODELO";
     public decimal? MultiplicadorCacheLectura { get; init; }
     public decimal? MultiplicadorCacheEscritura { get; init; }
     public long? MaxEntradaTarifa { get; init; }

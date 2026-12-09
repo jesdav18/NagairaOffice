@@ -32,6 +32,7 @@ public sealed class ModeloConfiguration : IEntityTypeConfiguration<Modelo>
         builder.Property(entidad => entidad.OrigenDatos).HasColumnType("text").IsConcurrencyToken().IsRequired();
         builder.Property(entidad => entidad.Moneda).HasColumnType("text").IsConcurrencyToken();
         builder.Property(entidad => entidad.UnidadPrecioTokens).HasColumnType("bigint").IsConcurrencyToken();
+        builder.Property(entidad => entidad.ConfiguracionRuntime).HasColumnType("jsonb").IsConcurrencyToken();
         builder.HasIndex(entidad => new { entidad.ProveedorId, entidad.Identificador }).IsUnique();
         builder.Ignore(entidad => entidad.Clave);
         builder.Ignore(entidad => entidad.Disponible);

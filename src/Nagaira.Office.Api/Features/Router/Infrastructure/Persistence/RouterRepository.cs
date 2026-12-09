@@ -149,6 +149,13 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             solicitud.MaxTokensSalida,
             solicitud.RequiereObjetoJson,
             funciones = solicitud.Funciones,
+            configuracionRuntime = modelo.ConfiguracionRuntime,
+            origenConfiguracion = modelo.OrigenConfiguracionRuntime,
+            tarifa = new
+            {
+                modelo.PrecioEntrada, modelo.PrecioSalida, modelo.UnidadPrecioTokens, modelo.Moneda,
+                modelo.MultiplicadorCacheLectura, modelo.MultiplicadorCacheEscritura, modelo.MaxEntradaTarifa
+            },
             medicion
         });
         var evidencia = Artefacto.Crear(new(llamada.OficinaId, ejecucion.SolicitudId,
@@ -257,7 +264,11 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
                 capacidades.Where(capacidad => capacidad.ModeloId == item.modelo.Id).Select(capacidad => capacidad.Codigo).ToHashSet(StringComparer.Ordinal),
                 item.modelo.MaxTokensSalida, item.modelo.CalidadEstimada, item.modelo.CostoEntrada, item.modelo.CostoSalida,
                 item.modelo.Moneda, item.modelo.UnidadPrecioTokens,
-                MapearCredencial(credencial), item.modelo.VentanaContexto)))
+                MapearCredencial(credencial), item.modelo.VentanaContexto)
+                {
+                    ConfiguracionRuntime = Nagaira.Office.Features.Modelos.Domain.ConfiguracionRuntimeModelo
+                        .Leer(item.modelo.ConfiguracionRuntime)
+                }))
             .ToArray();
     }
 

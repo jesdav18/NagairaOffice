@@ -162,6 +162,9 @@ function modelsView() {
         { codigo: "LLAMADAS_FUNCIONES", nombre: "Llamadas nativas a funciones", descripcion: "El modelo admite el contrato nativo de funciones de su proveedor" },
         { codigo: "OBJETO_JSON", nombre: "Salida JSON", descripcion: "El modelo admite salida JSON mediante su proveedor" }
     ];
+    const runtime = model.configuracionRuntime || {};
+    const runtimeNumber = (name, label, minimum, integer = false) =>
+        `<label>${label}<input name="${name}" type="number" min="${minimum}" step="${integer ? "1" : "any"}" value="${runtime[name] ?? ""}"></label>`;
     const supports = code => {
         const capability = list("Capacidad").find(item => item.codigo === code);
         return list("ModeloCapacidad").some(item => item.modeloId === model.id && item.capacidadId === capability?.id);
@@ -172,18 +175,54 @@ function modelsView() {
         <div class="grid"><label>Calidad estimada<input name="calidadEstimada" type="number" min="0" step="any" value="${model.calidadEstimada ?? ""}"></label><label>Moneda<input name="moneda" placeholder="USD" value="${escapeHtml(model.moneda || "")}"></label>
         <label>Costo de entrada<input name="costoEntrada" type="number" min="0" step="any" value="${model.costoEntrada ?? ""}"></label><label>Costo de salida<input name="costoSalida" type="number" min="0" step="any" value="${model.costoSalida ?? ""}"></label>
         <label>Tokens por unidad de precio<input name="unidadPrecioTokens" type="number" min="1" step="1" placeholder="Por ejemplo, 1000000" value="${model.unidadPrecioTokens ?? ""}"></label><label>Ventana de contexto (tokens)<input name="ventanaContexto" type="number" min="1" step="1" value="${model.ventanaContexto ?? ""}"></label><label>Maximo de tokens de salida<input name="maxTokensSalida" type="number" min="1" step="1" value="${model.maxTokensSalida ?? ""}"></label></div>
+        <fieldset><legend>Tokenizacion y tarifas de cache</legend>
+        <label><input id="runtime-enabled" type="checkbox" name="runtimeEnabled" ${model.configuracionRuntime ? "checked" : ""}> Configurar este modelo desde la interfaz</label>
+        <p class="help">Sin configurar se conserva la compatibilidad con la configuracion tecnica existente. Al activar estos campos, sustituyen esa configuracion para los intentos nuevos. Los consumos anteriores conservan sus tarifas.</p>
+        <fieldset id="runtime-fields" ${model.configuracionRuntime ? "" : "disabled"}>
+        <div class="grid">
+        <label>Codificacion<select name="codificacion"><option value="">Seleccionar</option>${["o200k_base", "cl100k_base"].map(code => `<option value="${code}" ${runtime.codificacion === code ? "selected" : ""}>${code}</option>`).join("")}</select></label>
+        ${runtimeNumber("factorEstimacionEntrada", "Factor de estimacion de entrada", 1)}
+        ${runtimeNumber("tokensAdicionalesEntrada", "Tokens adicionales del formato del proveedor", 0, true)}
+        ${runtimeNumber("multiplicadorCacheLectura", "Multiplicador de precio para lectura de cache", 0)}
+        ${runtimeNumber("multiplicadorCacheEscritura", "Multiplicador de precio para escritura de cache", 0)}
+        ${runtimeNumber("maxEntradaTarifa", "Maximo de tokens de entrada cubiertos por esta tarifa", 1, true)}
+        <label>Fuente o referencia de la tarifa<input name="referenciaTarifa" value="${escapeHtml(runtime.referenciaTarifa || "")}"></label>
+        </div>
+        <p class="help">El conteo local es estimado. El factor minimo es 1 y el margen puede ser 0. Los multiplicadores se aplican al precio base de entrada; vacio significa desconocido, 0 significa gratuito. La liquidacion usa el consumo informado por el proveedor.</p>
+        </fieldset></fieldset>
         <p class="help">CALIDAD necesita una evaluacion. ECONOMIA y EQUILIBRADO necesitan tarifas, moneda y unidad. PRIORIDAD no usa precios para elegir el modelo, pero las solicitudes con presupuesto requieren tarifas y ventana de contexto.</p><button type="submit">Guardar modelo</button></form>`;
     content.querySelector("#model-select").onchange = event => { state.selectedModel = event.target.value; render(); };
+    content.querySelector("#runtime-enabled").onchange = event => {
+        content.querySelector("#runtime-fields").disabled = !event.target.checked;
+    };
     content.querySelector("#model-form").onsubmit = event => {
         event.preventDefault();
         const fields = Object.fromEntries(new FormData(event.currentTarget));
         action(async () => {
             const { id, activo, ...body } = model;
-            const values = { ...body, ventanaContexto: numberOrNull(fields.ventanaContexto), calidadEstimada: numberOrNull(fields.calidadEstimada), moneda: fields.moneda || null, costoEntrada: numberOrNull(fields.costoEntrada), costoSalida: numberOrNull(fields.costoSalida), unidadPrecioTokens: numberOrNull(fields.unidadPrecioTokens), maxTokensSalida: numberOrNull(fields.maxTokensSalida) };
+            let configuracionRuntime = null;
+            if (fields.runtimeEnabled) {
+                if (!fields.codificacion || fields.factorEstimacionEntrada === "" || fields.tokensAdicionalesEntrada === "") {
+                    throw new Error("Selecciona la codificacion e indica el factor y los tokens adicionales.");
+                }
+                configuracionRuntime = {
+                    codificacion: fields.codificacion,
+                    factorEstimacionEntrada: Number(fields.factorEstimacionEntrada),
+                    tokensAdicionalesEntrada: Number(fields.tokensAdicionalesEntrada),
+                    multiplicadorCacheLectura: numberOrNull(fields.multiplicadorCacheLectura),
+                    multiplicadorCacheEscritura: numberOrNull(fields.multiplicadorCacheEscritura),
+                    maxEntradaTarifa: numberOrNull(fields.maxEntradaTarifa),
+                    referenciaTarifa: fields.referenciaTarifa?.trim() || null
+                };
+            }
+            const values = { ...body, configuracionRuntime, ventanaContexto: numberOrNull(fields.ventanaContexto), calidadEstimada: numberOrNull(fields.calidadEstimada), moneda: fields.moneda || null, costoEntrada: numberOrNull(fields.costoEntrada), costoSalida: numberOrNull(fields.costoSalida), unidadPrecioTokens: numberOrNull(fields.unidadPrecioTokens), maxTokensSalida: numberOrNull(fields.maxTokensSalida) };
             await request(route("Modelo") + "/" + id, "PUT", values);
             const saved = await request(route("Modelo") + "/" + id);
             const verifiedFields = ["calidadEstimada", "moneda", "costoEntrada", "costoSalida", "unidadPrecioTokens", "ventanaContexto", "maxTokensSalida"];
-            if (verifiedFields.some(key => saved[key] !== values[key])) {
+            const runtimeMismatch = configuracionRuntime
+                ? Object.keys(configuracionRuntime).some(key => saved.configuracionRuntime?.[key] !== configuracionRuntime[key])
+                : saved.configuracionRuntime !== null;
+            if (runtimeMismatch || verifiedFields.some(key => saved[key] !== values[key])) {
                 throw new Error("Los datos leidos del servidor no coinciden con los enviados. Actualiza el modelo antes de continuar.");
             }
             for (const definition of capabilities) {

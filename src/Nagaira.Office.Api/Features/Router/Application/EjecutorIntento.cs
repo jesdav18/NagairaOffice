@@ -25,11 +25,19 @@ public sealed class EjecutorIntento(
         CancellationToken cancellationToken)
     {
         var configuracion = options.Value.Proveedores.GetValueOrDefault(modelo.ProveedorCodigo)?.Modelos.GetValueOrDefault(modelo.Identificador);
+        var runtime = modelo.ConfiguracionRuntime
+            ?? new Nagaira.Office.Features.Modelos.Domain.ConfiguracionRuntimeModelo(
+                MultiplicadorCacheLectura: configuracion?.MultiplicadorCacheLectura,
+                MultiplicadorCacheEscritura: configuracion?.MultiplicadorCacheEscritura,
+                MaxEntradaTarifa: configuracion?.MaxEntradaTarifa);
+        runtime.Validar();
         modelo = modelo with
         {
-            MultiplicadorCacheLectura = configuracion?.MultiplicadorCacheLectura,
-            MultiplicadorCacheEscritura = configuracion?.MultiplicadorCacheEscritura,
-            MaxEntradaTarifa = configuracion?.MaxEntradaTarifa
+            OrigenConfiguracionRuntime = modelo.ConfiguracionRuntime is null ? "COMPATIBILIDAD" : "MODELO",
+            ConfiguracionRuntime = runtime,
+            MultiplicadorCacheLectura = runtime.MultiplicadorCacheLectura,
+            MultiplicadorCacheEscritura = runtime.MultiplicadorCacheEscritura,
+            MaxEntradaTarifa = runtime.MaxEntradaTarifa
         };
         var proveedor = proveedores.SingleOrDefault(item => item.Codigo == modelo.ProveedorCodigo);
         var funciones = proveedor?.AdmiteFunciones == true && modelo.Capacidades.Contains("LLAMADAS_FUNCIONES")
@@ -37,6 +45,7 @@ public sealed class EjecutorIntento(
         solicitud = solicitud with
         {
             Funciones = funciones,
+            ConfiguracionRuntime = runtime,
             RequiereObjetoJson = funciones.Count == 0 && solicitud.RequiereObjetoJson
                 && proveedor?.AdmiteObjetoJson == true
                 && (modelo.Capacidades.Contains("OBJETO_JSON") || configuracion?.AdmiteObjetoJson == true)

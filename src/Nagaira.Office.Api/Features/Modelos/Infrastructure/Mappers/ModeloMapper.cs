@@ -1,3 +1,4 @@
+using Nagaira.Office.Features.Modelos.Domain;
 using Nagaira.Office.Features.Modelos.Application.Dtos;
 using Nagaira.Office.Features.Modelos.Application.Interfaces;
 using Nagaira.Office.Features.Modelos.Domain.Entities;
@@ -21,7 +22,8 @@ public sealed class ModeloMapper : IModeloMapper
             solicitud.FechaUltimaSincronizacion,
             solicitud.OrigenDatos,
             solicitud.Moneda,
-            solicitud.UnidadPrecioTokens);
+            solicitud.UnidadPrecioTokens,
+            solicitud.ConfiguracionRuntime?.Serializar());
     }
 
     public ModeloDto MapearRespuesta(Modelo entidad)
@@ -41,6 +43,7 @@ public sealed class ModeloMapper : IModeloMapper
             entidad.FechaUltimaSincronizacion,
             entidad.OrigenDatos,
             entidad.Moneda,
-            entidad.UnidadPrecioTokens);
+            entidad.UnidadPrecioTokens,
+            ConfiguracionRuntimeModelo.Leer(entidad.ConfiguracionRuntime));
     }
 }

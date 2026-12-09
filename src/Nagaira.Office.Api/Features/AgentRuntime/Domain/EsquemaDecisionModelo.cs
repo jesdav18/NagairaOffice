@@ -24,6 +24,10 @@ public static class EsquemaDecisionModelo
             ["type"] = "object",
             ["additionalProperties"] = new JsonObject { ["type"] = "string" }
         };
+        propiedades["archivoId"] = new JsonObject { ["type"] = "string", ["format"] = "uuid" };
+        propiedades["desde"] = new JsonObject { ["type"] = "integer", ["minimum"] = 0 };
+        propiedades["maxTokens"] = new JsonObject { ["type"] = "integer", ["minimum"] = 1 };
+        propiedades["buscar"] = new JsonObject { ["type"] = "string" };
         esquema["type"] = "object";
         esquema["additionalProperties"] = false;
         esquema["required"] = new JsonArray("accion");

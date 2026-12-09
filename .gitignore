@@ -50,3 +50,4 @@ Thumbs.db
 !/database/versions/V024__sesiones_agentes.sql
 !/database/versions/V025__contratos_finalizacion.sql
 !/database/versions/V026__presupuestos_por_alcance.sql
+!/database/versions/V027__configuracion_runtime_modelos.sql
