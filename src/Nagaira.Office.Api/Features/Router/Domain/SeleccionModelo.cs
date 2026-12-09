@@ -72,6 +72,7 @@ public sealed class SeleccionModelo
                 salida = respuesta.MetadatosRespuesta is null ? (System.Text.Json.JsonElement?)null
                     : System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(respuesta.MetadatosRespuesta),
                 respuesta.TokensCacheLectura, respuesta.TokensCacheEscritura, respuesta.TarifaSimple,
+                respuesta.FuncionesInvocadas,
                 modelo.PrecioEntrada, modelo.PrecioSalida, modelo.UnidadPrecioTokens, modelo.Moneda,
                 modelo.MultiplicadorCacheLectura, modelo.MultiplicadorCacheEscritura, modelo.MaxEntradaTarifa,
                 costo, motivoCostoDesconocido = costo is null ? "Uso incompleto o tarifa no configurada para las categorias/contexto recibidos." : null
@@ -104,10 +105,10 @@ public sealed class SeleccionModelo
             && (!modelo.VentanaContexto.HasValue || PresupuestoConservador(solicitud) <= modelo.VentanaContexto.Value);
     }
 
-    public static long PresupuestoConservador(SolicitudRouter solicitud) => solicitud.MaxTokensSalida + 256L
-        + System.Text.Encoding.UTF8.GetByteCount(solicitud.Instrucciones ?? "")
-        + (solicitud.Mensajes ?? [new MensajeContexto("user", solicitud.Texto)])
-            .Sum(m => (long)System.Text.Encoding.UTF8.GetByteCount(m.Texto) + 64);
+    public static long PresupuestoConservador(SolicitudRouter solicitud)
+    {
+        return checked(new ContadorTokens().Medir(solicitud).Entrada + solicitud.MaxTokensSalida);
+    }
 
     private static bool TienePrecio(CandidatoModelo modelo, string? moneda)
     {

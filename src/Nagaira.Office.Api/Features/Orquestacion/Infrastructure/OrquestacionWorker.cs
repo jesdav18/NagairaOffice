@@ -28,7 +28,7 @@ public sealed class OrquestacionWorker(
             {
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<RecuperacionPersistencia>().ProcesarAsync(ct);
-                await scope.ServiceProvider.GetRequiredService<IOrquestacionRepository>().Procesar(ct);
+                await scope.ServiceProvider.GetRequiredService<IProcesadorOrquestacion>().ProcesarAsync(ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {

@@ -52,10 +52,6 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
         var motivo = "El modelo no produjo una decision final utilizable. Causa: "
             + (resultado.Codigo ?? "GENERACION_NO_COMPLETADA")
             + (resultado.Detalle is null ? "" : ". " + resultado.Detalle);
-        if (resultado.Estado == EstadoGeneracion.FalloRecuperable)
-        {
-            return await Corregir(repository, paso, motivo, ct);
-        }
         await repository.BloquearAsync(paso, motivo, resultado.Estado == EstadoGeneracion.Incierto, ct);
         return false;
     }

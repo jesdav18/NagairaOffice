@@ -11,6 +11,13 @@ public sealed class PoliticaPresupuestoConfiguration : IEntityTypeConfiguration<
     public void Configure(EntityTypeBuilder<PoliticaPresupuesto> builder)
     {
         builder.ToTable("PoliticasPresupuesto");
+        builder.HasOne<Nagaira.Office.Features.Oficinas.Domain.Entities.Oficina>()
+            .WithMany().HasForeignKey(x => x.OficinaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Nagaira.Office.Features.Agentes.Domain.Entities.Agente>()
+            .WithMany().HasForeignKey(x => x.AgenteId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Nagaira.Office.Features.Solicitudes.Domain.Entities.Solicitud>()
+            .WithMany().HasForeignKey(x => x.SolicitudId).OnDelete(DeleteBehavior.Restrict);
+
         builder.HasKey(x => x.Id);
         builder.HasIndex(x => new { x.OficinaId, x.ClavePolitica, x.Revision }).IsUnique();
         builder.HasIndex(x => new { x.OficinaId, x.ClavePolitica }).IsUnique()

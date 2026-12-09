@@ -403,6 +403,19 @@
         "resolved": "10.0.11",
         "contentHash": "SXcz+kF+4Oo9b1+55zntpJFYfwb1jw66ioxptyNOOTDc8g2FHnBFWjZpsWfCvZIhzr0x+4e2trVTs4OKwQfBtw=="
       },
+      "Microsoft.ML.Tokenizers": {
+        "type": "Transitive",
+        "resolved": "3.0.0",
+        "contentHash": "0fee9Ydsd6zmq2ofM5cKeV/CzvEjzPbgwuqWyU3+imlDgbGA6DjnxTK13Gb0IyS9PPYdGphq+mILBcQvF+Z95A=="
+      },
+      "Microsoft.ML.Tokenizers.Data.O200kBase": {
+        "type": "Transitive",
+        "resolved": "3.0.0",
+        "contentHash": "x2+bw8YPxh81GvJnxsr+ctmENqL56o07foOWtspn8JUyhayVRf/D38YLXJcMTBVaUFSWrgydbY7I6o5Op7cmzw==",
+        "dependencies": {
+          "Microsoft.ML.Tokenizers": "3.0.0"
+        }
+      },
       "Microsoft.TestPlatform.ObjectModel": {
         "type": "Transitive",
         "resolved": "18.0.0",
@@ -621,6 +634,8 @@
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "[10.0.11, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.11, )",
+          "Microsoft.ML.Tokenizers": "[3.0.0, )",
+          "Microsoft.ML.Tokenizers.Data.O200kBase": "[3.0.0, )",
           "Nagaira.WebApi.Utilities": "[1.0.0.3, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
           "RestSharp": "[112.0.0, )"

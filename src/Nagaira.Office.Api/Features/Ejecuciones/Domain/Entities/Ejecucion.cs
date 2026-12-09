@@ -109,6 +109,17 @@ public sealed class Ejecucion : IRegistro<Guid, EjecucionDatos>
         Version++;
     }
 
+    internal void ProgramarReintentoSeguro(Guid invocacion, bool pausada, DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(Estado is "INCIERTA" or "BLOQUEADA"
+            && TokenArrendamiento is null, "La intervencion no admite reintento seguro.");
+        Estado = pausada ? "PAUSADA" : "PENDIENTE";
+        CheckpointReferencia = "reintento-herramienta:" + invocacion;
+        FechaHoraFin = null;
+        FechaHoraPausa = pausada ? ahora : null;
+        Version = checked(Version + 1);
+    }
+
     internal void AplicarControl(string accion, DateTimeOffset ahora)
     {
         ReglasRegistro.Requerir(ConversacionId.HasValue && Activo,

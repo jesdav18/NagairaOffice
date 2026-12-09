@@ -41,10 +41,34 @@ public sealed class MotorHerramientas(IInvocacionHerramientaRepository repositor
             resultado = null;
             error = "HTTP_" + (int)ex.StatusCode.Value;
         }
-        catch (Exception)
+        catch (OperationCanceledException)
         {
             resultado = null;
-            error = "RESULTADO_NO_CONFIRMADO";
+            error = ct.IsCancellationRequested ? "OPERACION_CANCELADA_SIN_CONFIRMACION"
+                : "TIMEOUT_ADAPTADOR_SIN_CONFIRMACION";
+        }
+        catch (DomainValidationException excepcion)
+        {
+            var motivo = excepcion.Message;
+            if (resultado is not null && resultado.Costo >= 0)
+            {
+                resultado = new(System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    error = "CONTRATO_RESULTADO_INVALIDO",
+                    motivo
+                }), resultado.Costo, resultado.IdentificadorExterno,
+                    ResultadoFuncional.Incierto, "CONTRATO_RESULTADO_INVALIDO", motivo);
+            }
+            else
+            {
+                resultado = null;
+                error = "CONTRATO_RESULTADO_INVALIDO: " + motivo;
+            }
+        }
+        catch (Exception excepcion)
+        {
+            resultado = null;
+            error = "RESULTADO_NO_CONFIRMADO: " + excepcion.GetType().Name;
         }
         return await repository.FinalizarAsync(oficina, turno.Invocacion.Id, turno.Token.Value,
             resultado, error, CancellationToken.None);
@@ -55,7 +79,8 @@ public sealed class MotorHerramientas(IInvocacionHerramientaRepository repositor
         await repository.RecuperarAsync(oficina, ct);
         var pedido = await repository.ReintentarAsync(oficina, id,
             adaptadores.ToDictionary(a => a.Codigo, StringComparer.Ordinal), ct);
-        return await EjecutarAsync(oficina, pedido, ct);
+        var invocaciones = await repository.ListarAsync(oficina, pedido.EjecucionId, ct);
+        return invocaciones.Single(x => x.Id == id);
     }
 
     public async Task<IReadOnlyList<InvocacionHerramienta>> ListarAsync(Guid oficina, Guid ejecucion, CancellationToken ct)

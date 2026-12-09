@@ -8,7 +8,11 @@ public enum EstadoGeneracion
     FalloDefinitivo
 }
 
-public sealed record ResultadoGeneracion(EstadoGeneracion Estado, string? Codigo, string? Detalle);
+public sealed record ResultadoGeneracion(EstadoGeneracion Estado, string? Codigo, string? Detalle)
+{
+    public bool RequiereModeloAlternativo { get; init; }
+    public bool RequiereCredencialAlternativa { get; init; }
+}
 
 public static class EvaluacionGeneracion
 {
@@ -26,9 +30,18 @@ public static class EvaluacionGeneracion
             }
             return new(respuesta.FalloRecuperable ? EstadoGeneracion.FalloRecuperable : EstadoGeneracion.FalloDefinitivo,
                 codigo ?? "GENERACION_NO_COMPLETADA", respuesta.MotivoFinalizacion
-                    ?? "El proveedor finalizo la llamada sin una respuesta utilizable; no informo el motivo.");
+                    ?? "El proveedor finalizo la llamada sin una respuesta utilizable; no informo el motivo.")
+            {
+                RequiereModeloAlternativo = respuesta.LimiteSalidaAlcanzado
+            };
         }
-        return new(fallo?.RechazoConfirmado == true ? EstadoGeneracion.FalloDefinitivo : EstadoGeneracion.Incierto,
-            codigo ?? "RESPUESTA_NO_CONFIRMADA", fallo?.Detalle);
+        return new(fallo?.RechazoConfirmado == true
+                ? fallo.ReintentableSeguro ? EstadoGeneracion.FalloRecuperable : EstadoGeneracion.FalloDefinitivo
+                : EstadoGeneracion.Incierto,
+            codigo ?? "RESPUESTA_NO_CONFIRMADA", fallo?.Detalle)
+        {
+            RequiereModeloAlternativo = fallo?.RequiereModeloAlternativo == true,
+            RequiereCredencialAlternativa = fallo?.RequiereCredencialAlternativa == true
+        };
     }
 }

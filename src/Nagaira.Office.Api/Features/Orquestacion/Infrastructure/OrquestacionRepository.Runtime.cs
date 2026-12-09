@@ -50,6 +50,19 @@ public sealed partial class OrquestacionRepository
         var vigente = await Politica(oficina.PoliticaOrquestacionId, ct);
         Exigir(p.Activo && vigente.Activo, "La politica de orquestacion esta deshabilitada.");
         var ciclo = await CicloActual(e.Id, ct);
+        if (e.CheckpointReferencia?.StartsWith("reintento-herramienta:", StringComparison.Ordinal) == true)
+        {
+            var invocacionId = Guid.Parse(e.CheckpointReferencia["reintento-herramienta:".Length..]);
+            var invocacion = await db.Set<InvocacionHerramienta>().AsNoTracking()
+                .SingleAsync(x => x.Id == invocacionId && x.EjecucionId == e.Id, ct);
+            var prefijo = $"runtime:{e.Id}:";
+            Exigir(invocacion.ClaveIdempotencia.StartsWith(prefijo, StringComparison.Ordinal)
+                && int.TryParse(invocacion.ClaveIdempotencia[prefijo.Length..], out _),
+                "La operacion pendiente no corresponde a un ciclo del runtime.");
+            ciclo = int.Parse(invocacion.ClaveIdempotencia[prefijo.Length..],
+                System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         var correcciones = await db.Set<Mensaje>().CountAsync(x => x.EjecucionId == e.Id && x.Tipo == "ERROR_RUNTIME", ct);
         var respuesta = await db.Set<Mensaje>().AsNoTracking().SingleOrDefaultAsync(x => x.EjecucionId == e.Id
             && x.ClaveOperacion == ClaveCiclo("respuesta", e.Id, ciclo), ct);
@@ -73,43 +86,32 @@ public sealed partial class OrquestacionRepository
             .OrderByDescending(x => x.NumeroIntento).ToArrayAsync(ct);
         if (llamadas.Length > 0)
         {
-            var claves = llamadas.Select(x => "respuesta-modelo:" + x.Id).ToArray();
-            var evidencia = await db.Set<Artefacto>().AsNoTracking().Where(x => x.EjecucionId == e.Id
-                && x.HashContenido != null && claves.Contains(x.Nombre)).OrderByDescending(x => x.FechaCreacion).FirstOrDefaultAsync(ct);
-            if (evidencia is not null)
+            var ultima = llamadas[0];
+            var evidencia = await db.Set<Artefacto>().AsNoTracking()
+                .SingleOrDefaultAsync(x => x.EjecucionId == e.Id
+                    && x.Nombre == "respuesta-modelo:" + ultima.Id, ct);
+            if (evidencia is null || !ultima.FechaHoraFin.HasValue)
             {
-                Exigir(evidencia.Ubicacion.StartsWith("json:", StringComparison.Ordinal)
-                    && JsonOperacion.Hash(evidencia.Ubicacion[5..]) == evidencia.HashContenido,
-                    "La respuesta confirmada no supera la verificacion de integridad.");
-                using var documento = JsonDocument.Parse(evidencia.Ubicacion[5..]);
-                if (documento.RootElement.TryGetProperty("resultadoGeneracion", out var resultado)
-                    && resultado.ValueKind == JsonValueKind.Object)
-                {
-                    var generacion = resultado.Deserialize<ResultadoGeneracion>();
-                    Exigir(generacion is not null && Enum.IsDefined(generacion.Estado),
-                        "El resultado persistido del modelo no tiene un estado valido.");
-                    if (generacion!.Estado != EstadoGeneracion.Completa)
-                    {
-                        return paso with { ResultadoGeneracion = generacion };
-                    }
-                }
-                var texto = documento.RootElement.GetProperty("texto").GetString();
-                Exigir(!string.IsNullOrWhiteSpace(texto), "La respuesta persistida del modelo esta vacia.");
-                await GuardarRespuestaAsync(paso, texto!, ct);
+                await BloquearAsync(paso, ultima.ErrorCodigo
+                    ?? "Existe una llamada sin respuesta persistida. No se reenviara.", true, ct);
+                return null;
+            }
+
+            Exigir(evidencia.Ubicacion.StartsWith("json:", StringComparison.Ordinal)
+                && JsonOperacion.Hash(evidencia.Ubicacion[5..]) == evidencia.HashContenido,
+                "La respuesta confirmada no supera la verificacion de integridad.");
+            var confirmacion = EvidenciaGeneracion.Leer(evidencia.Ubicacion[5..],
+                ultima.Estado, ultima.ErrorCodigo);
+            if (confirmacion.Resultado.Estado == EstadoGeneracion.Completa)
+            {
+                await GuardarRespuestaAsync(paso, confirmacion.Texto!, ct);
                 return await CargarPasoAsync(ejecucion, token, adaptadores, ct);
             }
-            var ultima = llamadas[0];
-            if (ultima.FechaHoraFin.HasValue && ultima.Estado == "INCOMPLETA")
+
+            if (!confirmacion.ReintentableSeguro || paso.LimiteProcesamientoAlcanzado)
             {
-                return paso with
-                {
-                    ResultadoGeneracion = new(EstadoGeneracion.FalloDefinitivo,
-                        ultima.ErrorCodigo ?? "GENERACION_NO_COMPLETADA",
-                        "La llamada historica termino incompleta. Su motivo de terminacion no fue conservado; no se reintentara automaticamente.")
-                };
+                return paso with { ResultadoGeneracion = confirmacion.Resultado };
             }
-            await BloquearAsync(paso, "Existe una llamada sin respuesta persistida. No se reenviara.", true, ct);
-            return null;
         }
         if (paso.LimiteProcesamientoAlcanzado)
         {
@@ -125,7 +127,10 @@ public sealed partial class OrquestacionRepository
             .Select(x => x.Id).ToArrayAsync(ct);
         return paso with { Solicitud = new SolicitudRouter(c.OficinaId, e.Id, entrada,
             p.MaxTokensSalidaPorLlamada, ["TEXTO"], credenciales, Protocolo,
-            LimiteIntentos: 1, TokenProcesamiento: token, ClaveOperacion: ClaveCiclo("modelo", e.Id, ciclo), RequiereObjetoJson: true) };
+            TokenProcesamiento: token, ClaveOperacion: ClaveCiclo("modelo", e.Id, ciclo), RequiereObjetoJson: true)
+        {
+            Funciones = Nagaira.Office.Features.AgentRuntime.Domain.EsquemaDecisionModelo.Funciones()
+        } };
     }
 
     private async Task SuspenderRuntime(Ejecucion e, Conversacion c, CancellationToken ct)
@@ -209,6 +214,25 @@ public sealed partial class OrquestacionRepository
         Exigir(invocacion.EjecucionId == paso.EjecucionId && invocacion.OficinaId == paso.OficinaId,
             "Resultado fuera de la ejecucion.");
         var contenido = await ConstruirObservacionHerramienta(invocacion, ct);
+        var ejecucion = await db.Set<Ejecucion>().AsNoTracking().SingleAsync(x => x.Id == paso.EjecucionId, ct);
+        if (ejecucion.CheckpointReferencia == "reintento-herramienta:" + invocacion.Id
+            && await db.Set<Mensaje>().AnyAsync(x => x.EjecucionId == paso.EjecucionId
+                && x.ClaveOperacion == ClaveCiclo("observacion-runtime", paso.EjecucionId, paso.Ciclo), ct))
+        {
+            await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+            await Bloquear(ejecucion.ConversacionId!.Value, ct);
+            await ExigirTurno(ejecucion, ct);
+            var conversacion = await db.Set<Conversacion>().AsNoTracking()
+                .SingleAsync(x => x.Id == ejecucion.ConversacionId, ct);
+            var mensaje = await Mensaje(conversacion, null, null, ejecucion.AgenteId,
+                ejecucion.Id, ejecucion.TareaId, "RESULTADO_HERRAMIENTA_RECONCILIADO",
+                contenido, "resultado-reintentado:" + invocacion.Id + ":" + invocacion.Version, ct);
+            await ConfirmarCheckpointSesion(ejecucion, mensaje, ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "CheckpointReferencia"={"mensaje:" + mensaje.Id} WHERE "Id"={ejecucion.Id}""", ct);
+            await transaccion.CommitAsync(ct);
+            return;
+        }
+
         await ObservarAsync(paso, "RESULTADO_HERRAMIENTA", contenido, invocacion.Id, ct);
     }
 

@@ -103,7 +103,7 @@ public sealed class InvocacionHerramienta
         ResultadoArtefactoId = resultado;
         IdentificadorExterno = externo;
         CostoConfirmado = costo;
-        EstadoReserva = costo <= CostoReservado ? "LIQUIDADA" : "INCIERTA";
+        EstadoReserva = "LIQUIDADA";
         Estado = "COMPLETADA";
         FechaFin = ahora;
         TokenArrendamiento = null;

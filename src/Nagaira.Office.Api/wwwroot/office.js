@@ -157,11 +157,18 @@ function modelsView() {
     }
     const model = models.find(item => item.id === state.selectedModel) || models[0];
     state.selectedModel = model.id;
-    const textCapability = list("Capacidad").find(item => item.codigo === "TEXTO");
-    const supportsText = list("ModeloCapacidad").some(item => item.modeloId === model.id && item.capacidadId === textCapability?.id);
+    const capabilities = [
+        { codigo: "TEXTO", nombre: "Texto", descripcion: "Entrada y salida de texto verificadas por el operador" },
+        { codigo: "LLAMADAS_FUNCIONES", nombre: "Llamadas nativas a funciones", descripcion: "El modelo admite el contrato nativo de funciones de su proveedor" },
+        { codigo: "OBJETO_JSON", nombre: "Salida JSON", descripcion: "El modelo admite salida JSON mediante su proveedor" }
+    ];
+    const supports = code => {
+        const capability = list("Capacidad").find(item => item.codigo === code);
+        return list("ModeloCapacidad").some(item => item.modeloId === model.id && item.capacidadId === capability?.id);
+    };
     content.innerHTML = intro("Modelos", "Completa solamente los datos que hayas verificado. Los campos vacios permanecen como desconocidos. El catalogo es compartido; cada agente autoriza sus propios modelos.") +
         `<div class="card"><label>Modelo<select id="model-select">${models.map(item => `<option value="${item.id}" ${item.id === model.id ? "selected" : ""}>${escapeHtml(providerName(item.proveedorId))} / ${escapeHtml(item.nombre)}</option>`).join("")}</select></label><p class="help">Identificador: ${escapeHtml(model.identificador)}</p></div>
-        <form id="model-form" class="card"><h2>Capacidades y criterios de seleccion</h2><div class="checks"><label><input type="checkbox" name="texto" ${supportsText ? "checked disabled" : ""}> ${supportsText ? "Capacidad TEXTO registrada" : "Confirmo que este modelo admite entrada y salida de texto"}</label></div>
+        <form id="model-form" class="card"><h2>Capacidades y criterios de seleccion</h2><div class="checks">${capabilities.map(capability => `<label><input type="checkbox" name="${capability.codigo}" ${supports(capability.codigo) ? "checked" : ""}> ${escapeHtml(capability.nombre)}</label>`).join("")}</div><p class="help">Activa solamente capacidades verificadas para este modelo. Las funciones nativas proponen decisiones; el motor sigue validando permisos y contratos.</p>
         <div class="grid"><label>Calidad estimada<input name="calidadEstimada" type="number" min="0" step="any" value="${model.calidadEstimada ?? ""}"></label><label>Moneda<input name="moneda" placeholder="USD" value="${escapeHtml(model.moneda || "")}"></label>
         <label>Costo de entrada<input name="costoEntrada" type="number" min="0" step="any" value="${model.costoEntrada ?? ""}"></label><label>Costo de salida<input name="costoSalida" type="number" min="0" step="any" value="${model.costoSalida ?? ""}"></label>
         <label>Tokens por unidad de precio<input name="unidadPrecioTokens" type="number" min="1" step="1" placeholder="Por ejemplo, 1000000" value="${model.unidadPrecioTokens ?? ""}"></label><label>Ventana de contexto (tokens)<input name="ventanaContexto" type="number" min="1" step="1" value="${model.ventanaContexto ?? ""}"></label><label>Maximo de tokens de salida<input name="maxTokensSalida" type="number" min="1" step="1" value="${model.maxTokensSalida ?? ""}"></label></div>
@@ -177,11 +184,22 @@ function modelsView() {
             const saved = await request(route("Modelo") + "/" + id);
             const verifiedFields = ["calidadEstimada", "moneda", "costoEntrada", "costoSalida", "unidadPrecioTokens", "ventanaContexto", "maxTokensSalida"];
             if (verifiedFields.some(key => saved[key] !== values[key])) {
-                throw new Error("Los datos le?dos del servidor no coinciden con los enviados. Actualiz? el modelo antes de continuar.");
+                throw new Error("Los datos leidos del servidor no coinciden con los enviados. Actualiza el modelo antes de continuar.");
             }
-            if (fields.texto && !supportsText) {
-                const capability = textCapability || await request(route("Capacidad"), "POST", { nombre: "Texto", codigo: "TEXTO", descripcion: "Entrada y salida de texto verificadas por el operador" });
-                await request(route("ModeloCapacidad"), "POST", { modeloId: id, capacidadId: capability.id, origenDato: "MANUAL", fechaVerificacion: new Date().toISOString() });
+            for (const definition of capabilities) {
+                const enabled = Boolean(fields[definition.codigo]);
+                const existing = list("Capacidad").find(item => item.codigo === definition.codigo);
+                if (enabled && !supports(definition.codigo)) {
+                    const capability = existing || await request(route("Capacidad"), "POST", definition);
+                    await request(route("ModeloCapacidad"), "POST", {
+                        modeloId: id,
+                        capacidadId: capability.id,
+                        origenDato: "MANUAL",
+                        fechaVerificacion: new Date().toISOString()
+                    });
+                } else if (!enabled && supports(definition.codigo)) {
+                    await request(route("ModeloCapacidad") + "/" + id + "/" + existing.id, "DELETE");
+                }
             }
             await load();
             notice("Modelo guardado y verificado en el servidor.");

@@ -267,8 +267,15 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
         var artefacto = await db.Set<Artefacto>().SingleAsync(x => x.Id == invocacion.ParametrosArtefactoId, ct);
         var pedido = JsonSerializer.Deserialize<SolicitarHerramienta>(artefacto.Ubicacion[5..])!;
         if (invocacion.Estado is "LISTA" or "EN_CURSO" or "COMPLETADA") return pedido;
-        var ejecucion = await db.Set<Ejecucion>().AsNoTracking().SingleAsync(x => x.Id == invocacion.EjecucionId, ct);
-        var conversacion = await db.Set<Conversacion>().AsNoTracking().SingleAsync(x => x.Id == ejecucion.ConversacionId, ct);
+        var ejecucion = await db.Set<Ejecucion>().SingleAsync(x => x.Id == invocacion.EjecucionId, ct);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({"orquestacion:" + ejecucion.ConversacionId},0))", ct);
+        await db.Entry(ejecucion).ReloadAsync(ct);
+        var conversacion = await db.Set<Conversacion>().SingleAsync(x => x.Id == ejecucion.ConversacionId, ct);
+        ReglasRegistro.Requerir(conversacion.Estado is "ACTIVA" or "BLOQUEADA" or "PAUSADA",
+            "Una solicitud cancelada o aceptada no admite reintentos.");
+        ReglasRegistro.Requerir(ejecucion.TokenArrendamiento is null,
+            "La intervencion anterior todavia conserva su turno.");
         var politica = await db.Set<PoliticaOrquestacion>().AsNoTracking().SingleAsync(x => x.Id == conversacion.PoliticaOrquestacionId, ct);
         var contexto = await Contexto(ejecucion, pedido, ct);
         ReglasRegistro.Requerir(contexto.Hash == invocacion.HashOperacion && contexto.Nivel != "PROHIBIDO"
@@ -278,6 +285,26 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
         ReglasRegistro.Requerir(politica.MaxReintentosSeguros.HasValue && reintentos < politica.MaxReintentosSeguros,
             "Se alcanzo el limite de reintentos seguros.");
         invocacion.ReintentarLectura();
+        var pausada = conversacion.Estado == "PAUSADA";
+        ejecucion.ProgramarReintentoSeguro(invocacion.Id, pausada, Ahora);
+        if (ejecucion.TareaId.HasValue)
+        {
+            var tarea = await db.Set<Nagaira.Office.Features.Tareas.Domain.Entities.Tarea>()
+                .SingleAsync(x => x.Id == ejecucion.TareaId, ct);
+            tarea.RestaurarTrasResultadoConfirmado(pausada, Ahora);
+        }
+
+        if (conversacion.Estado == "BLOQUEADA")
+        {
+            conversacion.RestaurarTrasResultadoConfirmado(Ahora);
+            if (conversacion.SolicitudId.HasValue)
+            {
+                var solicitud = await db.Set<Nagaira.Office.Features.Solicitudes.Domain.Entities.Solicitud>()
+                    .SingleAsync(x => x.Id == conversacion.SolicitudId, ct);
+                solicitud.RestaurarTrasResultadoConfirmado(Ahora);
+            }
+        }
+
         Auditar(invocacion, "HERRAMIENTA_REINTENTO");
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

@@ -7,7 +7,14 @@ public sealed record SolicitudRouter(
     int MaxTokensSalida,
     IReadOnlyList<string> Capacidades,
     IReadOnlyList<Guid> Credenciales,
-    string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null, int? LimiteIntentos = null, Guid? TokenProcesamiento = null, string? ClaveOperacion = null, bool RequiereObjetoJson = false);
+    string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null, int? LimiteIntentos = null, Guid? TokenProcesamiento = null, string? ClaveOperacion = null, bool RequiereObjetoJson = false)
+{
+    public IReadOnlyList<FuncionModelo> Funciones { get; init; } = [];
+}
+
+public sealed record FuncionModelo(string Nombre, string Descripcion, System.Text.Json.JsonElement Esquema);
+
+public sealed record LlamadaFuncionModelo(string Nombre, string Argumentos, string? Identificador);
 
 public sealed record PoliticaRouter(Guid Id, string Estrategia, bool PermitirFallback, int IntentosMaximos);
 
@@ -43,13 +50,20 @@ public sealed record ContextoRouter(
     Guid EjecucionId,
     PoliticaRouter? PoliticaAgente,
     PoliticaRouter? PoliticaOficina,
-    IReadOnlyList<CandidatoModelo> Modelos, string? Instrucciones = null);
+    IReadOnlyList<CandidatoModelo> Modelos, string? Instrucciones = null)
+{
+    public IReadOnlyList<IntentoPersistido> Intentos { get; init; } = [];
+}
+
+public sealed record IntentoPersistido(Guid LlamadaId, Guid ModeloId, int Numero,
+    string? Texto, ResultadoGeneracion Resultado, bool ReintentableSeguro, Guid? CredencialId = null);
 
 public sealed record MensajeContexto(string Rol, string Texto);
 
 public sealed record PeticionProveedor(string Modelo, string Texto, int MaxTokensSalida, string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null)
 {
     public bool ObjetoJson { get; init; }
+    public IReadOnlyList<FuncionModelo> Funciones { get; init; } = [];
     public IReadOnlyList<MensajeContexto> Historial => Mensajes ?? [new("user", Texto)];
 }
 
@@ -60,6 +74,7 @@ public sealed record RespuestaProveedor(
     bool TarifaSimple = true,
     bool Completa = true)
 {
+    public IReadOnlyList<LlamadaFuncionModelo> FuncionesInvocadas { get; init; } = [];
     public long? TokensCacheLectura { get; init; }
     public long? TokensCacheEscritura { get; init; }
     public string? UsoOriginal { get; init; }
@@ -67,6 +82,7 @@ public sealed record RespuestaProveedor(
     public string? Identificador { get; init; }
     public bool Finalizada { get; init; } = true;
     public bool FalloRecuperable { get; init; }
+    public bool LimiteSalidaAlcanzado { get; init; }
     public string? MotivoFinalizacion { get; init; }
 }
 
@@ -88,6 +104,7 @@ public sealed record ConexionProveedor(string Codigo, string UrlBase, Credencial
 
 public sealed record ConsumoRouter(long? Entrada, long? Salida, decimal? Costo)
 {
+    public bool ReintentableSeguro { get; init; }
     public string? TextoRespuesta { get; init; }
     public ResultadoGeneracion? ResultadoGeneracion { get; init; }
     public string? Auditoria { get; init; }
@@ -105,6 +122,8 @@ public sealed class FalloProveedor(string codigo, bool reintentableSeguro = fals
 {
     public string Codigo { get; } = codigo;
     public bool RechazoConfirmado { get; init; }
+    public bool RequiereCredencialAlternativa { get; init; }
+    public bool RequiereModeloAlternativo { get; init; }
     public string? Detalle { get; init; }
     public string? IdentificadorProveedor { get; init; }
 
@@ -119,6 +138,8 @@ public interface IAlmacenSecretos
 public interface IProveedorIa
 {
     string Codigo { get; }
+    bool AdmiteFunciones => false;
+    bool AdmiteObjetoJson => false;
 
     Task<RespuestaProveedor> EnviarAsync(ConexionProveedor conexion, Secreto secreto, PeticionProveedor peticion, CancellationToken cancellationToken);
 

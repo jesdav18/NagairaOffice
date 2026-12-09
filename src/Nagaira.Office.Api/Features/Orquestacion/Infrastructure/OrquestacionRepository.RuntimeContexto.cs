@@ -34,7 +34,7 @@ public sealed partial class OrquestacionRepository
                 && (entornoEjecucionId == null || x.Id == entornoEjecucionId))
             .Select(x => x.Id).ToArrayAsync(ct);
         var disponibles = new List<object>();
-        foreach (var item in acciones)
+        foreach (var item in acciones.OrderBy(x => x.accion.Id).ThenBy(x => x.TipoAdaptador))
         {
             var accion = item.accion;
             IEnumerable<Guid?> candidatosEntorno = accion.RequiereEntorno
@@ -42,7 +42,7 @@ public sealed partial class OrquestacionRepository
                 : entornoEjecucionId.HasValue
                     ? entornos.Select(x => (Guid?)x)
                     : new Guid?[] { null };
-            foreach (var entornoId in candidatosEntorno)
+            foreach (var entornoId in candidatosEntorno.OrderBy(x => x))
             {
                 AgregarOpcionRuntime(oficina, agenteId, accion, item.TipoAdaptador, entornoId, recursos, reglas, disponibles);
             }
@@ -61,7 +61,8 @@ public sealed partial class OrquestacionRepository
             var modo = rol.Value.GetProperty("modoAcceso").GetString()!;
             var tipos = rol.Value.GetProperty("tipos").EnumerateArray().Select(x => x.GetString()).ToArray();
             var candidatos = recursos.Where(x => tipos.Contains(x.Tipo)
-                && (x.EntornoEjecucionId == null || x.EntornoEjecucionId == entornoId)).Select((recurso, indice) => new
+                && (x.EntornoEjecucionId == null || x.EntornoEjecucionId == entornoId))
+                .OrderBy(x => x.Id).Select((recurso, indice) => new
             {
                 referencia = "r" + (indice + 1), recursoId = recurso.Id, recurso.Nombre, recurso.Tipo, modoAcceso = modo,
                 autorizacion = AutorizacionHerramientas.Evaluar(reglas, new(oficina, agenteId,

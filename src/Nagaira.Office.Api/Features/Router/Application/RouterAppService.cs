@@ -10,8 +10,9 @@ public sealed class RouterAppService(
     EjecutorIntento ejecutor,
     IEnumerable<IProveedorIa> proveedores,
     IAlmacenSecretos secretos,
-    IOptions<RouterOptions> options) : IRouterAppService
+    IOptions<RouterOptions> options, IReintentosRouter? reintentos = null) : IRouterAppService
 {
+    private readonly IReintentosRouter politicaReintentos = reintentos ?? new ReintentosRouter();
     private readonly RouterOptions _options = options.Value;
 
     public Task<ResultadoRouter> EjecutarAsync(EjecutarRouterDto solicitud, CancellationToken cancellationToken)
@@ -30,26 +31,55 @@ public sealed class RouterAppService(
             if (limite < 1) throw new DomainValidationException("Limite de intentos invalido.");
             politica = politica with { IntentosMaximos = Math.Min(politica.IntentosMaximos, limite) };
         }
+        var anterior = contexto.Intentos.OrderByDescending(x => x.Numero).FirstOrDefault();
+        if (anterior is not null && (!anterior.ReintentableSeguro
+            || anterior.Numero >= politica.IntentosMaximos))
+        {
+            return Restaurar(anterior);
+        }
+
         var modelos = seleccion.Ordenar(solicitud, contexto, politica, _options.MonedaComparacion);
-        ResultadoIntento? resultado = null;
-        for (var intento = 1; intento <= politica.IntentosMaximos; intento++)
+        var historial = contexto.Intentos.ToList();
+        var primerIntento = (anterior?.Numero ?? 0) + 1;
+        for (var intento = primerIntento; intento <= politica.IntentosMaximos; intento++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var indice = politica.PermitirFallback ? (intento - 1) % modelos.Count : 0;
-            resultado = await ejecutor.EjecutarAsync(solicitud, politica, modelos[indice], intento, cancellationToken);
-            if (resultado.Respuesta is not null || !resultado.ReintentableSeguro || intento == politica.IntentosMaximos)
+            var modelo = politicaReintentos.Seleccionar(politica, modelos, historial);
+            if (modelo is null)
             {
-                return new ResultadoRouter(resultado.ResultadoGeneracion?.Estado == EstadoGeneracion.Completa, resultado.LlamadaId, modelos[indice].Id,
-                    resultado.Respuesta?.Texto, resultado.Error, intento)
+                return Restaurar(historial.OrderByDescending(x => x.Numero).First());
+            }
+
+            var resultado = await ejecutor.EjecutarAsync(solicitud, politica, modelo, intento, cancellationToken);
+            historial.Add(new(resultado.LlamadaId, modelo.Id, intento, resultado.Respuesta?.Texto,
+                resultado.ResultadoGeneracion!, resultado.ReintentableSeguro, modelo.Credencial.Id));
+            if (resultado.ResultadoGeneracion?.Estado == EstadoGeneracion.Completa
+                || !resultado.ReintentableSeguro || intento == politica.IntentosMaximos)
+            {
+                return new ResultadoRouter(resultado.ResultadoGeneracion?.Estado == EstadoGeneracion.Completa,
+                    resultado.LlamadaId, modelo.Id, resultado.Respuesta?.Texto, resultado.Error, intento)
                 {
                     ResultadoGeneracion = resultado.ResultadoGeneracion,
                     RechazoConfirmado = resultado.RechazoConfirmado,
                     ErrorDetalle = resultado.ErrorDetalle
                 };
             }
+
             await Task.Delay(_options.EsperaReintentoMilisegundos, cancellationToken);
         }
-        throw new DomainValidationException("La pol\u00edtica no permite intentos.");
+
+        throw new DomainValidationException("La politica no permite intentos.");
+    }
+
+    private static ResultadoRouter Restaurar(IntentoPersistido intento)
+    {
+        return new ResultadoRouter(intento.Resultado.Estado == EstadoGeneracion.Completa,
+            intento.LlamadaId, intento.ModeloId, intento.Texto, intento.Resultado.Codigo, intento.Numero)
+        {
+            ResultadoGeneracion = intento.Resultado,
+            RechazoConfirmado = intento.Resultado.Estado == EstadoGeneracion.FalloDefinitivo,
+            ErrorDetalle = intento.Resultado.Detalle
+        };
     }
 
     public async Task<int> SincronizarAsync(SincronizarModelosDto solicitud, CancellationToken cancellationToken)

@@ -78,7 +78,7 @@ public sealed class PresupuestoOrquestacion(OfficeDbContext db, IAdmisionPresupu
     {
         if(llamada.EstadoReserva is null)return;
         bool known=consumo.Entrada.HasValue&&consumo.Salida.HasValue&&consumo.Costo.HasValue;
-        var state=known&&consumo.Entrada+consumo.Salida<=llamada.TokensReservados&&consumo.Costo<=llamada.CostoReservado?"LIQUIDADA":"INCIERTA";
+        var state = known ? "LIQUIDADA" : "INCIERTA";
         llamada.ConfigurarOrquestacion(llamada.IdentificadorProveedor,llamada.TokensReservados,llamada.CostoReservado,state);
     }
 }

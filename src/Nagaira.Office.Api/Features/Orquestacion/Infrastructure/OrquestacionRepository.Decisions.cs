@@ -312,6 +312,14 @@ public sealed partial class OrquestacionRepository
                 await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Solicitudes" SET "Activo"=false,"Version"="Version"+1,"FechaModificacion"={Ahora} WHERE "Id"={c.SolicitudId}""",ct);
             await tx.CommitAsync(ct);db.ChangeTracker.Clear();return;
         }
+        if (action == "reactivar")
+        {
+            await ReactivarPorUsuario(c, user, ct);
+            await tx.CommitAsync(ct);
+            db.ChangeTracker.Clear();
+            return;
+        }
+
         Exigir(c.Estado != "ACEPTADA", "La solicitud ya fue aceptada.");
         var status = action switch
         {

@@ -25,6 +25,8 @@ public sealed class RouterInstaller : IInstaller
         services.AddScoped<CatalogoRepository>();
         services.AddScoped<EjecutorIntento>();
         services.AddSingleton<SeleccionModelo>();
+        services.AddSingleton<IContadorTokens, ContadorTokens>();
+        services.AddSingleton<IReintentosRouter, ReintentosRouter>();
         services.AddSingleton<IAlmacenSecretos>(provider => (IAlmacenSecretos?)provider.GetService<Nagaira.Office.Features.OficinaUi.Infrastructure.AlmacenSecretosLocal>()
             ?? new AlmacenSecretosEntorno(provider.GetRequiredService<IOptions<RouterOptions>>()));
         services.AddSingleton<TransporteProveedor>();

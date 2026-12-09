@@ -31,15 +31,42 @@ public sealed class EjecutorIntento(
             MultiplicadorCacheEscritura = configuracion?.MultiplicadorCacheEscritura,
             MaxEntradaTarifa = configuracion?.MaxEntradaTarifa
         };
+        var proveedor = proveedores.SingleOrDefault(item => item.Codigo == modelo.ProveedorCodigo);
+        var funciones = proveedor?.AdmiteFunciones == true && modelo.Capacidades.Contains("LLAMADAS_FUNCIONES")
+            ? solicitud.Funciones : [];
+        solicitud = solicitud with
+        {
+            Funciones = funciones,
+            RequiereObjetoJson = funciones.Count == 0 && solicitud.RequiereObjetoJson
+                && proveedor?.AdmiteObjetoJson == true
+                && (modelo.Capacidades.Contains("OBJETO_JSON") || configuracion?.AdmiteObjetoJson == true)
+        };
         var id = await repository.IniciarAsync(solicitud, politica, modelo, intento, cancellationToken);
         RespuestaProveedor? respuesta = null;
         string? error = null;
         var estado = "COMPLETADA";
         FalloProveedor? rechazo = null;
-        var reintentar = false;
+        var enviada = false;
+
         try
         {
-            respuesta = await EnviarAsync(solicitud, modelo, cancellationToken);
+            respuesta = await EnviarAsync(solicitud, modelo, () => enviada = true, cancellationToken);
+            if (respuesta.FuncionesInvocadas.Count > 0)
+            {
+                var funcion = respuesta.FuncionesInvocadas.Count == 1
+                    ? respuesta.FuncionesInvocadas[0] : null;
+                var reconocida = funcion is not null
+                    && solicitud.Funciones.Any(x => x.Nombre == funcion.Nombre);
+                respuesta = respuesta with
+                {
+                    Texto = reconocida ? funcion!.Argumentos
+                        : System.Text.Json.JsonSerializer.Serialize(new
+                        {
+                            accion = "decision_nativa_invalida",
+                            texto = "Se requiere una unica llamada a una funcion declarada en este ciclo."
+                        })
+                };
+            }
             if (!respuesta.Completa || !respuesta.Finalizada || string.IsNullOrWhiteSpace(respuesta.Texto))
             {
                 estado = "INCOMPLETA";
@@ -54,14 +81,38 @@ public sealed class EjecutorIntento(
         catch (FalloProveedor fallo)
         {
             estado = "FALLIDA";
-            rechazo = fallo;
+            rechazo = enviada ? fallo : new FalloProveedor(fallo.Codigo, fallo.ReintentableSeguro)
+            {
+                RechazoConfirmado = true,
+                RequiereCredencialAlternativa = fallo.RequiereCredencialAlternativa,
+                RequiereModeloAlternativo = fallo.RequiereModeloAlternativo,
+                Detalle = fallo.Detalle,
+                IdentificadorProveedor = fallo.IdentificadorProveedor
+            };
             error = fallo.Codigo;
-            reintentar = fallo.ReintentableSeguro;
         }
-        catch (Exception)
+        catch (Exception excepcion)
         {
             estado = "FALLIDA";
             error = "ERROR_ADAPTADOR";
+            if (!enviada)
+            {
+                rechazo = new FalloProveedor("PREPARACION_MODELO_FALLIDA")
+                {
+                    RechazoConfirmado = true,
+                    Detalle = excepcion.GetType().Name
+                };
+                error = rechazo.Codigo;
+            }
+        }
+
+        if (!enviada && respuesta is null && rechazo is null)
+        {
+            rechazo = new FalloProveedor(error ?? "MODELO_NO_ENVIADO")
+            {
+                RechazoConfirmado = true,
+                Detalle = "La solicitud no alcanzo el adaptador del proveedor."
+            };
         }
         var consumo = respuesta is null ? new ConsumoRouter(null, null, null) : seleccion.CalcularConsumo(modelo, respuesta);
         if (rechazo is not null)
@@ -74,13 +125,15 @@ public sealed class EjecutorIntento(
         var resultadoGeneracion = EvaluacionGeneracion.Evaluar(respuesta, rechazo, error);
         consumo = consumo with
         {
-            TextoRespuesta = resultadoGeneracion.Estado == EstadoGeneracion.Completa ? respuesta!.Texto : null,
-            ResultadoGeneracion = resultadoGeneracion
+            TextoRespuesta = respuesta?.Texto,
+            ResultadoGeneracion = resultadoGeneracion,
+            ReintentableSeguro = resultadoGeneracion.Estado == EstadoGeneracion.FalloRecuperable
+                && (respuesta?.Finalizada == true || rechazo?.RechazoConfirmado == true)
         };
         using var auditoria = new CancellationTokenSource(TimeSpan.FromSeconds(options.Value.AuditoriaTimeoutSegundos));
         await repository.FinalizarAsync(id, estado, error, consumo, auditoria.Token);
         cancellationToken.ThrowIfCancellationRequested();
-        return new ResultadoIntento(id, respuesta, error, reintentar)
+        return new ResultadoIntento(id, respuesta, error, consumo.ReintentableSeguro)
         {
             ResultadoGeneracion = resultadoGeneracion,
             RechazoConfirmado = rechazo?.RechazoConfirmado == true,
@@ -88,7 +141,8 @@ public sealed class EjecutorIntento(
         };
     }
 
-    private async Task<RespuestaProveedor> EnviarAsync(SolicitudRouter solicitud, CandidatoModelo modelo, CancellationToken cancellationToken)
+    private async Task<RespuestaProveedor> EnviarAsync(SolicitudRouter solicitud, CandidatoModelo modelo,
+        Action confirmarEnvio, CancellationToken cancellationToken)
     {
         var proveedor = proveedores.SingleOrDefault(item => item.Codigo == modelo.ProveedorCodigo)
             ?? throw new FalloProveedor("ADAPTADOR_NO_CONFIGURADO");
@@ -98,9 +152,11 @@ public sealed class EjecutorIntento(
         var conexion = new ConexionProveedor(modelo.ProveedorCodigo, modelo.UrlBase, modelo.Credencial);
         var peticion = new PeticionProveedor(modelo.Identificador, solicitud.Texto, solicitud.MaxTokensSalida, solicitud.Instrucciones, solicitud.Mensajes)
         {
-            ObjetoJson = solicitud.RequiereObjetoJson && options.Value.Proveedores.GetValueOrDefault(modelo.ProveedorCodigo)?
-                .Modelos.GetValueOrDefault(modelo.Identificador)?.AdmiteObjetoJson == true
+            ObjetoJson = solicitud.RequiereObjetoJson,
+            Funciones = solicitud.Funciones
         };
+        timeout.Token.ThrowIfCancellationRequested();
+        confirmarEnvio();
         return await proveedor.EnviarAsync(conexion, secreto, peticion, timeout.Token);
     }
 }

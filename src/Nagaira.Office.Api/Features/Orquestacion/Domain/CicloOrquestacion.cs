@@ -49,7 +49,7 @@ public sealed class CicloOrquestacion(IPlanificadorDelegacion? planificador = nu
 
         var revisiones = estado.Ejecuciones.Where(x => x.Tipo == "REVISION"
             && x.AgenteId == aprobacion.AgenteAprobadorId
-            && x.ClaveOperacion == "revisar:" + aprobacion.Id).ToArray();
+            && ReferenciaRevision.Leer(x.ClaveOperacion) == aprobacion.Id).ToArray();
         return revisiones.Length == 0 || revisiones.Any(EstaEnCurso);
     }
 
@@ -385,7 +385,7 @@ public sealed class CicloOrquestacion(IPlanificadorDelegacion? planificador = nu
         return estado.Aprobaciones.Any(x => x.Estado == "PENDIENTE"
             && x.AgenteAprobadorId == ejecucion.AgenteId
             && (ejecucion.ClaveOperacion?.StartsWith("revisar:", StringComparison.Ordinal) != true
-                || ejecucion.ClaveOperacion == "revisar:" + x.Id));
+                || ReferenciaRevision.Leer(ejecucion.ClaveOperacion) == x.Id));
     }
 
     public string EstadoTrasSuspension(string conversacion, string ejecucion)

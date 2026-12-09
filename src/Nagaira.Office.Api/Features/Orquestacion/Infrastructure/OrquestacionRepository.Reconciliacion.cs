@@ -54,10 +54,10 @@ public sealed partial class OrquestacionRepository
 
         var respuesta = await db.Set<Mensaje>().AsNoTracking().SingleOrDefaultAsync(x =>
             x.EjecucionId == ejecucion.Id && x.ClaveOperacion == ClaveCiclo("respuesta", ejecucion.Id, ciclo), ct);
-        var claves = llamadas.Select(x => "respuesta-modelo:" + x.Id).ToArray();
-        var artefacto = await db.Set<Artefacto>().AsNoTracking().Where(x =>
-            x.EjecucionId == ejecucion.Id && claves.Contains(x.Nombre) && x.HashContenido != null)
-            .OrderByDescending(x => x.FechaCreacion).FirstOrDefaultAsync(ct);
+        var ultima = llamadas.OrderByDescending(x => x.NumeroIntento).FirstOrDefault();
+        var artefacto = ultima is null ? null : await db.Set<Artefacto>().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.EjecucionId == ejecucion.Id
+                && x.Nombre == "respuesta-modelo:" + ultima.Id && x.HashContenido != null, ct);
         var evidencia = respuesta is not null ? "mensaje:" + respuesta.Id
             : artefacto is not null ? "artefacto:" + artefacto.Id : null;
         InvocacionHerramienta? herramientaRecuperada = null;
@@ -88,22 +88,10 @@ public sealed partial class OrquestacionRepository
             return;
         }
 
-        if (artefacto is not null)
+        if (respuesta is null && ultima is not null
+            && !await TieneResultadoModeloConfirmado(ultima, ct))
         {
-            Exigir(artefacto.Ubicacion.StartsWith("json:", StringComparison.Ordinal)
-                && JsonOperacion.Hash(artefacto.Ubicacion[5..]) == artefacto.HashContenido,
-                "El resultado recuperado no supera la verificacion de integridad.");
-            using var contenido = System.Text.Json.JsonDocument.Parse(artefacto.Ubicacion[5..]);
-            if (contenido.RootElement.TryGetProperty("resultadoGeneracion", out var generacion)
-                && generacion.ValueKind == System.Text.Json.JsonValueKind.Object)
-            {
-                var resultado = System.Text.Json.JsonSerializer.Deserialize<
-                    Nagaira.Office.Features.Router.Domain.ResultadoGeneracion>(generacion.GetRawText());
-                if (resultado?.Estado == Nagaira.Office.Features.Router.Domain.EstadoGeneracion.Incierto)
-                {
-                    return;
-                }
-            }
+            return;
         }
 
         var pausada = conversacion.Estado == "PAUSADA";

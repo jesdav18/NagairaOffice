@@ -9,6 +9,13 @@ public sealed class SesionAgenteConfiguration : IEntityTypeConfiguration<SesionA
     public void Configure(EntityTypeBuilder<SesionAgente> builder)
     {
         builder.ToTable("SesionesAgentes");
+        builder.HasOne<Nagaira.Office.Features.Oficinas.Domain.Entities.Oficina>()
+            .WithMany().HasForeignKey(x => x.OficinaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Nagaira.Office.Features.Modelos.Domain.Entities.Modelo>()
+            .WithMany().HasForeignKey(x => x.ModeloId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Nagaira.Office.Features.Proveedores.Domain.Entities.Proveedor>()
+            .WithMany().HasForeignKey(x => x.ProveedorId).OnDelete(DeleteBehavior.Restrict);
+
         builder.HasKey(x => x.Id);
         builder.HasOne<Nagaira.Office.Features.Conversaciones.Domain.Entities.Conversacion>()
             .WithMany().HasForeignKey(x => x.ConversacionId).OnDelete(DeleteBehavior.Restrict);

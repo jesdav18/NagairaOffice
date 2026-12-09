@@ -9,6 +9,9 @@ using Nagaira.Office.Features.InvocacionesHerramientas.Domain;
 using Nagaira.Office.Features.LlamadasModelo.Domain.Entities;
 using Nagaira.Office.Features.Mensajes.Domain.Entities;
 using Nagaira.Office.Features.Modelos.Domain.Entities;
+using Nagaira.Office.Features.ModelosCapacidades.Domain.Entities;
+using Nagaira.Office.Features.Capacidades.Domain.Entities;
+using Nagaira.Office.Features.PoliticasEnrutamiento.Domain.Entities;
 
 namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 
@@ -32,6 +35,23 @@ public sealed partial class OrquestacionRepository
                 asignacion.Prioridad,
                 asignacion.Predeterminado
             }).AsNoTracking().ToArrayAsync(ct);
+        var modeloIds = modelos.Select(x => x.Id).ToArray();
+        var capacidadesModelos = await (from relacion in db.Set<ModeloCapacidad>()
+            join capacidad in db.Set<Capacidad>() on relacion.CapacidadId equals capacidad.Id
+            where modeloIds.Contains(relacion.ModeloId)
+            orderby relacion.ModeloId, capacidad.Codigo
+            select new { relacion.ModeloId, capacidad.Codigo }).AsNoTracking().ToArrayAsync(ct);
+        var politicaAgente = agente.PoliticaEnrutamientoId.HasValue
+            ? await db.Set<PoliticaEnrutamiento>().AsNoTracking()
+                .SingleOrDefaultAsync(x => x.Id == agente.PoliticaEnrutamientoId, ct)
+            : null;
+        var politicaOficinaId = await db.Oficinas.Where(x => x.Id == conversacion.OficinaId)
+            .Select(x => x.PoliticaEnrutamientoId).SingleAsync(ct);
+        var politicaRouter = politicaAgente ?? (politicaOficinaId.HasValue
+            ? await db.Set<PoliticaEnrutamiento>().AsNoTracking()
+                .SingleOrDefaultAsync(x => x.Id == politicaOficinaId, ct)
+            : null);
+        var politicaOperativa = await Politica(conversacion.PoliticaOrquestacionId, ct);
         var huella = JsonOperacion.Hash(JsonSerializer.Serialize(new
         {
             instrucciones,
@@ -42,6 +62,9 @@ public sealed partial class OrquestacionRepository
             ejecucion.VersionEntorno,
             ejecucion.InstanciaEntornoReferencia,
             modelos,
+            capacidadesModelos,
+            politicaRouter,
+            politicaOperativa,
             herramientas,
             permisos
         }, Json));

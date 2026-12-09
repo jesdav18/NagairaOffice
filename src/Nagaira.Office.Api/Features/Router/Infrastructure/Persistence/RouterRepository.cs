@@ -38,7 +38,53 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             ? await ObtenerPoliticaAsync(oficina.PoliticaEnrutamientoId, cancellationToken) : null;
         var credenciales = await CargarCredencialesAsync(solicitud, cancellationToken);
         var candidatos = await CargarModelosAsync(agente.Id, credenciales, cancellationToken);
-        return new ContextoRouter(oficina.Id, ejecucion.Id, politicaAgente, politicaOficina, candidatos, agente.Instrucciones);
+        return new ContextoRouter(oficina.Id, ejecucion.Id, politicaAgente, politicaOficina, candidatos, agente.Instrucciones)
+        {
+            Intentos = await CargarIntentosAsync(solicitud, cancellationToken)
+        };
+    }
+
+    private async Task<IReadOnlyList<IntentoPersistido>> CargarIntentosAsync(
+        SolicitudRouter solicitud, CancellationToken ct)
+    {
+        if (solicitud.ClaveOperacion is null)
+        {
+            return [];
+        }
+
+        var llamadas = await context.Set<LlamadaModelo>().AsNoTracking()
+            .Where(x => x.EjecucionId == solicitud.EjecucionId
+                && x.ClaveOperacion == solicitud.ClaveOperacion)
+            .OrderBy(x => x.NumeroIntento).ToArrayAsync(ct);
+        var intentos = new List<IntentoPersistido>();
+        foreach (var llamada in llamadas)
+        {
+            var resultado = new ResultadoGeneracion(EstadoGeneracion.Incierto,
+                llamada.ErrorCodigo ?? "RESPUESTA_NO_CONFIRMADA",
+                "El intento registrado no tiene una respuesta final verificable; no se reenviara.");
+            string? texto = null;
+            var reintentable = false;
+            var evidencia = await context.Set<Artefacto>().AsNoTracking()
+                .SingleOrDefaultAsync(x => x.EjecucionId == llamada.EjecucionId
+                    && x.Nombre == "respuesta-modelo:" + llamada.Id, ct);
+            if (llamada.FechaHoraFin.HasValue && evidencia is not null)
+            {
+                ReglasRegistro.Requerir(evidencia.Ubicacion.StartsWith("json:", StringComparison.Ordinal)
+                    && Nagaira.Office.Features.InvocacionesHerramientas.Domain.JsonOperacion.Hash(
+                        evidencia.Ubicacion[5..]) == evidencia.HashContenido,
+                    "La respuesta del intento no supera la verificacion de integridad.");
+                var confirmacion = EvidenciaGeneracion.Leer(evidencia.Ubicacion[5..],
+                    llamada.Estado, llamada.ErrorCodigo);
+                resultado = confirmacion.Resultado;
+                texto = confirmacion.Texto;
+                reintentable = confirmacion.ReintentableSeguro;
+            }
+
+            intentos.Add(new(llamada.Id, llamada.ModeloId, llamada.NumeroIntento,
+                texto, resultado, reintentable, llamada.ProveedorCredencialId));
+        }
+
+        return intentos;
     }
 
     public async Task<ConexionProveedor> ObtenerConexionAsync(Guid oficinaId, Guid credencialId, CancellationToken cancellationToken)
@@ -62,8 +108,12 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             PrecioPorToken(modelo.PrecioSalida, modelo.UnidadPrecioTokens), modelo.Moneda, null, null);
         var llamada = LlamadaModelo.Crear(datos, reloj.GetUtcNow());
         llamada.IdentificarOperacion(solicitud.ClaveOperacion);
-        try { await presupuesto.Iniciar(llamada, solicitud, modelo, cancellationToken); }
-        catch (Exception ex) when (recuperacion is not null && FallosPersistencia.EsTransitorio(ex))
+        try
+        {
+            await presupuesto.Iniciar(llamada, solicitud, modelo, cancellationToken);
+            await RegistrarEntradaModelo(solicitud, llamada, modelo, cancellationToken);
+        }
+        catch (Exception ex) when (recuperacion is not null)
         {
             // No provider call is possible until this method successfully returns.
             var noEnviado = new ConsumoRouter(0, 0, 0)
@@ -77,6 +127,37 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
         }
         context.Entry(llamada).State = EntityState.Detached;
         return llamada.Id;
+    }
+
+    private async Task RegistrarEntradaModelo(SolicitudRouter solicitud, LlamadaModelo llamada,
+        CandidatoModelo modelo, CancellationToken ct)
+    {
+        var ejecucion = await context.Set<Ejecucion>().AsNoTracking()
+            .SingleAsync(x => x.Id == solicitud.EjecucionId, ct);
+        var medicion = new ContadorTokens().Medir(solicitud);
+        var contenido = JsonSerializer.Serialize(new
+        {
+            llamadaId = llamada.Id,
+            solicitud.ClaveOperacion,
+            llamada.NumeroIntento,
+            modeloId = modelo.Id,
+            proveedor = modelo.ProveedorCodigo,
+            modelo = modelo.Identificador,
+            credencialId = modelo.Credencial.Id,
+            instrucciones = solicitud.Instrucciones,
+            mensajes = solicitud.Mensajes ?? [new MensajeContexto("user", solicitud.Texto)],
+            solicitud.MaxTokensSalida,
+            solicitud.RequiereObjetoJson,
+            funciones = solicitud.Funciones,
+            medicion
+        });
+        var evidencia = Artefacto.Crear(new(llamada.OficinaId, ejecucion.SolicitudId,
+            ejecucion.TareaId, ejecucion.Id, "entrada-modelo:" + llamada.Id,
+            "JSON", "json:" + contenido), reloj.GetUtcNow());
+        evidencia.ConfigurarOrquestacion(
+            Nagaira.Office.Features.InvocacionesHerramientas.Domain.JsonOperacion.Hash(contenido));
+        context.Add(evidencia);
+        await context.SaveChangesAsync(ct);
     }
 
     public async Task FinalizarAsync(Guid llamadaId, string estado, string? error, ConsumoRouter consumo, CancellationToken cancellationToken)
@@ -116,7 +197,8 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             var json = JsonSerializer.Serialize(new
             {
                 texto = consumo.TextoRespuesta,
-                resultadoGeneracion = consumo.ResultadoGeneracion
+                resultadoGeneracion = consumo.ResultadoGeneracion,
+                reintentableSeguro = consumo.ReintentableSeguro
             });
             var evidencia = Artefacto.Crear(new(llamada.OficinaId, ejecucion.SolicitudId, ejecucion.TareaId,
                 ejecucion.Id, "respuesta-modelo:" + llamadaId, "JSON", "json:" + json), reloj.GetUtcNow());
@@ -168,13 +250,14 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             where ids.Contains(relacion.ModeloId)
             select new { relacion.ModeloId, capacidad.Codigo }).ToListAsync(cancellationToken);
         return registros.Where(item => credenciales.Any(credencial => credencial.ProveedorId == item.proveedor.Id))
-            .Select(item => new CandidatoModelo(item.modelo.Id, item.proveedor.Id, item.proveedor.Codigo.ToUpperInvariant(),
+            .SelectMany(item => credenciales.Where(credencial => credencial.ProveedorId == item.proveedor.Id)
+                .OrderBy(credencial => credencial.Id).Select(credencial => new CandidatoModelo(item.modelo.Id, item.proveedor.Id, item.proveedor.Codigo.ToUpperInvariant(),
                 item.proveedor.UrlBase, item.modelo.Identificador, item.modelo.Activo && item.proveedor.Activo,
                 item.asignacion.Activo, item.asignacion.Prioridad, item.asignacion.Predeterminado,
                 capacidades.Where(capacidad => capacidad.ModeloId == item.modelo.Id).Select(capacidad => capacidad.Codigo).ToHashSet(StringComparer.Ordinal),
                 item.modelo.MaxTokensSalida, item.modelo.CalidadEstimada, item.modelo.CostoEntrada, item.modelo.CostoSalida,
                 item.modelo.Moneda, item.modelo.UnidadPrecioTokens,
-                MapearCredencial(credenciales.Where(credencial => credencial.ProveedorId == item.proveedor.Id).OrderBy(credencial => credencial.Id).First()), item.modelo.VentanaContexto))
+                MapearCredencial(credencial), item.modelo.VentanaContexto)))
             .ToArray();
     }
 

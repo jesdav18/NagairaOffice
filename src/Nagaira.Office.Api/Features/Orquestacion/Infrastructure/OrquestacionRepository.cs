@@ -32,8 +32,10 @@ namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 
 public sealed partial class OrquestacionRepository(OfficeDbContext db,
     IntegridadGrafoTareas grafos, IOptions<CatalogoOptions> acceso, TimeProvider reloj, RuntimeAgentes runtime, RegistroRecuperacion? recuperacion = null,
-    ICicloOrquestacion? ciclo = null, IPlanificadorDelegacion? planificador = null):IOrquestacionRepository, IRuntimeRepository
+    ICicloOrquestacion? ciclo = null, IPlanificadorDelegacion? planificador = null, IContextoOperativo? contexto = null, IRecuperacionOperativa? reactivacion = null):IOrquestacionRepository, IProcesoOrquestacionRepository
 {
+    private readonly IRecuperacionOperativa recuperacionOperativa = reactivacion ?? new RecuperacionOperativa();
+    private readonly IContextoOperativo contextoOperativo = contexto ?? new ContextoOperativo(new ContadorTokens());
     private readonly IPlanificadorDelegacion planes = planificador ?? new PlanificadorDelegacion();
     private readonly ICicloOrquestacion cicloOrquestacion = ciclo ?? new CicloOrquestacion();
 
@@ -142,7 +144,8 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
                 where e.ConversacionId==c.Id && l.OficinaId==office
                 orderby l.FechaHoraInicio
                 select new { l.Id,l.EjecucionId,modelo=m.Identificador,l.Estado,l.ErrorCodigo,l.TokensEntrada,l.TokensSalida,
-                    l.CostoTotal,l.Moneda,l.CostoReservado,l.EstadoReserva,l.FechaHoraInicio,l.FechaHoraFin }).ToArrayAsync(ct),
+                    l.CostoTotal,l.Moneda,l.CostoReservado,l.EstadoReserva,l.FechaHoraInicio,l.FechaHoraFin,
+                    l.NumeroIntento,l.ClaveOperacion,l.IdentificadorProveedor,l.ProveedorCredencialId }).ToArrayAsync(ct),
             accionesHerramientas=await (from i in db.Set<Nagaira.Office.Features.InvocacionesHerramientas.Domain.InvocacionHerramienta>()
                 join e in db.Set<Ejecucion>() on i.EjecucionId equals e.Id
                 join a in db.Set<Nagaira.Office.Features.AccionesHerramientas.Domain.AccionHerramienta>() on i.AccionHerramientaId equals a.Id
@@ -158,9 +161,25 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
                     x.Motivo, x.FechaCreacion, x.FechaConfirmacion }).ToArrayAsync(ct),
             sesiones = await db.Set<Nagaira.Office.Features.AgentRuntime.Domain.SesionAgente>()
                 .Where(x => x.ConversacionId == c.Id).OrderBy(x => x.FechaCreacion).ToArrayAsync(ct),
+            dependencias = cicloActual.Dependencias,
+            entradas = await db.Set<Mensaje>().AsNoTracking()
+                .Where(x => x.ConversacionId == c.Id && x.Tipo == "ENTRADA")
+                .OrderBy(x => x.Secuencia)
+                .Select(x => new { x.Id, x.EjecucionId, x.ClaveOperacion, x.Contenido, x.FechaEnvio })
+                .ToArrayAsync(ct),
+            eventos = await (from evento in db.Set<EventoEjecucion>()
+                join ejecucion in db.Set<Ejecucion>() on evento.EjecucionId equals ejecucion.Id
+                where ejecucion.ConversacionId == c.Id
+                orderby evento.FechaEvento
+                select evento).AsNoTracking().ToArrayAsync(ct),
             mensajes=await db.Set<Mensaje>().Where(m=>m.ConversacionId==c.Id&&m.Tipo!="ENTRADA").OrderBy(m=>m.Secuencia).ToArrayAsync(ct),
             aprobaciones=await db.Set<Aprobacion>().Where(a=>db.Set<Ejecucion>().Any(e=>e.Id==a.EjecucionId&&e.ConversacionId==c.Id)).ToArrayAsync(ct),
-            artefactos=await db.Set<Artefacto>().Where(a=>c.SolicitudId!=null&&a.SolicitudId==c.SolicitudId).ToArrayAsync(ct)};
+            artefactos = await db.Set<Artefacto>().AsNoTracking()
+                .Where(a => a.OficinaId == office
+                    && (c.SolicitudId != null && a.SolicitudId == c.SolicitudId
+                        || db.Set<Ejecucion>().Any(e => e.Id == a.EjecucionId && e.ConversacionId == c.Id)))
+                .ToArrayAsync(ct)
+        };
     }
     private async Task Incorporar(Conversacion c,Guid agent,string funcion,Guid? decision,CancellationToken ct)
     {

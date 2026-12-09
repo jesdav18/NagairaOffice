@@ -12,7 +12,7 @@ public sealed class TransporteProveedor(IHttpClientFactory clientes, IOptions<Ro
     public ProveedorOptions Configuracion(string codigo)
     {
         return options.Value.Proveedores.GetValueOrDefault(codigo)
-            ?? throw new FalloProveedor("PROVEEDOR_NO_CONFIGURADO");
+            ?? throw new FalloProveedor("PROVEEDOR_NO_CONFIGURADO") { RechazoConfirmado = true };
     }
 
     public async Task<JsonDocument> EnviarAsync(
@@ -58,15 +58,18 @@ public sealed class TransporteProveedor(IHttpClientFactory clientes, IOptions<Ro
                         detalle = JsonSerializer.Serialize(diagnostico);
                     }
                 }
-                catch (Exception ex) when (ex is JsonException or FalloProveedor or IOException) { }
+                catch (Exception ex) when (ex is JsonException or FalloProveedor or IOException or OperationCanceledException) { }
                 var estado = respuesta.StatusCode;
                 var codigo = estado == HttpStatusCode.TooManyRequests ? "LIMITE_PROVEEDOR"
                     : estado is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? "CREDENCIAL_RECHAZADA"
                     : $"HTTP_{(int)estado}";
-                throw new FalloProveedor(codigo, estado == HttpStatusCode.TooManyRequests)
+                throw new FalloProveedor(codigo, estado is HttpStatusCode.TooManyRequests
+                    or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound)
                 {
                     RechazoConfirmado = (int)estado is 400 or 401 or 403 or 404 or 422 or 429,
                     Detalle = detalle,
+                    RequiereCredencialAlternativa = estado is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
+                    RequiereModeloAlternativo = estado == HttpStatusCode.NotFound,
                     IdentificadorProveedor = respuesta.Headers.TryGetValues("x-request-id", out var ids) ? ids.FirstOrDefault() : null
                 };
             }
@@ -103,7 +106,7 @@ public sealed class TransporteProveedor(IHttpClientFactory clientes, IOptions<Ro
             || destino.Scheme != permitida.Scheme || destino.Authority != permitida.Authority
             || !string.IsNullOrEmpty(destino.UserInfo))
         {
-            throw new FalloProveedor("DESTINO_NO_AUTORIZADO");
+            throw new FalloProveedor("DESTINO_NO_AUTORIZADO") { RechazoConfirmado = true };
         }
         return destino;
     }

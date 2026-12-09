@@ -25,6 +25,17 @@ public sealed class Tarea : IRegistro<Guid, TareaDatos>
         Version++;
     }
 
+    internal void ReactivarPorUsuario(DateTimeOffset ahora)
+    {
+        ReglasRegistro.Requerir(Activo && MensajeOrigenId.HasValue && AgenteId.HasValue
+            && Estado is "BLOQUEADA" or "FALLIDA",
+            "La tarea no admite reactivacion explicita.");
+        Estado = "PENDIENTE";
+        FechaFinalizacion = null;
+        FechaModificacion = ahora.ToUniversalTime();
+        Version = checked(Version + 1);
+    }
+
     internal void TransicionarOrquestacion(string estado, DateTimeOffset ahora)
     {
         ReglasRegistro.Requerir(MensajeOrigenId.HasValue && Activo,

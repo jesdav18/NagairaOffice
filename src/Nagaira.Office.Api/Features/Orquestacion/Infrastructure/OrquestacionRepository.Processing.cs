@@ -23,36 +23,58 @@ using Nagaira.Office.Features.EventosEjecucion.Domain.Entities;
 namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 public sealed partial class OrquestacionRepository
 {
-    public async Task<bool> Procesar(CancellationToken ct)
+    public Task<bool> Procesar(CancellationToken ct)
+    {
+        return new ProcesadorOrquestacion(this, runtime).ProcesarAsync(ct);
+    }
+
+    public async Task PrepararProcesamientoAsync(CancellationToken ct)
     {
         await Recuperar(ct);
         await RecuperarProgramacion(ct);
-        var candidates=await db.Set<Ejecucion>().AsNoTracking().Where(e=>e.ConversacionId!=null&&e.Estado=="PENDIENTE"&&db.Set<Conversacion>().Any(c=>c.Id==e.ConversacionId&&c.Estado=="ACTIVA")).OrderBy(e=>e.FechaHoraInicio).Take(100).ToArrayAsync(ct);
-        foreach(var candidate in candidates)
-        {
-            var e=await Reclamar(candidate.Id,ct);if(e is null)continue;
-            try { await Ejecutar(e,ct); }
-            catch (Exception ex) when (FallosPersistencia.EsTransitorio(ex))
-            {
-                var interrupcion = new InterrupcionPersistencia(e.Id, e.TokenArrendamiento!.Value, Ahora,
-                    "PERSISTENCIA_TRANSITORIA: " + FallosPersistencia.Describir(ex));
-                if (recuperacion is not null)
-                    await recuperacion.GuardarAsync("interrupcion", e.Id, interrupcion, CancellationToken.None);
-                try { await RecuperarInterrupcionAsync(interrupcion, CancellationToken.None); }
-                catch (Exception pendiente) when (FallosPersistencia.EsTransitorio(pendiente)) { }
-                throw; // The worker backs off; this is not a functional failure.
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception ex)
-            {
-                await Fallar(e, ex is DomainValidationException ? ex.Message
-                    : "Fallo interno: " + FallosPersistencia.Describir(ex), CancellationToken.None);
-            }
-            return true;
-        }
-        return false;
     }
-    private async Task<Ejecucion?> Reclamar(Guid id,CancellationToken ct)
+
+    public async Task<IReadOnlyList<Guid>> CandidatasAsync(CancellationToken ct)
+    {
+        return await db.Set<Ejecucion>().AsNoTracking()
+            .Where(e => e.ConversacionId != null && e.Estado == "PENDIENTE"
+                && db.Set<Conversacion>().Any(c => c.Id == e.ConversacionId && c.Estado == "ACTIVA"))
+            .OrderBy(e => e.FechaHoraInicio).ThenBy(e => e.Id)
+            .Select(e => e.Id).ToArrayAsync(ct);
+    }
+
+    public bool EsInterrupcionRecuperable(Exception error)
+    {
+        return FallosPersistencia.EsTransitorio(error);
+    }
+
+    public async Task RegistrarInterrupcionAsync(Ejecucion ejecucion, Exception error, CancellationToken ct)
+    {
+        var interrupcion = new InterrupcionPersistencia(ejecucion.Id,
+            ejecucion.TokenArrendamiento!.Value, Ahora,
+            "PERSISTENCIA_TRANSITORIA: " + FallosPersistencia.Describir(error));
+        if (recuperacion is not null)
+        {
+            await recuperacion.GuardarAsync("interrupcion", ejecucion.Id, interrupcion, ct);
+        }
+
+        try
+        {
+            await RecuperarInterrupcionAsync(interrupcion, ct);
+        }
+        catch (Exception pendiente) when (FallosPersistencia.EsTransitorio(pendiente))
+        {
+        }
+    }
+
+    public Task RegistrarFalloAsync(Ejecucion ejecucion, Exception error, CancellationToken ct)
+    {
+        var motivo = error is DomainValidationException or DomainConflictException
+            ? error.Message : "Fallo interno: " + FallosPersistencia.Describir(error);
+        return Fallar(ejecucion, motivo, ct);
+    }
+
+    public async Task<Ejecucion?> ReclamarAsync(Guid id,CancellationToken ct)
     {
         db.ChangeTracker.Clear();await using var tx=await db.Database.BeginTransactionAsync(ct);
         var e=await db.Set<Ejecucion>().AsNoTracking().SingleAsync(x=>x.Id==id,ct);
@@ -98,10 +120,8 @@ public sealed partial class OrquestacionRepository
             var llamadas = await db.Set<LlamadaModelo>().AsNoTracking().Where(l=>l.EjecucionId==e.Id
                 &&(l.ClaveOperacion==ClaveCiclo("modelo",e.Id,ciclo)||l.ClaveOperacion==null&&ciclo==1)).ToArrayAsync(ct);
             var sent = llamadas.Length > 0;
-            var claves = llamadas.Select(l => "respuesta-modelo:" + l.Id).ToArray();
-            response |= await db.Set<Artefacto>().AnyAsync(a => a.EjecucionId == e.Id && a.HashContenido != null && claves.Contains(a.Nombre), ct);
-            response |= llamadas.Length > 0 && llamadas.OrderByDescending(l => l.NumeroIntento).First()
-                is { FechaHoraFin: not null, Estado: "INCOMPLETA" };
+            var ultima = llamadas.OrderByDescending(l => l.NumeroIntento).FirstOrDefault();
+            response |= await TieneResultadoModeloConfirmado(ultima, ct);
             var c=await db.Set<Conversacion>().AsNoTracking().SingleAsync(x=>x.Id==e.ConversacionId,ct);
             var state = c.Estado == "CANCELADA" ? "CANCELADA" : sent && !response
                 ? "INCIERTA" : cicloOrquestacion.EstadoTrasSuspension(c.Estado, e.Estado);
@@ -125,10 +145,6 @@ public sealed partial class OrquestacionRepository
             }
             await tx.CommitAsync(ct);db.ChangeTracker.Clear();
         }
-    }
-    private Task Ejecutar(Ejecucion ejecucion, CancellationToken ct)
-    {
-        return runtime.EjecutarAsync(this, ejecucion.Id, ejecucion.TokenArrendamiento!.Value, ct);
     }
     private async Task<double> SegundosActivos(Guid conversation,CancellationToken ct)
     {
@@ -218,20 +234,8 @@ public sealed partial class OrquestacionRepository
             modo = "CONTEXTO_RECONSTRUIDO"
         };
         string Serializar() => JsonSerializer.Serialize(new{formatoRespuesta="JSON",limitesRestantes,herramientas,capacidadesDelegables,politica=policy,permisosAgentes=capabilities,version=s?.Version,ejecucion=e.Id,tipo=e.Tipo,agente=e.AgenteId,tarea=e.TareaId,instrucciones,sesion,memoria=memory,objetivo=s?.Descripcion,tareas=tasks,dependenciasTareas,entregables,contratoFinalizacion,jerarquia,agentesDisponibles=agents,mensajes=historial,mensajesOmitidos,aprobaciones=approvals},Json);
-        var input = Serializar();
         var limite = policy.MaxTokensContexto ?? policy.MaxTokensTotalesPorSolicitud;
-        while (System.Text.Encoding.UTF8.GetByteCount(input + Protocolo) > limite && historial.Length > 0)
-        {
-            historial = historial.Skip(1).ToArray();
-            mensajesOmitidos++;
-            input = Serializar();
-        }
-        if (System.Text.Encoding.UTF8.GetByteCount(input + Protocolo) > limite && memory is not null)
-        {
-            memory = null;
-            input = Serializar();
-        }
-        Exigir(System.Text.Encoding.UTF8.GetByteCount(input + Protocolo) <= limite, "El contexto esencial excede el limite configurado.");
+        var input = contextoOperativo.Preparar(Serializar(), Protocolo, limite);
         await Mensaje(c,null,null,e.AgenteId,e.Id,e.TareaId,"ENTRADA",input,ClaveCiclo("entrada",e.Id,ciclo),ct);await tx.CommitAsync(ct);db.ChangeTracker.Clear();return input;
     }
     private async Task ExigirTurno(Ejecucion e,CancellationToken ct)
@@ -253,7 +257,9 @@ public sealed partial class OrquestacionRepository
         bool response=await db.Set<Mensaje>().AnyAsync(m=>m.EjecucionId==e.Id&&m.ClaveOperacion==ClaveCiclo("respuesta",e.Id,ciclo),ct);
         var herramientaSinConfirmar = await db.Set<InvocacionHerramienta>().AnyAsync(i => i.EjecucionId == e.Id
             && (i.Estado == "EN_CURSO" || i.Estado == "INCIERTA"), ct);
-        var uncertain=(!response&&ledger.Any(l=>l.EstadoReserva!="LIQUIDADA")) || herramientaSinConfirmar;
+        var ultima = ledger.OrderByDescending(x => x.NumeroIntento).FirstOrDefault();
+        var resultadoConfirmado = response || await TieneResultadoModeloConfirmado(ultima, ct);
+        var uncertain = ledger.Length > 0 && !resultadoConfirmado || herramientaSinConfirmar;
         var state=current.Estado=="CANCELADA"?"CANCELADA":uncertain?"INCIERTA":"FALLIDA";
         if (current.Estado == "CANCELADA")
         {

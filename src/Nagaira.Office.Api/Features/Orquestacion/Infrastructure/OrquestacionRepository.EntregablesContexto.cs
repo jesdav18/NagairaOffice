@@ -30,11 +30,12 @@ public sealed partial class OrquestacionRepository
                 .Where(x => x.TareaId == ejecucion.TareaId)
                 .Select(x => x.TareaPredecesoraId).ToArrayAsync(ct)
             : [];
+        var revisionId = ReferenciaRevision.Leer(ejecucion.ClaveOperacion);
         var revisionesAsignadas = await db.Set<Aprobacion>().AsNoTracking()
             .Where(x => x.SolicitudId == conversacion.SolicitudId && x.Estado == "PENDIENTE"
                 && x.AgenteAprobadorId == ejecucion.AgenteId && x.ArtefactoId != null
                 && ejecucion.Tipo == "REVISION"
-                && ejecucion.ClaveOperacion == "revisar:" + x.Id)
+                && revisionId == x.Id)
             .Select(x => x.ArtefactoId!.Value).ToArrayAsync(ct);
         var alcance = tareas.Where(x => ejecucion.Tipo == "COORDINACION"
                 || x.Id == ejecucion.TareaId
