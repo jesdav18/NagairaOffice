@@ -7,6 +7,19 @@ namespace Nagaira.Office.Tests.Capabilities;
 
 public sealed class ReferenciasRuntimeTests
 {
+    [Fact]
+    public void ContratoVisibleNoExigeIdentidadesQueResuelveElServidor()
+    {
+        const string contrato = """{"type":"object","required":["recursoId","repositorioId"],"properties":{"recursoId":{"type":"string"},"repositorioId":{"type":"string"},"directorio":{"type":"string"}},"additionalProperties":false}""";
+        var visible = ResolverReferenciaRuntime.EsquemaParametros(contrato, "DOCKER", ["espacio", "repositorio"]).ToJsonString();
+        Assert.DoesNotContain("recursoId", visible);
+        Assert.DoesNotContain("repositorioId", visible);
+        Assert.Contains("directorio", visible);
+        Nagaira.Office.Features.InvocacionesHerramientas.Domain.EsquemaHerramienta.Validar(visible, "{}");
+        Assert.Contains("recursoId", ResolverReferenciaRuntime.EsquemaParametros(contrato, "REST", ["espacio"]).ToJsonString());
+        Assert.Contains("recursoId", contrato);
+    }
+
     private readonly Guid accion = Guid.NewGuid();
     private readonly Guid entorno = Guid.NewGuid();
     private readonly Guid espacio = Guid.NewGuid();

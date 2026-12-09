@@ -18,7 +18,11 @@ public sealed record ResultadoRouter(
     Guid? ModeloId,
     string? Texto,
     string? ErrorCodigo,
-    int Intentos);
+    int Intentos)
+{
+    public bool RechazoConfirmado { get; init; }
+    public string? ErrorDetalle { get; init; }
+}
 
 public interface IRouterAppService
 {

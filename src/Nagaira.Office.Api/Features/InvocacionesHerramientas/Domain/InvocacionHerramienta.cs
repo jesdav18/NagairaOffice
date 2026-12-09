@@ -109,6 +109,44 @@ public sealed class InvocacionHerramienta
         Version++;
     }
 
+    public void RegistrarResultado(Guid token, Guid artefacto, decimal costo, string? externo,
+        ResultadoFuncional resultado, string? codigo, string? motivo, DateTimeOffset ahora)
+    {
+        Completar(token, artefacto, costo, externo, ahora);
+        Estado = resultado switch
+        {
+            ResultadoFuncional.Exito => "COMPLETADA",
+            ResultadoFuncional.Incierto => "INCIERTA",
+            _ => "FALLIDA"
+        };
+        ErrorCodigo = codigo;
+        EfectosExternos = System.Text.Json.JsonSerializer.Serialize(new { resultado = resultado.ToString(), motivo });
+    }
+
+    public ResultadoFuncional LeerResultado()
+    {
+        if (EfectosExternos is not null)
+        {
+            using var documento = System.Text.Json.JsonDocument.Parse(EfectosExternos);
+            if (documento.RootElement.TryGetProperty("resultado", out var valor)
+                && Enum.TryParse<ResultadoFuncional>(valor.GetString(), out var resultado)) return resultado;
+        }
+        return Estado switch
+        {
+            "COMPLETADA" => ResultadoFuncional.Exito,
+            "FALLIDA" => ResultadoFuncional.FalloRecuperable,
+            "DENEGADA" => ResultadoFuncional.FalloDefinitivo,
+            _ => ResultadoFuncional.Incierto
+        };
+    }
+
+    public string? LeerMotivo()
+    {
+        if (EfectosExternos is null) return ErrorCodigo;
+        using var documento = System.Text.Json.JsonDocument.Parse(EfectosExternos);
+        return documento.RootElement.TryGetProperty("motivo", out var motivo) ? motivo.GetString() : ErrorCodigo;
+    }
+
     public void FallarSinIniciar(Guid token, DateTimeOffset ahora)
     {
         Exigir(Estado == "EN_CURSO" && TokenArrendamiento == token);

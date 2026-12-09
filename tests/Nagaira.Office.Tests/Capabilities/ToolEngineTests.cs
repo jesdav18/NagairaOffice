@@ -23,6 +23,23 @@ namespace Nagaira.Office.Tests.Capabilities;
 public sealed class ToolEngineTests
 {
     [OrchestrationPostgresFact]
+    public async Task CapacidadEnCursoEsTransitoriaPeroInciertaNoSeReintenta()
+    {
+        await using var f = await OrquestacionPostgresTests.Scope.Create();
+        var pedido = await Preparar(f, "PERMITIDO");
+        await f.Db.Database.ExecuteSqlRawAsync("""UPDATE "PoliticasOrquestacion" SET "MaxHerramientasConcurrentes"=1""");
+        var repo = new InvocacionHerramientaRepository(f.Db, TimeProvider.System);
+        var adapters = new Dictionary<string, IAdaptadorHerramienta> { ["NATIVO_ARTEFACTOS"] = new LecturaArtefactosAdaptador(f.Db) };
+        var primero = await repo.PrepararAsync(f.Office, pedido, adapters, default);
+        var segundo = pedido with { ClaveIdempotencia = Guid.NewGuid().ToString() };
+        await Assert.ThrowsAsync<HerramientaOcupadaException>(() => repo.PrepararAsync(f.Office, segundo, adapters, default));
+        Assert.Single(await f.Db.Set<InvocacionHerramienta>().AsNoTracking().ToArrayAsync());
+        await repo.FinalizarAsync(f.Office, primero.Invocacion.Id, primero.Token!.Value, null, "SIN_CONFIRMAR", default);
+        await Assert.ThrowsAsync<DomainConflictException>(() => repo.PrepararAsync(f.Office, segundo, adapters, default));
+        Assert.Single(await f.Db.Set<InvocacionHerramienta>().AsNoTracking().ToArrayAsync());
+    }
+
+    [OrchestrationPostgresFact]
     public async Task EliminarNoOcultaOperacionInciertaAunqueSeCanceleSuEjecucion()
     {
         await using var f = await OrquestacionPostgresTests.Scope.Create();

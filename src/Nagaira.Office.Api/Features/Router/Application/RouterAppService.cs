@@ -40,7 +40,8 @@ public sealed class RouterAppService(
             if (resultado.Respuesta is not null || !resultado.ReintentableSeguro || intento == politica.IntentosMaximos)
             {
                 return new ResultadoRouter(resultado.Respuesta is { Completa: true }, resultado.LlamadaId, modelos[indice].Id,
-                    resultado.Respuesta?.Texto, resultado.Error, intento);
+                    resultado.Respuesta?.Texto, resultado.Error, intento)
+                { RechazoConfirmado = resultado.RechazoConfirmado, ErrorDetalle = resultado.ErrorDetalle };
             }
             await Task.Delay(_options.EsperaReintentoMilisegundos, cancellationToken);
         }

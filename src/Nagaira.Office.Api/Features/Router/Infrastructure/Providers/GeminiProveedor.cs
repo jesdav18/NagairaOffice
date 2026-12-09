@@ -29,7 +29,12 @@ public sealed class GeminiProveedor(TransporteProveedor transporte) : IProveedor
         return new RespuestaProveedor(texto, uso.Numero("promptTokenCount"),
             JsonProveedor.Sumar(uso.Numero("candidatesTokenCount"), uso.Numero("thoughtsTokenCount")),
             uso.Numero("cachedContentTokenCount") is null or 0,
-            candidatos.Length == 1 && candidatos[0].Texto("finishReason") == "STOP" && !string.IsNullOrEmpty(texto));
+            candidatos.Length == 1 && candidatos[0].Texto("finishReason") == "STOP" && !string.IsNullOrEmpty(texto))
+        {
+            TokensCacheLectura = uso.Numero("cachedContentTokenCount"),
+            UsoOriginal = uso.ValueKind == JsonValueKind.Object ? uso.GetRawText() : null,
+            Identificador = raiz.Texto("responseId")
+        };
     }
 
     public Task<IReadOnlyList<ModeloDescubierto>> DescubrirAsync(ConexionProveedor conexion, Secreto secreto, CancellationToken cancellationToken)

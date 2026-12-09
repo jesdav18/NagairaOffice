@@ -27,7 +27,10 @@ public sealed class McpAdaptador(ClienteMcp cliente) : IAdaptadorHerramienta
         var preparada = PreparadorOperacion.Preparar(contexto, op.Moneda);
         var sesion = await cliente.AbrirAsync(contexto.OficinaId, preparada.CredencialId, preparada.Conexion, preparada.VersionCredencial, ct);
         var respuesta = await sesion.LlamarAsync("tools/call", new { name = op.HerramientaRemota, arguments = preparada.Argumentos }, ct);
-        ReglasRegistro.Requerir(!respuesta.TryGetProperty("isError", out var error) || !error.GetBoolean(), "La herramienta MCP informo un error.");
+        if (respuesta.TryGetProperty("isError", out var error) && error.GetBoolean())
+            return new(respuesta.GetRawText(), op.CostoMaximo,
+                Resultado: contexto.Accion.ClaseEfecto == "LECTURA" ? ResultadoFuncional.FalloRecuperable : ResultadoFuncional.Incierto,
+                ErrorCodigo: "MCP_TOOL_ERROR", Motivo: "La herramienta MCP informo un error; ver el resultado original.");
         var datos = PreparadorOperacion.Puntero(respuesta, op.PunteroResultado);
         return new(datos.GetRawText(), op.CostoMaximo, PreparadorOperacion.Identificador(respuesta, op.PunteroIdentificador));
     }

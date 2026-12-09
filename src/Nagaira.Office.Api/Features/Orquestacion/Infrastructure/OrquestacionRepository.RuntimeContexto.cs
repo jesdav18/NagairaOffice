@@ -76,24 +76,14 @@ public sealed partial class OrquestacionRepository
             accion.PermisoRequeridoId, accion.HerramientaId, accion.Id, null,
             entornoId, accion.ClaseEfecto), Ahora).Nivel;
         if (opciones.Count == 0 && nivel == "PROHIBIDO") return;
-        var esquema = System.Text.Json.Nodes.JsonNode.Parse(accion.EsquemaEntrada)!;
-        if (adaptador == "DOCKER" && esquema["properties"] is System.Text.Json.Nodes.JsonObject propiedades)
-        {
-            var rolesDisponibles = JsonSerializer.SerializeToElement(opciones, Json);
-            foreach (var (parametro, rolNombre) in new[] { ("recursoId", "espacio"), ("repositorioId", "repositorio") })
-            {
-                if (propiedades[parametro] is not System.Text.Json.Nodes.JsonObject propiedad) continue;
-                var ids = rolesDisponibles.EnumerateArray().Where(r => r.GetProperty("rol").GetString() == rolNombre)
-                    .SelectMany(r => r.GetProperty("recursos").EnumerateArray()).Select(r => r.GetProperty("recursoId").GetString()).Distinct().ToArray();
-                if (ids.Length == 0) continue;
-                propiedad["enum"] = JsonSerializer.SerializeToNode(ids);
-                propiedad["description"] = $"UUID exacto del recurso con rol {rolNombre} en recursosPorRol. No usar nombres ni URLs.";
-            }
-        }
+        var esquema = Nagaira.Office.Features.AgentRuntime.Domain.ResolverReferenciaRuntime.EsquemaParametros(
+            accion.EsquemaEntrada, adaptador, roles.RootElement.EnumerateObject().Select(r => r.Name));
         disponibles.Add(new
         {
             referencia = "h" + (disponibles.Count + 1), adaptador, accionId = accion.Id, accion.Nombre, accion.Descripcion,
             esquemaEntrada = JsonSerializer.SerializeToElement(esquema),
+            esquemaSalida = JsonSerializer.Deserialize<JsonElement>(accion.EsquemaSalida),
+            accion.ClaseEfecto, accion.TimeoutSegundos, accion.MaxResultadoBytes, accion.ModoIdempotencia,
             recursosPorRol = opciones, entornoId,
             autorizacionSinRecurso = opciones.Count == 0 ? nivel : null
         });

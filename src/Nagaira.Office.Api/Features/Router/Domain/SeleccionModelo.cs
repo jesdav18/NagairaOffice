@@ -47,13 +47,36 @@ public sealed class SeleccionModelo
     public ConsumoRouter CalcularConsumo(CandidatoModelo modelo, RespuestaProveedor respuesta)
     {
         decimal? costo = null;
-        if (respuesta.TarifaSimple && respuesta.TokensEntrada.HasValue && respuesta.TokensSalida.HasValue
+        var lectura = respuesta.TokensCacheLectura ?? 0;
+        var escritura = respuesta.TokensCacheEscritura ?? 0;
+        if (respuesta.TokensEntrada is >= 0 && respuesta.TokensSalida is >= 0
+            && lectura >= 0 && escritura >= 0 && lectura + escritura <= respuesta.TokensEntrada
+            && (respuesta.TarifaSimple || respuesta.TokensCacheLectura.HasValue || respuesta.TokensCacheEscritura.HasValue)
+            && (lectura == 0 || modelo.MultiplicadorCacheLectura is >= 0)
+            && (escritura == 0 || modelo.MultiplicadorCacheEscritura is >= 0)
             && TienePrecio(modelo, modelo.Moneda))
         {
-            costo = respuesta.TokensEntrada.Value * modelo.PrecioEntrada / modelo.UnidadPrecioTokens
+            costo = ((respuesta.TokensEntrada.Value - lectura - escritura)
+                + lectura * (modelo.MultiplicadorCacheLectura ?? 0)
+                + escritura * (modelo.MultiplicadorCacheEscritura ?? 0)) * modelo.PrecioEntrada / modelo.UnidadPrecioTokens
                 + respuesta.TokensSalida.Value * modelo.PrecioSalida / modelo.UnidadPrecioTokens;
         }
-        return new ConsumoRouter(respuesta.TokensEntrada, respuesta.TokensSalida, costo);
+        if (modelo.MaxEntradaTarifa.HasValue && respuesta.TokensEntrada > modelo.MaxEntradaTarifa) costo = null;
+        return new ConsumoRouter(respuesta.TokensEntrada, respuesta.TokensSalida, costo)
+        {
+            IdentificadorProveedor = respuesta.Identificador,
+            Auditoria = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                uso = respuesta.UsoOriginal is null ? (System.Text.Json.JsonElement?)null
+                    : System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(respuesta.UsoOriginal),
+                salida = respuesta.MetadatosRespuesta is null ? (System.Text.Json.JsonElement?)null
+                    : System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(respuesta.MetadatosRespuesta),
+                respuesta.TokensCacheLectura, respuesta.TokensCacheEscritura, respuesta.TarifaSimple,
+                modelo.PrecioEntrada, modelo.PrecioSalida, modelo.UnidadPrecioTokens, modelo.Moneda,
+                modelo.MultiplicadorCacheLectura, modelo.MultiplicadorCacheEscritura, modelo.MaxEntradaTarifa,
+                costo, motivoCostoDesconocido = costo is null ? "Uso incompleto o tarifa no configurada para las categorias/contexto recibidos." : null
+            })
+        };
     }
 
     private static void Validar(SolicitudRouter solicitud, ContextoRouter contexto)

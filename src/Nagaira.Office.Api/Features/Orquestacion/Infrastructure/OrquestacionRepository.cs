@@ -126,6 +126,17 @@ public sealed partial class OrquestacionRepository(OfficeDbContext db,
             participantes=await db.Set<ConversacionParticipante>().Where(x=>x.ConversacionId==c.Id).ToArrayAsync(ct),
             tareas=await db.Set<Tarea>().Where(t=>c.SolicitudId!=null&&t.SolicitudId==c.SolicitudId).ToArrayAsync(ct),
             ejecuciones=await db.Set<Ejecucion>().Where(e=>e.ConversacionId==c.Id).OrderBy(e=>e.FechaHoraInicio).ToArrayAsync(ct),
+            llamadasModelo=await (from l in db.Set<LlamadaModelo>().AsNoTracking()
+                join e in db.Set<Ejecucion>() on l.EjecucionId equals e.Id
+                join m in db.Set<Nagaira.Office.Features.Modelos.Domain.Entities.Modelo>() on l.ModeloId equals m.Id
+                where e.ConversacionId==c.Id && l.OficinaId==office
+                orderby l.FechaHoraInicio
+                select new { l.Id,l.EjecucionId,modelo=m.Identificador,l.Estado,l.ErrorCodigo,l.TokensEntrada,l.TokensSalida,
+                    l.CostoTotal,l.Moneda,l.CostoReservado,l.EstadoReserva,l.FechaHoraInicio,l.FechaHoraFin }).ToArrayAsync(ct),
+            accionesHerramientas=await (from i in db.Set<Nagaira.Office.Features.InvocacionesHerramientas.Domain.InvocacionHerramienta>()
+                join e in db.Set<Ejecucion>() on i.EjecucionId equals e.Id
+                join a in db.Set<Nagaira.Office.Features.AccionesHerramientas.Domain.AccionHerramienta>() on i.AccionHerramientaId equals a.Id
+                where e.ConversacionId==c.Id && i.OficinaId==office select new { a.Id,a.Nombre }).Distinct().ToArrayAsync(ct),
             invocaciones=await db.Set<Nagaira.Office.Features.InvocacionesHerramientas.Domain.InvocacionHerramienta>()
                 .Where(i => i.OficinaId == office && db.Set<Ejecucion>().Any(e => e.Id == i.EjecucionId && e.ConversacionId == c.Id))
                 .OrderBy(i => i.FechaCreacion).ToArrayAsync(ct),

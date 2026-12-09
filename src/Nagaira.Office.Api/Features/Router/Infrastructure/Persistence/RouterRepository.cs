@@ -73,7 +73,15 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             llamada.MotivoSeleccion, llamada.NumeroIntento, estado, error, consumo.Entrada, consumo.Salida,
             llamada.CostoEntradaAplicado, llamada.CostoSalidaAplicado, llamada.Moneda, consumo.Costo, reloj.GetUtcNow());
         llamada.Actualizar(datos, reloj.GetUtcNow());
+        llamada.ConfigurarOrquestacion(consumo.IdentificadorProveedor, llamada.TokensReservados, llamada.CostoReservado, llamada.EstadoReserva);
         PresupuestoOrquestacion.Liquidar(llamada, consumo);
+        if (consumo.Auditoria is not null)
+            context.Add(Nagaira.Office.Features.EventosEjecucion.Domain.Entities.EventoEjecucion.Crear(
+                new(llamada.EjecucionId, "CONSUMO_MODELO", System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    llamadaId, identificadorProveedor = consumo.IdentificadorProveedor,
+                    detalle = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(consumo.Auditoria)
+                })), reloj.GetUtcNow()));
         await context.SaveChangesAsync(cancellationToken);
         context.Entry(llamada).State = EntityState.Detached;
     }

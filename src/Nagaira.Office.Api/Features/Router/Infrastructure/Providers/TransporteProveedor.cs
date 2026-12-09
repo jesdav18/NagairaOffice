@@ -34,7 +34,42 @@ public sealed class TransporteProveedor(IHttpClientFactory clientes, IOptions<Ro
             autenticar(peticion);
             using var cliente = clientes.CreateClient("RouterIa");
             using var respuesta = await cliente.SendAsync(peticion, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            ValidarEstado(respuesta.StatusCode);
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                string? detalle = null;
+                try
+                {
+                    using var error = JsonDocument.Parse(await LeerLimitadoAsync(respuesta, cancellationToken));
+                    if (error.RootElement.TryGetProperty("error", out var info) && info.ValueKind == JsonValueKind.Object)
+                    {
+                        var diagnostico = new Dictionary<string, string>();
+                        foreach (var campo in new[] { "code", "type", "param", "message" })
+                            if (info.TryGetProperty(campo, out var valor) && valor.ValueKind == JsonValueKind.String)
+                            {
+                                var texto = valor.GetString()!;
+                                foreach (var secreto in peticion.Headers.SelectMany(x => x.Value)
+                                    .Append(peticion.Headers.Authorization?.Parameter).Where(x => !string.IsNullOrEmpty(x)))
+                                {
+                                    texto = texto.Replace(secreto!, "[REDACTADO]", StringComparison.Ordinal)
+                                        .Replace(Uri.EscapeDataString(secreto!), "[REDACTADO]", StringComparison.Ordinal);
+                                }
+                                diagnostico[campo] = texto.Length > 2000 ? texto[..2000] : texto;
+                            }
+                        detalle = JsonSerializer.Serialize(diagnostico);
+                    }
+                }
+                catch (Exception ex) when (ex is JsonException or FalloProveedor or IOException) { }
+                var estado = respuesta.StatusCode;
+                var codigo = estado == HttpStatusCode.TooManyRequests ? "LIMITE_PROVEEDOR"
+                    : estado is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? "CREDENCIAL_RECHAZADA"
+                    : $"HTTP_{(int)estado}";
+                throw new FalloProveedor(codigo, estado == HttpStatusCode.TooManyRequests)
+                {
+                    RechazoConfirmado = (int)estado is 400 or 401 or 403 or 404 or 422 or 429,
+                    Detalle = detalle,
+                    IdentificadorProveedor = respuesta.Headers.TryGetValues("x-request-id", out var ids) ? ids.FirstOrDefault() : null
+                };
+            }
             var contenido = await LeerLimitadoAsync(respuesta, cancellationToken);
             return JsonDocument.Parse(contenido);
         }
@@ -71,20 +106,6 @@ public sealed class TransporteProveedor(IHttpClientFactory clientes, IOptions<Ro
             throw new FalloProveedor("DESTINO_NO_AUTORIZADO");
         }
         return destino;
-    }
-
-    private static void ValidarEstado(HttpStatusCode estado)
-    {
-        if ((int)estado is >= 200 and < 300)
-        {
-            return;
-        }
-        throw estado switch
-        {
-            HttpStatusCode.TooManyRequests => new FalloProveedor("LIMITE_PROVEEDOR", true),
-            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => new FalloProveedor("CREDENCIAL_RECHAZADA"),
-            _ => new FalloProveedor($"HTTP_{(int)estado}")
-        };
     }
 
     private async Task<byte[]> LeerLimitadoAsync(HttpResponseMessage respuesta, CancellationToken cancellationToken)

@@ -10,6 +10,27 @@ namespace Nagaira.Office.Tests.Router;
 public sealed class AdaptadoresTests
 {
     [Theory]
+    [InlineData("final_answer", true)]
+    [InlineData("commentary", false)]
+    public async Task OpenAiNoConcatenaComentariosConDecisionFinal(string fase, bool completa)
+    {
+        var body = """
+            {"status":"completed","output":[
+              {"type":"message","phase":"commentary","content":[{"type":"output_text","text":"{\"accion\":\"otra\"}"}]},
+              {"type":"message","phase":"__FASE__","content":[{"type":"output_text","text":"{\"accion\":"},{"type":"output_text","text":"\"esperar\"}"}]}
+            ],"usage":{"input_tokens":10,"output_tokens":20}}
+            """.Replace("__FASE__", fase);
+        var handler = new Handler(_ => Task.FromResult(Respuesta(body)));
+        var (provider, connection) = Crear("OPENAI", handler);
+        var result = await provider.EnviarAsync(connection, new Secreto("test"), new PeticionProveedor("modelo", "JSON", 100) { ObjetoJson = true }, default);
+        Assert.Equal(completa, result.Completa);
+        Assert.Equal(completa ? "{\"accion\":\"esperar\"}" : "", result.Texto);
+        Assert.Contains("commentary", result.MetadatosRespuesta);
+        Assert.DoesNotContain("otra", result.MetadatosRespuesta);
+        Assert.Equal(20, result.TokensSalida);
+    }
+
+    [Theory]
     [InlineData("OPENAI")]
     [InlineData("ANTHROPIC")]
     [InlineData("GEMINI")]
@@ -131,6 +152,45 @@ public sealed class AdaptadoresTests
         Assert.Null(resultado.TokensEntrada);
         Assert.Equal(12, resultado.TokensSalida);
         Assert.False(resultado.Completa);
+    }
+
+    [Fact]
+    public async Task OpenAiUsaJsonSoloSiSeSolicitaYConservaDesglose()
+    {
+        string? cuerpo = null;
+        var handler = new Handler(async request =>
+        {
+            cuerpo = await request.Content!.ReadAsStringAsync();
+            return Respuesta("""{"id":"resp-test","status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"{}"}]}],"usage":{"input_tokens":100,"output_tokens":4,"input_tokens_details":{"cached_tokens":60,"cache_write_tokens":20}}}""");
+        });
+        var (proveedor, conexion) = Crear("OPENAI", handler);
+        var respuesta = await proveedor.EnviarAsync(conexion, new Secreto("privado"),
+            new PeticionProveedor("modelo", "JSON", 50) { ObjetoJson = true }, default);
+        using var json = System.Text.Json.JsonDocument.Parse(cuerpo!);
+        Assert.Equal("json_object", json.RootElement.GetProperty("text").GetProperty("format").GetProperty("type").GetString());
+        Assert.Equal(60, respuesta.TokensCacheLectura);
+        Assert.Equal(20, respuesta.TokensCacheEscritura);
+        Assert.Equal("resp-test", respuesta.Identificador);
+        Assert.Contains("cache_write_tokens", respuesta.UsoOriginal);
+        await proveedor.EnviarAsync(conexion, new Secreto("privado"), new("modelo", "texto", 50), default);
+        using var normal = System.Text.Json.JsonDocument.Parse(cuerpo!);
+        Assert.False(normal.RootElement.TryGetProperty("text", out _));
+    }
+
+    [Fact]
+    public async Task RechazoConservaDetalleSeguroYSoloRechazosLiquidanCero()
+    {
+        var handler = new Handler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest)
+        {
+            Content = new StringContent("""{"error":{"type":"invalid_request_error","param":"input","message":"Se requiere JSON; credencial=privado"}}""")
+        }));
+        var (proveedor, conexion) = Crear("OPENAI", handler);
+        var error = await Assert.ThrowsAsync<FalloProveedor>(() => proveedor.EnviarAsync(conexion,
+            new Secreto("privado"), new("modelo", "entrada", 10), default));
+        Assert.True(error.RechazoConfirmado);
+        Assert.Contains("Se requiere JSON", error.Detalle);
+        Assert.DoesNotContain("privado", error.Detalle);
+        Assert.DoesNotContain("invalid_request_error", error.ToString());
     }
 
     private static HttpResponseMessage Respuesta(string json)

@@ -103,6 +103,17 @@ public sealed partial class OrquestacionRepository
                 Exigir(await db.Set<Ejecucion>().AnyAsync(x=>x.ConversacionId==c.Id&&x.Id!=e.Id&&(x.Estado=="PENDIENTE"||x.Estado=="EN_CURSO"),ct)||await db.Set<Aprobacion>().AnyAsync(a=>a.SolicitudId==c.SolicitudId&&c.SolicitudId!=null&&a.Estado=="PENDIENTE",ct),"No hay operaciones pendientes que justifiquen esperar.");break;
             case "bloquear":await BloquearConversacion(c,d.Texto!,ct);break;
         }
+        // Solo se registra despues de aplicar la decision; las obsoletas y rechazadas no llegan aqui.
+        var tareaCreada = d.Accion == "delegar"
+            ? await db.Set<Tarea>().AsNoTracking().SingleAsync(x => x.MensajeOrigenId == response.Id, ct) : null;
+        var decisionConfirmada = tareaCreada is null
+            ? JsonSerializer.Deserialize<JsonElement>(response.Contenido)
+            : JsonSerializer.SerializeToElement(new { accion = d.Accion, agenteId = d.AgenteId,
+                tareaId = tareaCreada.Id, parametrosReferencia = "tareas:descripcion,criteriosAceptacion,dependencias" }, Json);
+        var confirmacion = await Mensaje(c, e.AgenteId, null, e.AgenteId, e.Id, e.TareaId, "ACCION_CONFIRMADA",
+            JsonSerializer.Serialize(new { decision = decisionConfirmada, resultado = "APLICADA", respuestaId = response.Id }, Json),
+            "accion-confirmada:" + e.Id, ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Mensajes" SET "FormatoContenido"='JSON' WHERE "Id"={confirmacion.Id}""", ct);
         if(s is not null)await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Solicitudes" SET "Version"="Version"+1,"FechaModificacion"={Ahora} WHERE "Id"={s.Id}""",ct);
         await TerminarEjecucion(e,ct);await tx.CommitAsync(ct);db.ChangeTracker.Clear();
     }

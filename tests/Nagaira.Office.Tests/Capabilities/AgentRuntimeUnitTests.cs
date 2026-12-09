@@ -10,6 +10,37 @@ namespace Nagaira.Office.Tests.Capabilities;
 public sealed class AgentRuntimeUnitTests
 {
     [Fact]
+    public async Task CapacidadTemporalReutilizaDecisionSinLlamarAlModelo()
+    {
+        var router = new Mock<IRouterAppService>(MockBehavior.Strict);
+        var repository = new Mock<IRuntimeRepository>();
+        var tools = new Mock<IInvocacionHerramientaRepository>();
+        var oficina = Guid.NewGuid(); var ejecucion = Guid.NewGuid(); var token = Guid.NewGuid(); var accion = Guid.NewGuid();
+        var respuesta = System.Text.Json.JsonSerializer.Serialize(new { accion = "herramienta", accionId = accion, parametros = new { }, recursos = Array.Empty<object>() });
+        var paso = new PasoRuntime(oficina, ejecucion, token, 1, 2, 0, null, respuesta, 60);
+        var invocacion = Nagaira.Office.Features.InvocacionesHerramientas.Domain.InvocacionHerramienta.Preparar(
+            oficina, ejecucion, accion, null, 1, $"runtime:{ejecucion}:1", "hash", Guid.NewGuid(), Guid.NewGuid(), "{}", "PERMITIDO", DateTimeOffset.UtcNow);
+        var turno = invocacion.Iniciar(DateTimeOffset.UtcNow, 30, 0, "USD");
+        invocacion.Completar(turno, Guid.NewGuid(), 0, null, DateTimeOffset.UtcNow);
+        var completo = false;
+        repository.Setup(x => x.CargarPasoAsync(ejecucion, token, It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => completo ? null : paso);
+        repository.Setup(x => x.ResultadoAsync(paso, invocacion, It.IsAny<CancellationToken>()))
+            .Callback(() => completo = true).Returns(Task.CompletedTask);
+        tools.SetupSequence(x => x.PrepararAsync(oficina,
+            It.Is<SolicitarHerramienta>(p => p.ClaveIdempotencia == $"runtime:{ejecucion}:1" && p.AccionId == accion && p.Parametros == "{}"),
+            It.IsAny<IReadOnlyDictionary<string, IAdaptadorHerramienta>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new Nagaira.Office.Features.InvocacionesHerramientas.Domain.HerramientaOcupadaException("capacidad temporal"))
+            .ReturnsAsync(new TurnoHerramienta(invocacion, null, null));
+        await new RuntimeAgentes(router.Object, new MotorHerramientas(tools.Object, [])).EjecutarAsync(repository.Object, ejecucion, token, default);
+        repository.Verify(x => x.EsperarCapacidadAsync(paso, "capacidad temporal", It.IsAny<CancellationToken>()), Times.Once);
+        repository.Verify(x => x.ResultadoAsync(paso, invocacion, It.IsAny<CancellationToken>()), Times.Once);
+        repository.Verify(x => x.BloquearAsync(It.IsAny<PasoRuntime>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        tools.Verify(x => x.PrepararAsync(oficina, It.IsAny<SolicitarHerramienta>(), It.IsAny<IReadOnlyDictionary<string, IAdaptadorHerramienta>>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+        router.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task CorreccionesSeDetienenEnElLimiteConfigurado()
     {
         var router = new Mock<IRouterAppService>();

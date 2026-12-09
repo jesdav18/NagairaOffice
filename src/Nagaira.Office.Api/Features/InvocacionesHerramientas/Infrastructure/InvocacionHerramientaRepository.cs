@@ -63,6 +63,24 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
         var contexto = await Contexto(ejecucion, pedido, ct);
         ReglasRegistro.Requerir(adaptadores.ContainsKey(contexto.Adaptador), "El adaptador configurado no esta instalado.");
         var cotizacion = adaptadores[contexto.Adaptador].Validar(contexto, politica.MonedaPresupuesto);
+        if (existente is null && pedido.TokenProcesamiento.HasValue)
+        {
+            var previas = await db.Set<InvocacionHerramienta>().AsNoTracking()
+                .Where(x => x.EjecucionId == ejecucion.Id && x.FechaFin != null)
+                .OrderBy(x => x.Secuencia).ToArrayAsync(ct);
+            var ids = previas.Where(x => x.ResultadoArtefactoId.HasValue).Select(x => x.ResultadoArtefactoId!.Value).ToArray();
+            var resultados = await db.Set<Artefacto>().AsNoTracking().Where(x => ids.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, x => x.HashContenido, ct);
+            var historial = previas.Select(x => new ObservacionOperacion(x.HashOperacion,
+                x.ResultadoArtefactoId.HasValue ? resultados[x.ResultadoArtefactoId.Value] ?? x.ErrorCodigo ?? "" : x.ErrorCodigo ?? "",
+                x.LeerResultado(), x.ErrorCodigo is "HTTP_429" or "HTTP_408"));
+            if (RepeticionSinProgreso.Detectar(contexto.Hash, historial, politica.MaxReintentosSeguros ?? 2))
+            {
+                var ultima = previas.Last(x => x.HashOperacion == contexto.Hash);
+                throw new DomainConflictException("Operacion repetida sin progreso: mismos parametros y fallo confirmado. Causa original: "
+                    + (ultima.LeerMotivo() ?? ultima.ErrorCodigo));
+            }
+        }
         var invocacion = existente;
         if (invocacion is null)
         {
@@ -130,17 +148,24 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
                 where uso.OficinaId == ejecucion.OficinaId && uso.RecursoId == recurso.Recurso.Id
                     && (i.Estado == "EN_CURSO" || i.Estado == "INCIERTA")
                     && (uso.ModoAcceso != "LECTURA" || recurso.Uso.ModoAcceso != "LECTURA")
-                select new { i.Id, i.Estado }).FirstOrDefaultAsync(ct);
+                select new { i.Id, i.Estado }).OrderByDescending(x => x.Estado == "INCIERTA").FirstOrDefaultAsync(ct);
             if (ocupacion is not null)
-                throw new DomainConflictException(
-                    $"El recurso {recurso.Recurso.Id} esta ocupado por la invocacion {ocupacion.Id} ({ocupacion.Estado}). "
-                    + (ocupacion.Estado == "INCIERTA"
-                        ? "Revisa el resultado de esa operacion antes de reintentar esta solicitud."
-                        : "Espera a que termine esa operacion antes de reintentar esta solicitud."));
+            {
+                var motivo = $"El recurso {recurso.Recurso.Id} esta ocupado por la invocacion {ocupacion.Id} ({ocupacion.Estado}). ";
+                if (ocupacion.Estado == "INCIERTA")
+                    throw new DomainConflictException(motivo + "Revisa el resultado de esa operacion antes de reintentar esta solicitud.");
+                throw new HerramientaOcupadaException(motivo + "Esperando a que termine la operacion en curso.");
+            }
         }
         var ocupadas = await db.Set<InvocacionHerramienta>().CountAsync(x => x.OficinaId == ejecucion.OficinaId
             && (x.Estado == "EN_CURSO" || x.Estado == "INCIERTA"), ct);
-        if (ocupadas >= politica.MaxHerramientasConcurrentes) throw new DomainConflictException("No hay capacidad disponible para herramientas. Revisa las invocaciones en curso o sin confirmar antes de reintentar.");
+        if (ocupadas >= politica.MaxHerramientasConcurrentes)
+        {
+            var inciertas = await db.Set<InvocacionHerramienta>().CountAsync(x => x.OficinaId == ejecucion.OficinaId && x.Estado == "INCIERTA", ct);
+            if (inciertas >= politica.MaxHerramientasConcurrentes)
+                throw new DomainConflictException("La capacidad de herramientas esta retenida por operaciones sin confirmar. Revisa sus resultados antes de reintentar.");
+            throw new HerramientaOcupadaException("Capacidad de herramientas ocupada temporalmente; esperando a las operaciones en curso.");
+        }
     }
 
     public async Task<InvocacionHerramienta> FinalizarAsync(Guid oficina, Guid id, Guid token,
@@ -157,7 +182,8 @@ public sealed partial class InvocacionHerramientaRepository(OfficeDbContext db, 
         {
             var ejecucion = await db.Set<Ejecucion>().AsNoTracking().SingleAsync(x => x.Id == invocacion.EjecucionId, ct);
             var artefacto = GuardarArtefacto(ejecucion, "Resultado de herramienta", resultado.Json);
-            invocacion.Completar(token, artefacto.Id, resultado.Costo, resultado.IdentificadorExterno, Ahora);
+            invocacion.RegistrarResultado(token, artefacto.Id, resultado.Costo, resultado.IdentificadorExterno,
+                resultado.Resultado, resultado.ErrorCodigo, resultado.Motivo, Ahora);
         }
         Auditar(invocacion, "HERRAMIENTA_" + invocacion.Estado);
         await db.SaveChangesAsync(ct);

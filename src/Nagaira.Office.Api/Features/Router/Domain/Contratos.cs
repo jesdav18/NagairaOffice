@@ -7,7 +7,7 @@ public sealed record SolicitudRouter(
     int MaxTokensSalida,
     IReadOnlyList<string> Capacidades,
     IReadOnlyList<Guid> Credenciales,
-    string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null, int? LimiteIntentos = null, Guid? TokenProcesamiento = null, string? ClaveOperacion = null);
+    string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null, int? LimiteIntentos = null, Guid? TokenProcesamiento = null, string? ClaveOperacion = null, bool RequiereObjetoJson = false);
 
 public sealed record PoliticaRouter(Guid Id, string Estrategia, bool PermitirFallback, int IntentosMaximos);
 
@@ -30,7 +30,13 @@ public sealed record CandidatoModelo(
     decimal? PrecioSalida,
     string? Moneda,
     long? UnidadPrecioTokens,
-    CredencialRouter Credencial, long? VentanaContexto = null);
+    CredencialRouter Credencial, long? VentanaContexto = null)
+{
+    public decimal? MultiplicadorCacheLectura { get; init; }
+    public decimal? MultiplicadorCacheEscritura { get; init; }
+    public long? MaxEntradaTarifa { get; init; }
+    public decimal CotaMultiplicadorEntrada => Math.Max(1m, Math.Max(MultiplicadorCacheLectura ?? 1m, MultiplicadorCacheEscritura ?? 1m));
+}
 
 public sealed record ContextoRouter(
     Guid OficinaId,
@@ -43,6 +49,7 @@ public sealed record MensajeContexto(string Rol, string Texto);
 
 public sealed record PeticionProveedor(string Modelo, string Texto, int MaxTokensSalida, string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null)
 {
+    public bool ObjetoJson { get; init; }
     public IReadOnlyList<MensajeContexto> Historial => Mensajes ?? [new("user", Texto)];
 }
 
@@ -51,7 +58,14 @@ public sealed record RespuestaProveedor(
     long? TokensEntrada,
     long? TokensSalida,
     bool TarifaSimple = true,
-    bool Completa = true);
+    bool Completa = true)
+{
+    public long? TokensCacheLectura { get; init; }
+    public long? TokensCacheEscritura { get; init; }
+    public string? UsoOriginal { get; init; }
+    public string? MetadatosRespuesta { get; init; }
+    public string? Identificador { get; init; }
+}
 
 public sealed record ModeloDescubierto(
     string Identificador,
@@ -61,9 +75,19 @@ public sealed record ModeloDescubierto(
     int? MaxTokensSalida,
     IReadOnlySet<string>? Capacidades);
 
-public sealed record ConexionProveedor(string Codigo, string UrlBase, CredencialRouter Credencial, long? VentanaContexto = null);
+public sealed record ConexionProveedor(string Codigo, string UrlBase, CredencialRouter Credencial, long? VentanaContexto = null)
+{
+    public decimal? MultiplicadorCacheLectura { get; init; }
+    public decimal? MultiplicadorCacheEscritura { get; init; }
+    public long? MaxEntradaTarifa { get; init; }
+    public decimal CotaMultiplicadorEntrada => Math.Max(1m, Math.Max(MultiplicadorCacheLectura ?? 1m, MultiplicadorCacheEscritura ?? 1m));
+}
 
-public sealed record ConsumoRouter(long? Entrada, long? Salida, decimal? Costo);
+public sealed record ConsumoRouter(long? Entrada, long? Salida, decimal? Costo)
+{
+    public string? Auditoria { get; init; }
+    public string? IdentificadorProveedor { get; init; }
+}
 
 public sealed class Secreto(string valor)
 {
@@ -75,6 +99,9 @@ public sealed class Secreto(string valor)
 public sealed class FalloProveedor(string codigo, bool reintentableSeguro = false) : Exception(codigo)
 {
     public string Codigo { get; } = codigo;
+    public bool RechazoConfirmado { get; init; }
+    public string? Detalle { get; init; }
+    public string? IdentificadorProveedor { get; init; }
 
     public bool ReintentableSeguro { get; } = reintentableSeguro;
 }

@@ -3,7 +3,11 @@ using Nagaira.Office.Features.Router.Domain;
 
 namespace Nagaira.Office.Features.Router.Application;
 
-public sealed record ResultadoIntento(Guid LlamadaId, RespuestaProveedor? Respuesta, string? Error, bool ReintentableSeguro);
+public sealed record ResultadoIntento(Guid LlamadaId, RespuestaProveedor? Respuesta, string? Error, bool ReintentableSeguro)
+{
+    public bool RechazoConfirmado { get; init; }
+    public string? ErrorDetalle { get; init; }
+}
 
 public sealed class EjecutorIntento(
     IRouterRepository repository,
@@ -19,10 +23,18 @@ public sealed class EjecutorIntento(
         int intento,
         CancellationToken cancellationToken)
     {
+        var configuracion = options.Value.Proveedores.GetValueOrDefault(modelo.ProveedorCodigo)?.Modelos.GetValueOrDefault(modelo.Identificador);
+        modelo = modelo with
+        {
+            MultiplicadorCacheLectura = configuracion?.MultiplicadorCacheLectura,
+            MultiplicadorCacheEscritura = configuracion?.MultiplicadorCacheEscritura,
+            MaxEntradaTarifa = configuracion?.MaxEntradaTarifa
+        };
         var id = await repository.IniciarAsync(solicitud, politica, modelo, intento, cancellationToken);
         RespuestaProveedor? respuesta = null;
         string? error = null;
         var estado = "COMPLETADA";
+        FalloProveedor? rechazo = null;
         var reintentar = false;
         try
         {
@@ -41,6 +53,7 @@ public sealed class EjecutorIntento(
         catch (FalloProveedor fallo)
         {
             estado = "FALLIDA";
+            rechazo = fallo;
             error = fallo.Codigo;
             reintentar = fallo.ReintentableSeguro;
         }
@@ -50,10 +63,18 @@ public sealed class EjecutorIntento(
             error = "ERROR_ADAPTADOR";
         }
         var consumo = respuesta is null ? new ConsumoRouter(null, null, null) : seleccion.CalcularConsumo(modelo, respuesta);
+        if (rechazo is not null)
+            consumo = new ConsumoRouter(rechazo.RechazoConfirmado ? 0 : null, rechazo.RechazoConfirmado ? 0 : null,
+                rechazo.RechazoConfirmado ? 0 : null)
+            {
+                IdentificadorProveedor = rechazo.IdentificadorProveedor,
+                Auditoria = System.Text.Json.JsonSerializer.Serialize(new { rechazo.Codigo, rechazo.Detalle, rechazo.RechazoConfirmado })
+            };
         using var auditoria = new CancellationTokenSource(TimeSpan.FromSeconds(options.Value.AuditoriaTimeoutSegundos));
         await repository.FinalizarAsync(id, estado, error, consumo, auditoria.Token);
         cancellationToken.ThrowIfCancellationRequested();
-        return new ResultadoIntento(id, respuesta, error, reintentar);
+        return new ResultadoIntento(id, respuesta, error, reintentar)
+        { RechazoConfirmado = rechazo?.RechazoConfirmado == true, ErrorDetalle = rechazo?.Detalle };
     }
 
     private async Task<RespuestaProveedor> EnviarAsync(SolicitudRouter solicitud, CandidatoModelo modelo, CancellationToken cancellationToken)
@@ -64,7 +85,11 @@ public sealed class EjecutorIntento(
         timeout.CancelAfter(TimeSpan.FromSeconds(options.Value.TimeoutSegundos));
         var secreto = await secretos.ResolverAsync(modelo.Credencial, solicitud.OficinaId, timeout.Token);
         var conexion = new ConexionProveedor(modelo.ProveedorCodigo, modelo.UrlBase, modelo.Credencial);
-        var peticion = new PeticionProveedor(modelo.Identificador, solicitud.Texto, solicitud.MaxTokensSalida, solicitud.Instrucciones, solicitud.Mensajes);
+        var peticion = new PeticionProveedor(modelo.Identificador, solicitud.Texto, solicitud.MaxTokensSalida, solicitud.Instrucciones, solicitud.Mensajes)
+        {
+            ObjetoJson = solicitud.RequiereObjetoJson && options.Value.Proveedores.GetValueOrDefault(modelo.ProveedorCodigo)?
+                .Modelos.GetValueOrDefault(modelo.Identificador)?.AdmiteObjetoJson == true
+        };
         return await proveedor.EnviarAsync(conexion, secreto, peticion, timeout.Token);
     }
 }

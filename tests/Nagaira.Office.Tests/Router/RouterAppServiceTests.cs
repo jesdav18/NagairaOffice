@@ -28,6 +28,25 @@ public sealed class RouterAppServiceTests
     }
 
     [Fact]
+    public async Task RechazoConfirmadoLiberaReservaYConservaDiagnostico()
+    {
+        var escenario = new EscenarioRouter();
+        var servicio = escenario.Servicio(escenario.Contexto(escenario.Politica(), escenario.Modelo()));
+        escenario.Adapter.Setup(x => x.EnviarAsync(It.IsAny<ConexionProveedor>(), It.IsAny<Secreto>(),
+            It.IsAny<PeticionProveedor>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new FalloProveedor("HTTP_400") { RechazoConfirmado = true, Detalle = "Parametro rechazado" });
+        var resultado = await servicio.EjecutarAsync(escenario.Solicitud, default);
+        Assert.False(resultado.Exito);
+        Assert.True(resultado.RechazoConfirmado);
+        Assert.Equal("Parametro rechazado", resultado.ErrorDetalle);
+        var consumo = Assert.Single(escenario.Finales).Consumo;
+        Assert.Equal(0, consumo.Entrada);
+        Assert.Equal(0, consumo.Salida);
+        Assert.Equal(0m, consumo.Costo);
+        Assert.Contains("Parametro rechazado", consumo.Auditoria);
+    }
+
+    [Fact]
     public async Task LimiteEsTotalNoPorModelo()
     {
         var escenario = new EscenarioRouter();

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nagaira.Office.Features.InvocacionesHerramientas.Domain;
 using Nagaira.Office.Features.AgentRuntime.Domain;
 using Nagaira.Office.Features.InvocacionesHerramientas.Application;
 using Nagaira.Office.Features.Router.Application;
@@ -27,7 +28,9 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
         var resultado = await router.EjecutarAsync(paso.Solicitud!, plazo.Token);
         if (!resultado.Exito || string.IsNullOrWhiteSpace(resultado.Texto))
         {
-            await repository.BloquearAsync(paso, "El modelo no devolvio una respuesta confirmada.", true, CancellationToken.None);
+            await repository.BloquearAsync(paso, "El modelo no devolvio una respuesta confirmada. Causa: "
+                + (resultado.ErrorCodigo ?? "RESPUESTA_VACIA") + (resultado.ErrorDetalle is null ? "" : ". " + resultado.ErrorDetalle),
+                !resultado.RechazoConfirmado, CancellationToken.None);
             return false;
         }
         await repository.GuardarRespuestaAsync(paso, resultado.Texto, CancellationToken.None);
@@ -83,22 +86,30 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
                 await repository.EsperarAsync(paso, invocacion.Id, ct);
                 return false;
             }
-            if (invocacion.Estado is "INCIERTA" or "EN_CURSO")
+            await repository.ResultadoAsync(paso, invocacion, ct);
+            if (invocacion.LeerResultado() == ResultadoFuncional.Incierto)
             {
                 var motivo = invocacion.ErrorCodigo switch
                 {
-                    "HTTP_401" => "El servidor rechazo la autenticacion de la herramienta (HTTP 401). Revisa la credencial configurada. No se repetira la operacion.",
+                    "HTTP_401" => "El servidor rechazo la autenticación de la herramienta (HTTP 401). Revisa la credencial configurada. No se repetira la operacion.",
                     "HTTP_403" => "El servidor denego el acceso de la herramienta (HTTP 403). Revisa los permisos de la credencial. No se repetira la operacion.",
                     "HTTP_404" => "El servidor no encontro el recurso o no permite verlo con esta credencial (HTTP 404). Revisa el destino y su acceso. No se repetira la operacion.",
-                    _ => "La herramienta tiene un resultado sin confirmar; no se repetira."
+                    _ => invocacion.LeerMotivo() ?? invocacion.ErrorCodigo ?? "La herramienta tiene un resultado sin confirmar; no se repetira."
                 };
                 await repository.BloquearAsync(paso, motivo, true, ct);
                 return false;
             }
-            await repository.ResultadoAsync(paso, invocacion, ct);
-            if (invocacion.Estado == "COMPLETADA" || paso.Correcciones < paso.MaxCorrecciones) return true;
-            await repository.BloquearAsync(paso, "Se alcanzo el limite de correcciones del agente.", false, ct);
+            if (invocacion.LeerResultado() != ResultadoFuncional.FalloDefinitivo) return true;
+            await repository.BloquearAsync(paso, invocacion.LeerMotivo() ?? invocacion.ErrorCodigo
+                ?? "La herramienta confirmo un fallo definitivo.", false, ct);
             return false;
+        }
+        catch (HerramientaOcupadaException ex)
+        {
+            await repository.EsperarCapacidadAsync(paso, ex.Message, ct);
+            // No avanza el ciclo: conserva respuesta, parametros y clave idempotente.
+            await Task.Delay(TimeSpan.FromSeconds(Math.Min(1, paso.SegundosRestantes)), ct);
+            return true;
         }
         catch (DomainConflictException ex)
         {
@@ -116,7 +127,7 @@ public sealed class RuntimeAgentes(IRouterAppService router, MotorHerramientas h
     {
         if (paso.Correcciones >= paso.MaxCorrecciones)
         {
-            await repository.BloquearAsync(paso, "Se alcanzo el limite de correcciones del agente.", false, ct);
+            await repository.BloquearAsync(paso, $"Se alcanzó el limite de correcciones del agente. Causa: {mensaje}", false, ct);
             return false;
         }
         await repository.ObservarAsync(paso, "ERROR_RUNTIME", mensaje, null, ct);

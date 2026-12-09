@@ -3,10 +3,48 @@
   let generation = 0;
   const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const states = { ACTIVA: "En curso", EN_CURSO: "En curso", PENDIENTE: "Pendiente", PAUSADA: "Pausada", PAUSA_SOLICITADA: "Pausando", BLOQUEADA: "Bloqueada", INCIERTA: "Resultado sin confirmar", LISTA: "Autorizada, pendiente de ejecutar", DENEGADA: "Denegada", PENDIENTE_APROBACION: "Requiere aprobacion", ESPERANDO_APROBACION: "Esperando autorizacion", FALLIDA: "Fallida", COMPLETADA: "Ejecucion terminada", EN_REVISION: "En revision", ACEPTADA: "Aceptada", CANCELADA: "Cancelada", REQUIERE_CAMBIOS: "Requiere cambios" };
+function readJson(value) { try { return typeof value === "string" ? JSON.parse(value) : value; } catch { return null; } }
+function number(value) {return value == null ? "Desconocido" : Number(value).toLocaleString("es-ES", { maximumFractionDigits: 9 });}
+function prose(value) {return esc(value).split(/\n\s*\n/).map(p => "<p>" + p.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>") + "</p>").join("");}
+function resultsMarkup(data) {
+ const messages=new Map((data.mensajes||[]).map(m=>[m.id,m]));
+ const deliveries=(data.artefactos||[]).filter(a=>a.ubicacion?.startsWith("mensaje:")).map(a=>{
+  const m=messages.get(a.ubicacion.slice(8)), decision=readJson(m?.contenido);
+  if(decision?.accion!=="entregar" || typeof decision.texto!=="string")return null;
+  const approval=(data.aprobaciones||[]).find(p=>p.artefactoId===a.id);
+  return {a,m,text:decision.texto,state:approval?.estado==="APROBADA"?"Aceptado":approval?.estado==="RECHAZADA"?"Requiere cambios":"Pendiente de aceptación"};
+ }).filter(Boolean).sort((a,b)=>Number(!!a.a.tareaId)-Number(!!b.a.tareaId)||new Date(b.m.fechaEnvio)-new Date(a.m.fechaEnvio));
+ if(!deliveries.length)return "";
+ const card=d=>`<article class="work-delivery"><p class="work-delivery-status">${esc(d.state)} · ${esc(d.a.tareaId?"Entregable de tarea":"Resultado final")}</p><div class="work-delivery-text">${prose(d.text)}</div></article>`;
+ return `<section aria-label="Resultado de la solicitud"><h4>Resultado</h4>${card(deliveries[0])}${deliveries.length>1?`<details><summary>Otros entregables (${deliveries.length-1})</summary>${deliveries.slice(1).map(card).join("")}</details>`:""}</section>`;
+}
+function consumptionMarkup(data) {
+ const calls=data.llamadasModelo||[];
+ if(!calls.length)return "";
+ const knownTokens=calls.reduce((n,c)=>n+(c.tokensEntrada??0)+(c.tokensSalida??0),0);
+ const unknownTokens=calls.some(c=>c.tokensEntrada==null||c.tokensSalida==null);
+ const open=calls.filter(c=>c.estadoReserva!=="LIQUIDADA"||c.costoTotal==null);
+ const currencies=[...new Set(calls.filter(c=>c.costoTotal!=null&&c.estadoReserva==="LIQUIDADA").map(c=>c.moneda||"Moneda no informada"))];
+ const costs=currencies.map(currency=>number(calls.filter(c=>(c.moneda||"Moneda no informada")===currency&&c.estadoReserva==="LIQUIDADA").reduce((n,c)=>n+(c.costoTotal??0),0))+" "+currency);
+ return `<section class="work-consumption" aria-label="Consumo de modelos"><h4>Consumo de modelos</h4><dl class="work-metrics"><div><dt>Modelo</dt><dd>${esc([...new Set(calls.map(c=>c.modelo))].join(", "))}</dd></div><div><dt>Llamadas</dt><dd>${calls.length}</dd></div><div><dt>Tokens${unknownTokens?" conocidos":" totales"}</dt><dd>${number(knownTokens)}</dd></div><div><dt>Costo liquidado</dt><dd>${esc(costs.join(" + ")||"Sin liquidar")}</dd></div></dl><p>${open.length?`${open.length} llamada(s) con costo pendiente o sin confirmar. El costo liquidado es parcial.`:"Todas las llamadas están liquidadas."}${unknownTokens?" Hay consumos de tokens desconocidos.":""}</p><details><summary>Detalle de las llamadas</summary><div class="work-table"><table><thead><tr><th>Modelo</th><th>Entrada</th><th>Salida</th><th>Costo</th><th>Reserva</th></tr></thead><tbody>${calls.map(c=>`<tr><td>${esc(c.modelo)}${c.errorCodigo?`<br>${esc(c.errorCodigo)}`:""}</td><td>${number(c.tokensEntrada)}</td><td>${number(c.tokensSalida)}</td><td>${number(c.costoTotal)} ${esc(c.moneda||"")}</td><td>${esc(c.estadoReserva||"Sin informar")}</td></tr>`).join("")}</tbody></table></div></details></section>`;
+}
+function toolsMarkup(data) {
+ const operations=data.invocaciones||[], artifacts=new Map((data.artefactos||[]).map(a=>[a.id,a])), names=new Map((data.accionesHerramientas||[]).map(a=>[a.id,a.nombre]));
+ if(!operations.length)return "";
+ const outcomes={Exito:"Éxito funcional",FalloRecuperable:"Fallo recuperable",FalloDefinitivo:"Fallo definitivo",Incierto:"Resultado incierto"};
+ return `<section aria-label="Herramientas utilizadas"><h4>Herramientas (${operations.length})</h4>${operations.map(i=>{
+  const outcome=readJson(i.efectosExternos), stored=artifacts.get(i.parametrosArtefactoId)?.ubicacion;
+  const input=stored?.startsWith("json:")?readJson(stored.slice(5)):null;
+  const parameters=readJson(input?.Parametros??input?.parametros);
+  const result=artifacts.get(i.resultadoArtefactoId)?.ubicacion;
+  const output=result?.startsWith("json:")?readJson(result.slice(5)):result;
+  return `<details class="work-operation"><summary>${esc(names.get(i.accionHerramientaId)||"Operación")} · ${esc(outcomes[outcome?.resultado]||states[i.estado]||i.estado)}</summary><p>Estado técnico: ${esc(states[i.estado]||i.estado)} · Costo confirmado: ${number(i.costoConfirmado)} ${esc(i.moneda||"")}</p>${parameters?`<h5>Parámetros efectivos</h5><pre>${esc(JSON.stringify(parameters,null,2))}</pre>`:""}${outcome?.motivo||i.errorCodigo?`<p class="work-operation-error">${esc(outcome?.motivo||i.errorCodigo)}</p>`:""}${i.errorCodigo?`<button type="button" data-tool-retry="${i.id}">Solicitar reintento seguro</button>`:""}${output!=null?`<h5>Resultado recibido</h5><pre>${esc(typeof output==="string"?output:JSON.stringify(output,null,2))}</pre>`:""}</details>`;
+ }).join("")}</section>`;
+}
   window.closeOrchestration = () => generation++;
   window.openOrchestration = async ({ host, officeId, request, notice, isCurrent, mode = "settings" }) => {
     const version = ++generation, current = () => version === generation && isCurrent(), url = "/api/orquestacion/" + officeId;
-    let selected = null, pending = null, lastDetail = "", refreshing = false;
+    let selected = mode === "work" ? new URLSearchParams(location.search).get("solicitud") : null, pending = null, lastDetail = "", refreshing = false;
     host.innerHTML = '<p role="status">Cargando configuracion...</p>';
     try {
       const config = await request(url);
@@ -139,7 +177,7 @@
         const expanded = area.dataset.detailId === id ? new Set([...area.querySelectorAll("details[open]>summary")].map(x => x.textContent)) : new Set();
         const scroll = area.dataset.detailId === id ? area.scrollTop : 0;
         area.dataset.detailId = id;
-        area.innerHTML = `<h3>${esc(s?.titulo ?? "Conversacion directa")}</h3><p><strong>${esc(states[s?.estado ?? c.estado] ?? c.estado)}</strong></p><div class="orchestration-actions">${!["ACEPTADA", "CANCELADA"].includes(c.estado) ? `${c.estado === "PAUSADA" ? '<button data-control="reanudar">Reanudar</button>' : c.estado === "ACTIVA" ? '<button data-control="pausar">Pausar</button>' : ""}<button data-control="cancelar">Cancelar</button>` : ""}${["ACEPTADA", "CANCELADA", "BLOQUEADA"].includes(c.estado) ? '<button type="button" class="danger" data-delete-request>Eliminar solicitud</button>' : ""}</div>${data.tareas.length ? `<h4>Tareas</h4><ul>${data.tareas.map((t) => `<li>${esc(t.nombre)}: ${esc(states[t.estado] ?? t.estado)}</li>`).join("")}</ul>` : ""}${data.aprobaciones.filter((a) => a.estado === "PENDIENTE").map((a) => `<section class="orchestration-approval"><strong>${esc(a.accion)}</strong><p>${esc(a.parametrosAccion)}</p>${!a.agenteAprobadorId && c.estado === "ACTIVA" ? `<label>Motivo de la decision<textarea data-reason="${a.id}" rows="2"></textarea></label><button data-approve="${a.id}" data-value="true">Aprobar</button><button data-approve="${a.id}" data-value="false">Rechazar</button>` : "<p>Pendiente de revision por el agente asignado.</p>"}</section>`).join("")}${(data.invocaciones ?? []).length ? `<h4>Herramientas</h4>${data.invocaciones.map((i) => `<details><summary>Operacion ${esc(i.secuencia)} &middot; ${esc(states[i.estado] ?? i.estado)}</summary><p>Ejecucion: ${esc(i.ejecucionId)}</p><p>Reserva: ${esc(i.costoReservado ?? 0)} ${esc(i.moneda ?? "")} &middot; Costo confirmado: ${esc(i.costoConfirmado ?? "Pendiente")}</p>${i.errorCodigo ? `<p>${esc(i.errorCodigo)}. No se repetira automaticamente.</p><button type="button" data-tool-retry="${i.id}">Solicitar reintento seguro</button>` : ""}${i.resultadoArtefactoId ? `<pre>${esc((data.artefactos ?? []).find((a) => a.id === i.resultadoArtefactoId)?.ubicacion ?? i.resultadoArtefactoId)}</pre>` : ""}</details>`).join("")}` : ""}<h4>Historial</h4>${data.mensajes.map((m) => `<details><summary>${esc(m.tipo ?? "Mensaje")} &middot; ${esc(new Date(m.fechaEnvio).toLocaleString())}</summary><pre>${esc(m.contenido)}</pre></details>`).join("")}<details><summary>Ejecuciones tecnicas</summary><ul>${data.ejecuciones.map((e) => `<li>${esc(e.tipo)}: ${esc(states[e.estado] ?? e.estado)}</li>`).join("")}</ul></details>`;
+        area.innerHTML = `<h3>${esc(s?.titulo ?? "Conversacion directa")}</h3><p><strong>${esc(states[s?.estado ?? c.estado] ?? c.estado)}</strong></p>${consumptionMarkup(data)}${resultsMarkup(data)}${c.estado === "BLOQUEADA" ? `<section class="work-blockage" role="alert"><h4>Motivo del bloqueo</h4>${prose([...data.mensajes].reverse().find(m=>m.tipo==="BLOQUEO")?.contenido || "Revisa el historial de la solicitud.")}</section>` : ""}<div class="orchestration-actions">${!["ACEPTADA", "CANCELADA"].includes(c.estado) ? `${c.estado === "PAUSADA" ? '<button data-control="reanudar">Reanudar</button>' : c.estado === "ACTIVA" ? '<button data-control="pausar">Pausar</button>' : ""}<button data-control="cancelar">Cancelar</button>` : ""}${["ACEPTADA", "CANCELADA", "BLOQUEADA"].includes(c.estado) ? '<button type="button" class="danger" data-delete-request>Eliminar solicitud</button>' : ""}</div>${data.tareas.length ? `<h4>Tareas</h4><ul>${data.tareas.map((t) => `<li>${esc(t.nombre)}: ${esc(states[t.estado] ?? t.estado)}</li>`).join("")}</ul>` : ""}${data.aprobaciones.filter((a) => a.estado === "PENDIENTE").map((a) => `<section class="orchestration-approval"><strong>${esc(a.accion)}</strong>${["ACEPTAR_TAREA","ACEPTAR_SOLICITUD"].includes(a.accion) ? "<p>Revisa el entregable mostrado arriba para registrar tu decision.</p>" : prose(a.parametrosAccion)}${!a.agenteAprobadorId && c.estado === "ACTIVA" ? `<label>Motivo de la decision<textarea data-reason="${a.id}" rows="2"></textarea></label><button data-approve="${a.id}" data-value="true">Aprobar</button><button data-approve="${a.id}" data-value="false">Rechazar</button>` : "<p>Pendiente de revision por el agente asignado.</p>"}</section>`).join("")}${toolsMarkup(data)}<h4>Historial</h4>${data.mensajes.map((m) => `<details><summary>${esc(m.tipo ?? "Mensaje")} &middot; ${esc(new Date(m.fechaEnvio).toLocaleString())}</summary><pre>${esc(m.contenido)}</pre></details>`).join("")}<details><summary>Ejecuciones tecnicas</summary><ul>${data.ejecuciones.map((e) => `<li>${esc(e.tipo)}: ${esc(states[e.estado] ?? e.estado)}</li>`).join("")}</ul></details>`;
         area.querySelectorAll("[data-reason]").forEach(x => { x.value = drafts.get(x.dataset.reason) || ""; });
         area.querySelectorAll("details").forEach(x => { x.open = expanded.has(x.querySelector("summary")?.textContent); });
         area.scrollTop = scroll;
@@ -217,6 +255,7 @@
             target.innerHTML = rows.length ? rows.map((r) => `<button type="button" data-job="${r.id}" data-state="${esc(r.estado)}"><span>${esc(r.objetivo ?? r.id)}</span><small>${esc(states[r.estado] ?? r.estado)}</small></button>`).join("") : "<p>No hay solicitudes todavia.</p>";
             target.querySelectorAll("[data-job]").forEach((b) => b.onclick = async () => {
               selected = b.dataset.job;
+              if (mode === "work" && location.protocol.startsWith("http")) { const link = new URL(location.href); link.searchParams.set("office", officeId); link.searchParams.set("solicitud", selected); history.replaceState(null, "", link); }
               lastDetail = "";
               try {
                 await detail();

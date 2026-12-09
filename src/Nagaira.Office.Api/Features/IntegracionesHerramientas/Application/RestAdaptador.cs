@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Nagaira.Office.Features.InvocacionesHerramientas.Domain;
 using System.Text.Json.Nodes;
 using Nagaira.Office.Features.Shared.Domain;
 using Nagaira.Office.Features.InvocacionesHerramientas.Application;
@@ -42,7 +43,18 @@ public sealed class RestAdaptador(ITransporteExterno transporte) : IAdaptadorHer
             (op.Cuerpo ?? []).Length == 0 ? null : cuerpo.ToJsonString(), cabeceras,
             Math.Min(contexto.Accion.MaxResultadoBytes, preparada.Conexion.MaxRespuestaBytes),
             VersionCredencial: preparada.VersionCredencial), ct);
-        ReglasRegistro.Requerir(respuesta.Estado is >= 200 and < 300, "El servicio externo no confirmo la operacion.");
+        if (respuesta.Estado is < 200 or >= 300)
+        {
+            var resultado = respuesta.Estado switch
+            {
+                401 or 403 or 405 or 410 => ResultadoFuncional.FalloDefinitivo,
+                400 or 404 or 409 or 422 or 429 => ResultadoFuncional.FalloRecuperable,
+                _ => ResultadoFuncional.Incierto
+            };
+            return new(JsonSerializer.Serialize(new { estadoHttp = respuesta.Estado, error = respuesta.Contenido }),
+                op.CostoMaximo, Resultado: resultado, ErrorCodigo: "HTTP_" + respuesta.Estado,
+                Motivo: $"El servicio devolvio HTTP {respuesta.Estado}.");
+        }
         var valor = JsonSerializer.Deserialize<JsonElement>(string.IsNullOrWhiteSpace(respuesta.Contenido) ? "null" : respuesta.Contenido);
         var datos = PreparadorOperacion.Puntero(valor, op.PunteroResultado);
         return new(JsonSerializer.Serialize(new { estadoHttp = respuesta.Estado, datos }), op.CostoMaximo, PreparadorOperacion.Identificador(valor, op.PunteroIdentificador));

@@ -80,6 +80,24 @@ public sealed class ExternalIntegrationsTests
         transport.Verify(x => x.EnviarAsync(It.IsAny<PeticionExterna>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData(400, ResultadoFuncional.FalloRecuperable)]
+    [InlineData(401, ResultadoFuncional.FalloDefinitivo)]
+    [InlineData(403, ResultadoFuncional.FalloDefinitivo)]
+    [InlineData(404, ResultadoFuncional.FalloRecuperable)]
+    [InlineData(429, ResultadoFuncional.FalloRecuperable)]
+    [InlineData(500, ResultadoFuncional.Incierto)]
+    public async Task RestDistingueRechazosConfirmadosDeResultadosInciertos(int status, ResultadoFuncional esperado)
+    {
+        var transport = new Mock<ITransporteExterno>();
+        transport.Setup(x => x.EnviarAsync(It.IsAny<PeticionExterna>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RespuestaExterna(status, """{"error":"causa original"}""", null));
+        var resultado = await new RestAdaptador(transport.Object).EjecutarAsync(Contexto(), "op", default);
+        Assert.Equal(esperado, resultado.Resultado);
+        Assert.Equal("HTTP_" + status, resultado.ErrorCodigo);
+        Assert.Contains("causa original", resultado.Json);
+    }
+
     [Fact]
     public void ContratosNoPrometenReintentosNiCostosDesconocidos()
     {

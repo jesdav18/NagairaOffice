@@ -31,7 +31,7 @@ public sealed class PresupuestoOrquestacion(OfficeDbContext db)
         var tokens = SeleccionModelo.PresupuestoConservador(solicitud);
         ReglasRegistro.Requerir(tokens <= modelo.VentanaContexto,
             "El contexto y la salida solicitada exceden la ventana del modelo.");
-        decimal cost=(tokens-solicitud.MaxTokensSalida)*modelo.PrecioEntrada!.Value/modelo.UnidadPrecioTokens!.Value+solicitud.MaxTokensSalida*modelo.PrecioSalida!.Value/modelo.UnidadPrecioTokens.Value;
+        decimal cost=(tokens-solicitud.MaxTokensSalida)*modelo.PrecioEntrada!.Value*modelo.CotaMultiplicadorEntrada/modelo.UnidadPrecioTokens!.Value+solicitud.MaxTokensSalida*modelo.PrecioSalida!.Value/modelo.UnidadPrecioTokens.Value;
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"presupuesto:" + (execution.SolicitudId ?? execution.ConversacionId)},0))", ct);
         var ledger=await (from l in db.Set<LlamadaModelo>() join e in db.Set<Ejecucion>() on l.EjecucionId equals e.Id where (execution.SolicitudId != null ? e.SolicitudId == execution.SolicitudId : e.ConversacionId == conversation) select l).AsNoTracking().ToArrayAsync(ct);
         var usedTokens=ledger.Sum(l=>l.EstadoReserva=="LIQUIDADA"?(l.TokensEntrada??0)+(l.TokensSalida??0):Math.Max(l.TokensReservados??p.MaxTokensTotalesPorSolicitud,(l.TokensEntrada??0)+(l.TokensSalida??0)));

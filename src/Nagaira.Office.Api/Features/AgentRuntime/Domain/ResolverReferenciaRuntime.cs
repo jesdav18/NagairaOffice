@@ -7,6 +7,24 @@ namespace Nagaira.Office.Features.AgentRuntime.Domain;
 
 public static class ResolverReferenciaRuntime
 {
+    private static string? ParametroResuelto(string? adaptador, string rol)
+        => adaptador == "DOCKER" ? rol switch { "espacio" => "recursoId", "repositorio" => "repositorioId", _ => null } : null;
+
+    public static JsonNode EsquemaParametros(string contrato, string adaptador, IEnumerable<string> roles)
+    {
+        var esquema = JsonNode.Parse(contrato)!;
+        foreach (var rol in roles)
+        {
+            var parametro = ParametroResuelto(adaptador, rol);
+            if (parametro is null) continue;
+            if (esquema["properties"] is JsonObject propiedades) propiedades.Remove(parametro);
+            if (esquema["required"] is JsonArray requeridos)
+                for (var i = requeridos.Count - 1; i >= 0; i--)
+                    if (requeridos[i]?.GetValue<string>() == parametro) requeridos.RemoveAt(i);
+        }
+        return esquema;
+    }
+
     public static DecisionHerramientaRuntime Resolver(JsonElement decision, string? entrada)
     {
         ReglasRegistro.Requerir(entrada is not null, "Falta el catalogo persistido de este ciclo.");
@@ -38,15 +56,12 @@ public static class ResolverReferenciaRuntime
             var recurso = candidatos[0];
             var id = recurso.GetProperty("recursoId").GetGuid();
             recursos.Add(new(id, nombre, recurso.GetProperty("modoAcceso").GetString()!));
-            if (opcion.TryGetProperty("adaptador", out var adaptador) && adaptador.GetString() == "DOCKER")
+            var propiedad = ParametroResuelto(opcion.TryGetProperty("adaptador", out var adaptador) ? adaptador.GetString() : null, nombre);
+            if (propiedad is not null)
             {
-                var propiedad = nombre switch { "espacio" => "recursoId", "repositorio" => "repositorioId", _ => null };
-                if (propiedad is not null)
-                {
-                    ReglasRegistro.Requerir(!parametros!.ContainsKey(propiedad),
-                        $"Omite {propiedad}: el servidor lo completa con el recurso seleccionado.");
-                    parametros[propiedad] = id;
-                }
+                ReglasRegistro.Requerir(!parametros!.ContainsKey(propiedad),
+                    $"Omite {propiedad}: el servidor lo completa con el recurso seleccionado.");
+                parametros[propiedad] = id;
             }
         }
         var entorno = opcion.GetProperty("entornoId");

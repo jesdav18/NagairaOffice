@@ -26,7 +26,13 @@ public sealed class AnthropicProveedor(TransporteProveedor transporte) : IProvee
         var texto = string.Concat(raiz.Lista("content").Where(item => item.Texto("type") == "text").Select(item => item.Texto("text")));
         return new RespuestaProveedor(texto, JsonProveedor.Sumar(uso.Numero("input_tokens"), cacheLectura, cacheEscritura),
             uso.Numero("output_tokens"), cacheLectura is null or 0 && cacheEscritura is null or 0,
-            raiz.Texto("stop_reason") is "end_turn" or "stop_sequence" && !string.IsNullOrEmpty(texto));
+            raiz.Texto("stop_reason") is "end_turn" or "stop_sequence" && !string.IsNullOrEmpty(texto))
+        {
+            TokensCacheLectura = cacheLectura,
+            TokensCacheEscritura = cacheEscritura,
+            UsoOriginal = uso.ValueKind == JsonValueKind.Object ? uso.GetRawText() : null,
+            Identificador = raiz.Texto("id")
+        };
     }
 
     public Task<IReadOnlyList<ModeloDescubierto>> DescubrirAsync(ConexionProveedor conexion, Secreto secreto, CancellationToken cancellationToken)

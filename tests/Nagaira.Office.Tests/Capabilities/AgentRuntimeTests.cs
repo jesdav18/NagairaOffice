@@ -18,6 +18,45 @@ namespace Nagaira.Office.Tests.Capabilities;
 
 public sealed class AgentRuntimeTests
 {
+    [OrchestrationPostgresFact]
+    public async Task FalloConfirmadoSeConservaYRepeticionBloqueaSinEjecutarDeNuevo()
+    {
+        await using var f = await OrquestacionPostgresTests.Scope.Create();
+        var pedido = await Preparar(f, "PERMITIDO");
+        var adapter = new Mock<IAdaptadorHerramienta>();
+        adapter.SetupGet(x => x.Codigo).Returns("NATIVO_ARTEFACTOS");
+        adapter.Setup(x => x.Validar(It.IsAny<ContextoHerramienta>(), "USD")).Returns(new CotizacionHerramienta(0, "USD"));
+        adapter.Setup(x => x.EjecutarAsync(It.IsAny<ContextoHerramienta>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ResultadoHerramienta("""{"error":"archivo ausente"}""", 0,
+                Resultado: ResultadoFuncional.FalloRecuperable, ErrorCodigo: "AUSENTE", Motivo: "archivo ausente"));
+        var runtime = new Nagaira.Office.Features.AgentRuntime.Application.RuntimeAgentes(f.Router.Object,
+            new MotorHerramientas(new InvocacionHerramientaRepository(f.Db, TimeProvider.System), [adapter.Object]));
+        var repo = new Nagaira.Office.Features.Orquestacion.Infrastructure.OrquestacionRepository(f.Db,
+            new Nagaira.Office.Features.Shared.Domain.IntegridadGrafoTareas(
+                new Nagaira.Office.Features.Shared.Infrastructure.IntegridadRepository(f.Db)),
+            Microsoft.Extensions.Options.Options.Create(new Nagaira.Office.Features.CatalogoGrafico.Application.CatalogoOptions()),
+            TimeProvider.System, runtime);
+        Respuestas(f, (r, n) => Task.FromResult(Decision(pedido)));
+        Assert.True(await repo.Procesar(default));
+        f.Db.ChangeTracker.Clear();
+        var invocaciones = await f.Db.Set<InvocacionHerramienta>().ToArrayAsync();
+        Assert.Equal(2, invocaciones.Length);
+        Assert.All(invocaciones, i =>
+        {
+            Assert.Equal("FALLIDA", i.Estado);
+            Assert.Equal(ResultadoFuncional.FalloRecuperable, i.LeerResultado());
+            Assert.Equal("LIQUIDADA", i.EstadoReserva);
+            Assert.NotNull(i.ResultadoArtefactoId);
+        });
+        Assert.Equal(3, f.Calls);
+        var execution = await f.Db.Set<Ejecucion>().SingleAsync();
+        Assert.Equal("BLOQUEADA", execution.Estado);
+        Assert.NotNull(execution.FechaHoraFin);
+        var bloqueo = await f.Db.Set<Mensaje>().SingleAsync(x => x.Tipo == "BLOQUEO");
+        Assert.Contains("archivo ausente", bloqueo.Contenido);
+        Assert.Contains("sin progreso", bloqueo.Contenido);
+    }
+
     [Fact]
     public void HerramientaExigeContratoYEntregaEsDistinta()
     {
@@ -121,6 +160,15 @@ public sealed class AgentRuntimeTests
                 return Task.FromResult("""{"accion":"herramienta","referencia":"h1","parametros":{}}""");
             }
             Assert.Contains("documento real", r.Texto);
+            using var contexto = JsonDocument.Parse(r.Texto);
+            var observacion = contexto.RootElement.GetProperty("mensajes").EnumerateArray()
+                .Single(x => x.GetProperty("tipo").GetString() == "RESULTADO_HERRAMIENTA").GetProperty("contenido");
+            Assert.Equal("JSON", contexto.RootElement.GetProperty("formatoRespuesta").GetString());
+            Assert.Equal(19, contexto.RootElement.GetProperty("limitesRestantes").GetProperty("invocacionesEnSolicitud").GetInt32());
+            Assert.Equal(pedido.AccionId, observacion.GetProperty("accionId").GetGuid());
+            Assert.Equal(JsonValueKind.Object, observacion.GetProperty("parametrosEfectivos").ValueKind);
+            Assert.Equal(JsonValueKind.Object, observacion.GetProperty("datosNoConfiables").ValueKind);
+            Assert.Equal("Exito", observacion.GetProperty("resultadoFuncional").GetString());
             return Task.FromResult("{\"accion\":\"entregar\",\"texto\":\"Documento leido y verificado\"}");
         });
         Assert.True(await f.Repo.Procesar(default));

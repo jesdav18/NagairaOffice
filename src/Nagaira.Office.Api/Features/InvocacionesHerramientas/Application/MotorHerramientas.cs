@@ -26,7 +26,8 @@ public sealed class MotorHerramientas(IInvocacionHerramientaRepository repositor
                 turno.Invocacion.ClaveIdempotencia, timeout.Token).WaitAsync(timeout.Token);
             ReglasRegistro.Requerir(Encoding.UTF8.GetByteCount(resultado.Json) <= contexto.Accion.MaxResultadoBytes,
                 "El resultado supera el limite configurado.");
-            EsquemaHerramienta.Validar(contexto.Accion.EsquemaSalida, resultado.Json);
+            if (resultado.Resultado == ResultadoFuncional.Exito)
+                EsquemaHerramienta.Validar(contexto.Accion.EsquemaSalida, resultado.Json);
             ReglasConfiguracion.JsonSeguro(resultado.Json, "resultado");
             ReglasRegistro.Requerir(resultado.Costo >= 0, "Costo invalido.");
         }

@@ -82,7 +82,7 @@ public sealed partial class OrquestacionRepository
             .Select(x => x.Id).ToArrayAsync(ct);
         return paso with { Solicitud = new SolicitudRouter(c.OficinaId, e.Id, entrada,
             p.MaxTokensSalidaPorLlamada, ["TEXTO"], credenciales, Protocolo,
-            LimiteIntentos: 1, TokenProcesamiento: token, ClaveOperacion: ClaveCiclo("modelo", e.Id, ciclo)) };
+            LimiteIntentos: 1, TokenProcesamiento: token, ClaveOperacion: ClaveCiclo("modelo", e.Id, ciclo), RequiereObjetoJson: true) };
     }
 
     private async Task SuspenderRuntime(Ejecucion e, Conversacion c, CancellationToken ct)
@@ -125,9 +125,11 @@ public sealed partial class OrquestacionRepository
         await Bloquear(e.ConversacionId!.Value, ct);
         await ExigirTurno(e, ct);
         var c = await db.Set<Conversacion>().AsNoTracking().SingleAsync(x => x.Id == e.ConversacionId, ct);
+        if (tipo == "ERROR_RUNTIME")
+            texto = JsonSerializer.Serialize(new { error = texto, decisionAnteriorNoConfiable = paso.Respuesta }, Json);
         var mensaje = await Mensaje(c, null, null, e.AgenteId, e.Id, e.TareaId, tipo, texto,
             $"observacion-runtime:{e.Id}:{paso.Ciclo}", ct);
-        var formato = invocacion.HasValue ? "JSON" : "TEXTO";
+        var formato = invocacion.HasValue || tipo == "ERROR_RUNTIME" ? "JSON" : "TEXTO";
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Mensajes" SET "InvocacionHerramientaId"={invocacion},"FormatoContenido"={formato} WHERE "Id"={mensaje.Id}""", ct);
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "CheckpointReferencia"={"mensaje:" + mensaje.Id} WHERE "Id"={e.Id}""", ct);
         await Evento(e, "CICLO_RUNTIME", $"Ciclo {paso.Ciclo}: {tipo}", ct);
@@ -141,12 +143,33 @@ public sealed partial class OrquestacionRepository
         var resultado = invocacion.ResultadoArtefactoId.HasValue
             ? await db.Set<Artefacto>().AsNoTracking().SingleAsync(x => x.Id == invocacion.ResultadoArtefactoId && x.OficinaId == paso.OficinaId, ct)
             : null;
-        await ObservarAsync(paso, invocacion.Estado == "COMPLETADA" ? "RESULTADO_HERRAMIENTA" : "ERROR_RUNTIME", JsonSerializer.Serialize(new
+        var parametros = await db.Set<Artefacto>().AsNoTracking().SingleAsync(x => x.Id == invocacion.ParametrosArtefactoId, ct);
+        var pedido = JsonSerializer.Deserialize<Nagaira.Office.Features.InvocacionesHerramientas.Application.SolicitarHerramienta>(parametros.Ubicacion[5..])!;
+        await ObservarAsync(paso, "RESULTADO_HERRAMIENTA", JsonSerializer.Serialize(new
         {
-            invocacionId = invocacion.Id, estado = invocacion.Estado,
-            artefactoId = resultado?.Id, error = invocacion.ErrorCodigo,
-            datosNoConfiables = resultado?.Ubicacion.StartsWith("json:") == true ? resultado.Ubicacion[5..] : null
+            invocacionId = invocacion.Id, accionId = invocacion.AccionHerramientaId, entornoId = invocacion.EntornoId,
+            parametrosEfectivos = JsonSerializer.Deserialize<JsonElement>(pedido.Parametros), recursos = pedido.Recursos,
+            estadoTecnico = invocacion.Estado, resultadoFuncional = invocacion.LeerResultado().ToString(),
+            artefactoId = resultado?.Id, error = invocacion.ErrorCodigo, motivo = invocacion.LeerMotivo(),
+            datosNoConfiables = resultado?.Ubicacion.StartsWith("json:") == true
+                ? JsonSerializer.Deserialize<JsonElement>(resultado.Ubicacion[5..]) : (JsonElement?)null
         }, Json), invocacion.Id, ct);
+    }
+
+    public async Task EsperarCapacidadAsync(PasoRuntime paso, string motivo, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var e = await EjecucionRuntime(paso, ct);
+        await Bloquear(e.ConversacionId!.Value, ct);
+        await ExigirTurno(e, ct);
+        var clave = $"espera-capacidad:{e.Id}:{paso.Ciclo}";
+        if (!await db.Set<Mensaje>().AnyAsync(m => m.EjecucionId == e.Id && m.ClaveOperacion == clave, ct))
+        {
+            var c = await db.Set<Conversacion>().AsNoTracking().SingleAsync(x => x.Id == e.ConversacionId, ct);
+            await Mensaje(c, null, null, e.AgenteId, e.Id, e.TareaId, "ESPERA_CAPACIDAD", motivo, clave, ct);
+            await Evento(e, "ESPERA_CAPACIDAD", motivo, ct);
+        }
+        await tx.CommitAsync(ct);
     }
 
     public async Task EsperarAsync(PasoRuntime paso, Guid invocacion, CancellationToken ct)
@@ -182,6 +205,19 @@ public sealed partial class OrquestacionRepository
         var c = await db.Set<Conversacion>().AsNoTracking().SingleAsync(x => x.Id == e.ConversacionId, ct);
         var estado = c.Estado == "CANCELADA" ? "CANCELADA" : c.Estado == "PAUSADA" ? "PAUSADA" : incierto ? "INCIERTA" : "BLOQUEADA";
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "Estado"={estado},"TokenArrendamiento"=NULL,"ArrendamientoHasta"=NULL WHERE "Id"={e.Id}""", ct);
+        if (estado != "PAUSADA")
+            await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "Ejecuciones" SET "FechaHoraFin"={Ahora} WHERE "Id"={e.Id}""", ct);
+        if (motivo.Contains("limite", StringComparison.OrdinalIgnoreCase))
+        {
+            var errores = await db.Set<InvocacionHerramienta>().AsNoTracking()
+                .Where(x => x.EjecucionId == e.Id && x.ErrorCodigo != null)
+                .OrderByDescending(x => x.Secuencia).ToArrayAsync(ct);
+            var causa = errores.FirstOrDefault();
+            if (causa is not null) motivo += " Ultimo fallo de herramienta: " + (causa.LeerMotivo() ?? causa.ErrorCodigo);
+            var espera = await db.Set<Mensaje>().AsNoTracking().Where(m => m.EjecucionId == e.Id && m.Tipo == "ESPERA_CAPACIDAD")
+                .OrderByDescending(m => m.Secuencia).Select(m => m.Contenido).FirstOrDefaultAsync(ct);
+            if (espera is not null) motivo += " Motivo de espera: " + espera;
+        }
         await Evento(e, estado == "PAUSADA" ? "PAUSA" : "FIN", motivo, ct);
         if (c.Estado == "ACTIVA") await BloquearConversacion(c, motivo, ct);
         await tx.CommitAsync(ct);

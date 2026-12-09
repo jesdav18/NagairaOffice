@@ -15,6 +15,7 @@ public interface IRuntimeRepository
     Task GuardarRespuestaAsync(PasoRuntime paso, string respuesta, CancellationToken ct);
     Task ObservarAsync(PasoRuntime paso, string tipo, string texto, Guid? invocacion, CancellationToken ct);
     Task ResultadoAsync(PasoRuntime paso, InvocacionHerramienta invocacion, CancellationToken ct);
+    Task EsperarCapacidadAsync(PasoRuntime paso, string motivo, CancellationToken ct);
     Task EsperarAsync(PasoRuntime paso, Guid invocacion, CancellationToken ct);
     Task FinalizarAsync(PasoRuntime paso, CancellationToken ct);
     Task BloquearAsync(PasoRuntime paso, string motivo, bool incierto, CancellationToken ct);

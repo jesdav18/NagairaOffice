@@ -97,6 +97,12 @@ public sealed class OrquestacionPostgresTests
             if (type == "TAREA") return new("entregar", Texto: "Documento propuesto");
             var tasks = await f.Db.Set<Tarea>().AsNoTracking().Where(t => t.SolicitudId == id).ToArrayAsync();
             if (tasks.Length == 0) return new("delegar", f.Member, Texto: "Analizar objetivo", Criterios: "Conclusiones verificables");
+            var confirmadas = input.RootElement.GetProperty("mensajes").EnumerateArray()
+                .Where(m => m.GetProperty("tipo").GetString() == "ACCION_CONFIRMADA").ToArray();
+            var delegacion = Assert.Single(confirmadas, m => m.GetProperty("contenido").GetProperty("decision").GetProperty("accion").GetString() == "delegar");
+            Assert.Equal(tasks[0].Id, delegacion.GetProperty("contenido").GetProperty("decision").GetProperty("tareaId").GetGuid());
+            Assert.Equal("APLICADA", delegacion.GetProperty("contenido").GetProperty("resultado").GetString());
+            Assert.True(delegacion.TryGetProperty("ejecucionId", out _));
             return tasks.All(t => t.Estado == "ACEPTADA") ? new("entregar", Texto: "Resultado consolidado") : new("esperar", Texto: "Esperar revision");
         });
         await f.Repo.Crear(f.Office, f.User, new(id, "Analizar una actividad cualquiera"), default);

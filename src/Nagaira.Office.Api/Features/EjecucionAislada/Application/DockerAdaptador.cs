@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json;
 using Nagaira.Office.Features.EjecucionAislada.Domain;
 using Nagaira.Office.Features.InvocacionesHerramientas.Application;
@@ -10,6 +10,28 @@ namespace Nagaira.Office.Features.EjecucionAislada.Application;
 public sealed class DockerAdaptador(PlanificadorDocker planificador, IProcesoDocker proceso, IAlmacenEspacios almacen)
     : IAdaptadorHerramienta
 {
+    public static ResultadoHerramienta Interpretar(string json, decimal costo)
+    {
+        using var documento = JsonDocument.Parse(json);
+        var raiz = documento.RootElement;
+        if (!raiz.TryGetProperty("correcto", out var correcto) || correcto.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            return new(json, costo, Resultado: ResultadoFuncional.Incierto, ErrorCodigo: "CONTRATO_RESULTADO_INVALIDO",
+                Motivo: "El ejecutor no confirmo el resultado de la operacion.");
+        if (!correcto.GetBoolean())
+            return new(json, costo, Resultado: ResultadoFuncional.FalloRecuperable, ErrorCodigo: "OPERACION_RECHAZADA",
+                Motivo: raiz.TryGetProperty("error", out var error) ? error.GetString() : "La operacion fallo.");
+        if (raiz.TryGetProperty("datos", out var datos) && datos.ValueKind == JsonValueKind.Object)
+        {
+            if (datos.TryGetProperty("tiempoAgotado", out var tiempo) && tiempo.GetBoolean())
+                return new(json, costo, Resultado: ResultadoFuncional.Incierto, ErrorCodigo: "TIEMPO_AGOTADO",
+                    Motivo: "El proceso agoto el tiempo; sus efectos no estan confirmados.");
+            if (datos.TryGetProperty("codigoSalida", out var salida) && salida.GetInt32() != 0)
+                return new(json, costo, Resultado: ResultadoFuncional.FalloRecuperable, ErrorCodigo: "SALIDA_NO_CERO",
+                    Motivo: datos.TryGetProperty("error", out var error) ? error.GetString() : "El proceso termino con error.");
+        }
+        return new(json, costo);
+    }
+
     public string Codigo => "DOCKER";
 
     public CotizacionHerramienta Validar(ContextoHerramienta contexto, string moneda)
@@ -29,9 +51,11 @@ public sealed class DockerAdaptador(PlanificadorDocker planificador, IProcesoDoc
         var resultado = await proceso.EjecutarAsync(plan, contexto.OficinaId + ":" + claveIdempotencia, snapshots, limite.Token);
         ReglasRegistro.Requerir(Encoding.UTF8.GetByteCount(resultado.Resultado) <= contexto.Accion.MaxResultadoBytes,
             "Resultado Docker demasiado grande.");
-        EsquemaHerramienta.Validar(contexto.Accion.EsquemaSalida, resultado.Resultado);
+        var interpretado = Interpretar(resultado.Resultado, plan.Operacion.CostoMaximo);
+        if (interpretado.Resultado == ResultadoFuncional.Exito)
+            EsquemaHerramienta.Validar(contexto.Accion.EsquemaSalida, resultado.Resultado);
         ReglasConfiguracion.JsonSeguro(resultado.Resultado, "resultado");
         await almacen.GuardarAsync(plan, resultado.Snapshots, limite.Token);
-        return new(resultado.Resultado, plan.Operacion.CostoMaximo);
+        return interpretado;
     }
 }

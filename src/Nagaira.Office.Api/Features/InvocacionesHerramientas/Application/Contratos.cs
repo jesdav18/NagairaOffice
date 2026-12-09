@@ -14,7 +14,8 @@ public sealed record ContextoHerramienta(Guid OficinaId, Guid AgenteId, AccionHe
     string Parametros, IReadOnlyList<RecursoAutorizado> Recursos, string Adaptador,
     string Configuracion, string Hash, string Nivel, string Evidencia);
 public sealed record TurnoHerramienta(InvocacionHerramienta Invocacion, ContextoHerramienta? Contexto, Guid? Token);
-public sealed record ResultadoHerramienta(string Json, decimal Costo, string? IdentificadorExterno = null);
+public sealed record ResultadoHerramienta(string Json, decimal Costo, string? IdentificadorExterno = null,
+    ResultadoFuncional Resultado = ResultadoFuncional.Exito, string? ErrorCodigo = null, string? Motivo = null);
 public sealed record CotizacionHerramienta(decimal CotaCosto, string Moneda);
 
 public interface IAdaptadorHerramienta
