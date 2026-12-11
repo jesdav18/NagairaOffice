@@ -19,6 +19,16 @@ public sealed class ReglasRuntimeModelo : IReglasRuntimeModelo
         }
 
         configuracion.Validar();
+        if (configuracion.GeneracionAdaptativa is { } generacion)
+        {
+            ReglasRegistro.Requerir(modelo.MaxTokensSalida is > 0 && modelo.VentanaContexto is > 0,
+                "La generacion adaptativa requiere limites de salida y contexto verificados.");
+            ReglasRegistro.Requerir(generacion.TokensSalidaIniciales <= modelo.MaxTokensSalida
+                && generacion.IncrementoTokensSalida <= modelo.MaxTokensSalida,
+                "Los tokens iniciales y el incremento no pueden superar la capacidad de salida del modelo.");
+            ReglasRegistro.Requerir(generacion.TokensSalidaIniciales < modelo.VentanaContexto,
+                "La salida inicial debe dejar espacio para la entrada del modelo.");
+        }
         if (configuracion.MultiplicadorCacheLectura.HasValue
             || configuracion.MultiplicadorCacheEscritura.HasValue)
         {

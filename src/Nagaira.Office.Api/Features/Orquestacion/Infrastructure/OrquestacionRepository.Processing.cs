@@ -187,7 +187,7 @@ public sealed partial class OrquestacionRepository
         var jerarquia = await db.Set<Nagaira.Office.Features.JerarquiasAgentes.Domain.SupervisionAgente>()
             .AsNoTracking().Where(x => x.OficinaId == c.OficinaId && x.VigenteHasta == null)
             .Select(x => new { x.AgenteId, x.SupervisorId, x.Version }).ToArrayAsync(ct);
-        var messages=await db.Set<Mensaje>().AsNoTracking().Where(m=>m.ConversacionId==c.Id&&m.Tipo!="ENTRADA"&&m.Tipo!="RESPUESTA"&&(e.Tipo=="COORDINACION"||m.AgenteDestinatarioId==e.AgenteId||m.EjecucionId==e.Id||m.Tipo=="OBJETIVO"||m.TareaId==e.TareaId&&e.TareaId!=null)).OrderBy(m=>m.Secuencia).Select(m=>new{m.Id,m.Tipo,m.UsuarioEmisorId,m.AgenteEmisorId,m.AgenteDestinatarioId,m.EjecucionId,m.TareaId,m.Contenido,m.FormatoContenido}).ToArrayAsync(ct);
+        var messages=await db.Set<Mensaje>().AsNoTracking().Where(m=>m.ConversacionId==c.Id&&m.Tipo!="ENTRADA"&&m.Tipo!="RESPUESTA"&&(e.Tipo=="COORDINACION"||m.AgenteDestinatarioId==e.AgenteId||m.AgenteEmisorId==e.AgenteId||m.EjecucionId==e.Id||m.Tipo=="OBJETIVO"||m.TareaId==e.TareaId&&e.TareaId!=null)).OrderBy(m=>m.Secuencia).Select(m=>new{m.Id,m.Tipo,m.UsuarioEmisorId,m.AgenteEmisorId,m.AgenteDestinatarioId,m.EjecucionId,m.TareaId,m.Contenido,m.FormatoContenido}).ToArrayAsync(ct);
         var historial = messages.Select(m => new { m.Id, m.Tipo, m.UsuarioEmisorId, m.AgenteEmisorId, m.AgenteDestinatarioId, m.EjecucionId, m.TareaId,
             contenido = m.FormatoContenido == "JSON" ? JsonSerializer.Deserialize<JsonElement>(m.Contenido)
                 : JsonSerializer.SerializeToElement(m.Contenido) }).ToArray();

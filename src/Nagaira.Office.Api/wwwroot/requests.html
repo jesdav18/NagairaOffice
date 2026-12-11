@@ -1,5 +1,106 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Solicitudes - Nagaira Office</title>
-<link rel="stylesheet" href="/office.css?v=clean-ui-2"><link rel="stylesheet" href="/forms.css?v=work-4"><link rel="stylesheet" href="/settings.css?v=naga-results-1">
-<script src="/vendor/sweetalert2.all.min.js" defer></script><script src="/orchestration.js?v=naga-results-1" defer></script><script src="/requests.js?v=4" defer></script></head>
-<body class="settings-page requests-page"><main><header class="settings-tools"><label for="work-office">Oficina<select id="work-office"></select></label><button id="work-refresh" class="secondary">Actualizar</button></header><section id="content" aria-live="polite">Cargando solicitudes...</section></main></body></html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#174f43">
+    <title>Trabajo · Nagaira Office</title>
+    <link rel="icon" href="/favicon.svg">
+    <link rel="stylesheet" href="/work/workspace.css">
+    <script src="/vendor/sweetalert2.all.min.js" defer></script>
+    <script type="module" src="/requests.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#composer-text">Ir al campo de mensaje</a>
+    <main id="workspace" class="workspace">
+        <header class="workspace-bar">
+            <a class="brand" href="/" aria-label="Volver a la oficina 3D">
+                <img src="/favicon.svg" alt="" width="30" height="30"><span>Nagaira <strong>Office</strong></span>
+            </a>
+            <div class="workspace-location"><span>Espacio de trabajo</span>
+                <label class="sr-only" for="work-office">Oficina</label><select id="work-office"></select>
+            </div>
+            <nav aria-label="Acciones del espacio">
+                <button type="button" id="toggle-history" aria-controls="history-panel" aria-expanded="true">Historial</button>
+                <button type="button" id="toggle-tracking" aria-controls="tracking-panel" aria-expanded="true">Seguimiento</button>
+                <button type="button" id="work-refresh" title="Actualizar datos">Actualizar</button>
+                <a class="office-return" href="/">Volver a la oficina</a>
+            </nav>
+        </header>
+        <div id="connection-status" class="connection-status" role="status" hidden></div>
+        <div class="workspace-grid">
+            <aside id="history-panel" class="history-panel" aria-label="Historial de trabajo">
+                <div class="history-heading"><h2>Tu trabajo</h2>
+                    <button type="button" data-collapse="history" class="icon-button" aria-label="Contraer historial">‹</button>
+                </div>
+                <div class="create-actions">
+                    <button type="button" data-new="request" class="primary">Nueva solicitud</button>
+                    <button type="button" data-new="chat">Nueva conversación</button>
+                </div>
+                <div class="history-filters">
+                    <label class="sr-only" for="history-search">Buscar solicitudes y conversaciones</label>
+                    <input id="history-search" type="search" placeholder="Buscar en tu trabajo…">
+                    <label class="sr-only" for="history-state">Filtrar por estado</label>
+                    <select id="history-state"><option value="">Todos los estados</option></select>
+                    <label class="sr-only" for="history-kind">Filtrar por tipo</label>
+                    <select id="history-kind">
+                        <option value="">Todo el trabajo</option><option value="request">Solicitudes</option>
+                        <option value="chat">Conversaciones</option><option value="assignment">Encargos a un agente</option>
+                    </select>
+                </div>
+                <nav id="history-list" class="panel-scroll" aria-label="Solicitudes y conversaciones"></nav>
+                <nav id="history-pagination" class="pagination" aria-label="Páginas del historial"></nav>
+                <p class="history-note">Se muestran las solicitudes recientes disponibles en el servidor.</p>
+            </aside>
+            <section class="conversation-panel" aria-label="Conversación de trabajo">
+                <header id="thread-header">
+                    <div class="welcome-heading"><p class="eyebrow">Tu oficina, en conversación</p><h1>¿En qué trabajamos hoy?</h1></div>
+                </header>
+                <div id="thread-status"></div>
+                <div id="conversation-scroll" class="conversation-scroll" tabindex="0" aria-label="Mensajes de la conversación">
+                    <div id="thread-pagination" class="pagination"></div>
+                    <div id="thread-messages"></div>
+                    <div id="thread-empty" class="empty-state">
+                        <h2>Un espacio para conversar y avanzar</h2>
+                        <p>Creá una solicitud para coordinar al equipo, o conversá directamente con un agente.</p>
+                    </div>
+                </div>
+                <button type="button" id="new-messages" class="new-messages" hidden>Ir a los mensajes recientes ↓</button>
+                <form id="composer" class="composer">
+                    <div id="compose-options" class="compose-options">
+                        <label for="compose-mode">Destino</label>
+                        <select id="compose-mode">
+                            <option value="request">Solicitud a la oficina</option>
+                            <option value="chat">Conversación directa</option>
+                            <option value="assignment">Encargo a un agente</option>
+                        </select>
+                        <label for="compose-agent" class="sr-only">Agente</label><select id="compose-agent" hidden></select>
+                    </div>
+                    <label id="composer-label" for="composer-text">Tu solicitud</label>
+                    <textarea id="composer-text" rows="3" required maxlength="12000" placeholder="Describí el resultado que necesitás y cómo comprobarlo."></textarea>
+                    <div class="composer-footer">
+                        <p id="composer-help">Enter agrega una línea. Ctrl/⌘ + Enter envía.</p>
+                        <button type="submit" id="send-message" class="primary">Enviar</button>
+                    </div>
+                </form>
+                <div id="work-announcement" class="sr-only" role="status" aria-live="polite"></div>
+            </section>
+            <aside id="tracking-panel" class="tracking-panel" aria-label="Seguimiento del trabajo">
+                <div class="history-heading"><h2>Seguimiento</h2>
+                    <button type="button" data-collapse="tracking" class="icon-button" aria-label="Contraer seguimiento">›</button>
+                </div>
+                <div id="tracking-content" class="panel-scroll">
+                    <p class="empty-state">Participantes, tareas y aprobaciones aparecerán aquí.</p>
+                </div>
+            </aside>
+        </div>
+    </main>
+    <dialog id="work-inspector" class="inspector" aria-labelledby="inspector-title">
+        <header><div><p class="eyebrow">Detalle técnico</p><h2 id="inspector-title">Inspección del trabajo</h2></div>
+            <button type="button" id="close-inspector" aria-label="Cerrar inspector">Cerrar</button>
+        </header>
+        <div id="inspection-tabs" class="inspection-tabs" role="tablist" aria-label="Secciones del inspector"></div>
+        <section id="inspection-content" class="panel-scroll" role="tabpanel" tabindex="0"></section>
+    </dialog>
+</body>
+</html>

@@ -131,13 +131,17 @@ public sealed class SeleccionModelo
 
     private static bool Compatible(CandidatoModelo modelo, SolicitudRouter solicitud)
     {
+        var limite = modelo.ConfiguracionRuntime?.GeneracionAdaptativa is { } adaptativa
+            ? Math.Min(solicitud.MaxTokensSalida, Math.Min(adaptativa.TokensSalidaIniciales,
+                modelo.MaxTokensSalida ?? solicitud.MaxTokensSalida)) : solicitud.MaxTokensSalida;
+        var efectiva = solicitud with { MaxTokensSalida = limite, ConfiguracionRuntime = modelo.ConfiguracionRuntime };
         return modelo.Activo && modelo.Autorizado
             && solicitud.Credenciales.Contains(modelo.Credencial.Id)
             && modelo.Credencial.ProveedorId == modelo.ProveedorId
             && modelo.Capacidades.Contains("TEXTO")
             && solicitud.Capacidades.All(modelo.Capacidades.Contains)
-            && (!modelo.MaxTokensSalida.HasValue || modelo.MaxTokensSalida >= solicitud.MaxTokensSalida)
-            && (!modelo.VentanaContexto.HasValue || PresupuestoConservador(solicitud with { ConfiguracionRuntime = modelo.ConfiguracionRuntime }) <= modelo.VentanaContexto.Value);
+            && (!modelo.MaxTokensSalida.HasValue || modelo.MaxTokensSalida >= limite)
+            && (!modelo.VentanaContexto.HasValue || PresupuestoConservador(efectiva) <= modelo.VentanaContexto.Value);
     }
 
     public static long PresupuestoConservador(SolicitudRouter solicitud)

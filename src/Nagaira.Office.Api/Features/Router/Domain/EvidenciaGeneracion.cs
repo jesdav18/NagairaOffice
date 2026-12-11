@@ -24,6 +24,11 @@ public sealed record EvidenciaGeneracion(string? Texto, ResultadoGeneracion Resu
                 "La llamada finalizo pero su evidencia no contiene una decision utilizable.");
         }
 
+        if (resultado.Codigo == "GENERACION_NO_COMPLETADA" && resultado.RequiereModeloAlternativo)
+        {
+            resultado = resultado with { LimiteSalidaAlcanzado = true };
+        }
+
         var reintentable = resultado.Estado == EstadoGeneracion.FalloRecuperable
             && raiz.TryGetProperty("reintentableSeguro", out var seguro)
             && seguro.ValueKind == JsonValueKind.True;

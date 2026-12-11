@@ -33,8 +33,6 @@ public sealed partial class OrquestacionRepository
             join modelo in db.Set<Modelo>() on asignacion.ModeloId equals modelo.Id
             join proveedor in db.Set<Proveedor>() on modelo.ProveedorId equals proveedor.Id
             where asignacion.AgenteId == agente && asignacion.Activo && modelo.Activo && proveedor.Activo
-                && (modelo.MaxTokensSalida == null
-                    || modelo.MaxTokensSalida >= politica.MaxTokensSalidaPorLlamada)
                 && db.Set<ProveedorCredencial>().Any(credencial => credencial.OficinaId == responsable.OficinaId
                     && credencial.ProveedorId == proveedor.Id && credencial.Activo
                     && (credencial.FechaExpiracion == null || credencial.FechaExpiracion > DateTimeOffset.UtcNow))
@@ -44,7 +42,7 @@ public sealed partial class OrquestacionRepository
                     select relacion.ModeloId).Any()
             select new
             {
-                modelo.VentanaContexto, modelo.ConfiguracionRuntime, modelo.CalidadEstimada,
+                modelo.VentanaContexto, modelo.MaxTokensSalida, modelo.ConfiguracionRuntime, modelo.CalidadEstimada,
                 modelo.CostoEntrada, modelo.CostoSalida, modelo.UnidadPrecioTokens, modelo.Moneda
             })
             .AsNoTracking().ToArrayAsync(ct);
@@ -52,11 +50,21 @@ public sealed partial class OrquestacionRepository
         var configuraciones = modelos.Where(modelo => SeleccionModelo.AdmiteDatos(estrategia!,
                 modelo.CalidadEstimada, modelo.CostoEntrada, modelo.CostoSalida,
                 modelo.UnidadPrecioTokens, modelo.Moneda, opcionesRouter?.Value.MonedaComparacion ?? string.Empty))
-            .Select(modelo => new CapacidadContextoModelo(
-            modelo.VentanaContexto.HasValue
-                ? Math.Min(limite, modelo.VentanaContexto.Value - politica.MaxTokensSalidaPorLlamada)
-                : limite,
-            ConfiguracionRuntimeModelo.Leer(modelo.ConfiguracionRuntime) ?? new ConfiguracionRuntimeModelo()))
+            .Select(modelo => new
+            {
+                Modelo = modelo,
+                Runtime = ConfiguracionRuntimeModelo.Leer(modelo.ConfiguracionRuntime) ?? new ConfiguracionRuntimeModelo()
+            })
+            .Where(opcion => opcion.Runtime.GeneracionAdaptativa is not null
+                || opcion.Modelo.MaxTokensSalida is null
+                || opcion.Modelo.MaxTokensSalida >= politica.MaxTokensSalidaPorLlamada)
+            .Select(opcion => new CapacidadContextoModelo(
+                opcion.Modelo.VentanaContexto.HasValue
+                    ? Math.Min(limite, opcion.Modelo.VentanaContexto.Value
+                        - Math.Min(politica.MaxTokensSalidaPorLlamada,
+                            opcion.Modelo.MaxTokensSalida ?? politica.MaxTokensSalidaPorLlamada))
+                    : limite,
+                opcion.Runtime))
             .Where(capacidad => capacidad.Limite > 0).Distinct().ToArray();
         Exigir(configuraciones.Length > 0,
             "No hay modelos de texto autorizados con credenciales vigentes, datos de seleccion y ventana disponible para la entrada.");

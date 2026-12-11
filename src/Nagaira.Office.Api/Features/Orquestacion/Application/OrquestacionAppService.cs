@@ -36,10 +36,23 @@ public sealed class OrquestacionAppService(
         return await repository.Directo(oficina, usuario, datos, ct);
     }
 
+    public async Task<object> EnviarSeguimiento(Guid oficina, Guid usuario, Guid id,
+        EnviarSeguimiento datos, CancellationToken ct)
+    {
+        await acceso.ExigirAsync(oficina, true, ct);
+        return await repository.EnviarSeguimiento(oficina, usuario, id, datos, ct);
+    }
+
     public async Task<object> Listar(Guid oficina, Guid usuario, CancellationToken ct)
     {
         await acceso.ExigirAsync(oficina, false, ct);
         return await repository.Listar(oficina, usuario, ct);
+    }
+
+    public async Task<object> ListarPagina(Guid oficina, Guid usuario, int pagina, CancellationToken ct)
+    {
+        await acceso.ExigirAsync(oficina, false, ct);
+        return await repository.ListarPagina(oficina, usuario, pagina, ct);
     }
 
     public async Task<object> Detalle(Guid oficina, Guid usuario, Guid id, CancellationToken ct)

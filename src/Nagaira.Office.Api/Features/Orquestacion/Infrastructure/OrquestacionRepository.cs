@@ -33,8 +33,12 @@ namespace Nagaira.Office.Features.Orquestacion.Infrastructure;
 public sealed partial class OrquestacionRepository(OfficeDbContext db,
     IntegridadGrafoTareas grafos, IOptions<CatalogoOptions> acceso, TimeProvider reloj, RuntimeAgentes runtime, RegistroRecuperacion? recuperacion = null,
     ICicloOrquestacion? ciclo = null, IPlanificadorDelegacion? planificador = null, IContextoOperativo? contexto = null, IRecuperacionOperativa? reactivacion = null, ILecturaContexto? lectura = null,
-    IOptions<RouterOptions>? opcionesRouter = null):IOrquestacionRepository, IProcesoOrquestacionRepository
+    IOptions<RouterOptions>? opcionesRouter = null, ISeguimientoConversacion? seguimiento = null,
+    IContinuidadComunicacion? comunicaciones = null, IContextoEntregables? entregables = null):IOrquestacionRepository, IProcesoOrquestacionRepository
 {
+    private readonly IContinuidadComunicacion continuidadComunicacion = comunicaciones ?? new ContinuidadComunicacion();
+    private readonly IContextoEntregables contextoEntregables = entregables ?? new ContextoEntregables();
+    private readonly ISeguimientoConversacion seguimientoConversacion = seguimiento ?? new SeguimientoConversacion();
     private readonly ILecturaContexto lecturaContexto = lectura
         ?? new LecturaContexto(new ContadorTokens(), contexto ?? new ContextoOperativo(new ContadorTokens()));
     private readonly IRecuperacionOperativa recuperacionOperativa = reactivacion ?? new RecuperacionOperativa();

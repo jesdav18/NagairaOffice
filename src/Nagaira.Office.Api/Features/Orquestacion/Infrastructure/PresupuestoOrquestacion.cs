@@ -32,6 +32,10 @@ public sealed class PresupuestoOrquestacion(OfficeDbContext db, IAdmisionPresupu
         ReglasRegistro.Requerir(current.Estado=="EN_CURSO"&&current.TokenArrendamiento!=null&&current.TokenArrendamiento==solicitud.TokenProcesamiento&&current.ArrendamientoHasta>DateTimeOffset.UtcNow,"La ejecucion perdio su turno.");
         ReglasRegistro.Requerir(!await db.Set<LlamadaModelo>().AnyAsync(l=>l.EjecucionId==execution.Id&&l.NumeroIntento==llamada.NumeroIntento&&l.ClaveOperacion==solicitud.ClaveOperacion,ct), "Este intento ya fue registrado; no se reenviara.");
         var p=await db.Set<PoliticaOrquestacion>().SingleAsync(p=>p.Id==c.PoliticaOrquestacionId,ct);
+        ReglasRegistro.Requerir(solicitud.MaxTokensSalida > 0
+            && solicitud.MaxTokensSalida <= p.MaxTokensSalidaPorLlamada
+            && (modelo.MaxTokensSalida is null || solicitud.MaxTokensSalida <= modelo.MaxTokensSalida),
+            "La salida solicitada excede el limite autorizado o la capacidad del modelo.");
         var configuracion = $"Configura el modelo {modelo.Identificador} en Modelos.";
         ReglasRegistro.Requerir(modelo.VentanaContexto is > 0, $"Falta Ventana de contexto (tokens). {configuracion}");
         ReglasRegistro.Requerir(modelo.PrecioEntrada is >= 0 && modelo.PrecioSalida is >= 0, $"Falta Costo de entrada o Costo de salida. {configuracion}");

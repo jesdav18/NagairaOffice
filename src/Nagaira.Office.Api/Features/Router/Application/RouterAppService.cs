@@ -10,9 +10,11 @@ public sealed class RouterAppService(
     EjecutorIntento ejecutor,
     IEnumerable<IProveedorIa> proveedores,
     IAlmacenSecretos secretos,
-    IOptions<RouterOptions> options, IReintentosRouter? reintentos = null) : IRouterAppService
+    IOptions<RouterOptions> options, IReintentosRouter? reintentos = null,
+    IPlanificadorGeneracion? generacion = null) : IRouterAppService
 {
-    private readonly IReintentosRouter politicaReintentos = reintentos ?? new ReintentosRouter();
+    private readonly IPlanificadorGeneracion planificador = generacion
+        ?? new PlanificadorGeneracion(reintentos ?? new ReintentosRouter());
     private readonly RouterOptions _options = options.Value;
 
     public Task<ResultadoRouter> EjecutarAsync(EjecutarRouterDto solicitud, CancellationToken cancellationToken)
@@ -35,7 +37,8 @@ public sealed class RouterAppService(
         if (anterior is not null && (!anterior.ReintentableSeguro
             || anterior.Numero >= politica.IntentosMaximos))
         {
-            return Restaurar(anterior);
+            return Restaurar(anterior, anterior.ReintentableSeguro && anterior.Numero >= politica.IntentosMaximos
+                ? "Se agotaron los intentos autorizados por la politica." : null);
         }
 
         var modelos = seleccion.Ordenar(solicitud, contexto, politica, _options.MonedaComparacion);
@@ -44,41 +47,64 @@ public sealed class RouterAppService(
         for (var intento = primerIntento; intento <= politica.IntentosMaximos; intento++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var modelo = politicaReintentos.Seleccionar(politica, modelos, historial);
-            if (modelo is null)
+            var plan = planificador.Planificar(solicitud, politica, modelos, historial);
+            if (plan is null)
             {
-                return Restaurar(historial.OrderByDescending(x => x.Numero).First());
+                var ultimo = historial.OrderByDescending(x => x.Numero).FirstOrDefault();
+                if (ultimo is null)
+                {
+                    throw new DomainValidationException("No hay una generacion compatible con los limites autorizados.");
+                }
+                return Restaurar(ultimo, "No queda una adaptacion autorizada ni un modelo alternativo permitido por la politica.");
             }
 
-            var resultado = await ejecutor.EjecutarAsync(solicitud, politica, modelo, intento, cancellationToken);
-            historial.Add(new(resultado.LlamadaId, modelo.Id, intento, resultado.Respuesta?.Texto,
-                resultado.ResultadoGeneracion!, resultado.ReintentableSeguro, modelo.Credencial.Id));
+            if (intento > primerIntento)
+            {
+                try
+                {
+                    await Task.Delay(_options.EsperaReintentoMilisegundos, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return Restaurar(historial.OrderByDescending(x => x.Numero).First(),
+                        "El procesamiento se interrumpio antes de enviar el siguiente intento.");
+                }
+            }
+            var resultado = await ejecutor.EjecutarAsync(plan.Solicitud, politica, plan.Modelo, intento, cancellationToken);
+            var confirmado = new IntentoPersistido(resultado.LlamadaId, plan.Modelo.Id, intento, resultado.Respuesta?.Texto,
+                resultado.ResultadoGeneracion!, resultado.ReintentableSeguro, plan.Modelo.Credencial.Id)
+            {
+                MaxTokensSalida = plan.Solicitud.MaxTokensSalida,
+                Adaptacion = plan.Solicitud.Adaptacion
+            };
+            historial.Add(confirmado);
             if (resultado.ResultadoGeneracion?.Estado == EstadoGeneracion.Completa
                 || !resultado.ReintentableSeguro || intento == politica.IntentosMaximos)
             {
-                return new ResultadoRouter(resultado.ResultadoGeneracion?.Estado == EstadoGeneracion.Completa,
-                    resultado.LlamadaId, modelo.Id, resultado.Respuesta?.Texto, resultado.Error, intento)
+                return Restaurar(confirmado, resultado.ReintentableSeguro && intento == politica.IntentosMaximos
+                    ? "Se agotaron los intentos autorizados por la politica." : null) with
                 {
-                    ResultadoGeneracion = resultado.ResultadoGeneracion,
-                    RechazoConfirmado = resultado.RechazoConfirmado,
-                    ErrorDetalle = resultado.ErrorDetalle
+                    RechazoConfirmado = resultado.RechazoConfirmado
                 };
             }
-
-            await Task.Delay(_options.EsperaReintentoMilisegundos, cancellationToken);
         }
 
         throw new DomainValidationException("La politica no permite intentos.");
     }
 
-    private static ResultadoRouter Restaurar(IntentoPersistido intento)
+    private static ResultadoRouter Restaurar(IntentoPersistido intento, string? motivoDetencion = null)
     {
+        var resultado = motivoDetencion is null ? intento.Resultado : intento.Resultado with
+        {
+            Detalle = string.Join(" ", new[] { intento.Resultado.Detalle, motivoDetencion }
+                .Where(valor => !string.IsNullOrWhiteSpace(valor)))
+        };
         return new ResultadoRouter(intento.Resultado.Estado == EstadoGeneracion.Completa,
             intento.LlamadaId, intento.ModeloId, intento.Texto, intento.Resultado.Codigo, intento.Numero)
         {
-            ResultadoGeneracion = intento.Resultado,
+            ResultadoGeneracion = resultado,
             RechazoConfirmado = intento.Resultado.Estado == EstadoGeneracion.FalloDefinitivo,
-            ErrorDetalle = intento.Resultado.Detalle
+            ErrorDetalle = resultado.Detalle
         };
     }
 

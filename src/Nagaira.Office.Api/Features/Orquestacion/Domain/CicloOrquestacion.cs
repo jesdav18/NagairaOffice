@@ -16,8 +16,10 @@ public sealed record EstadoCicloOrquestacion(
     IReadOnlyList<Artefacto> Artefactos,
     IReadOnlyList<ContratoFinalizacion>? Contratos = null);
 
-public sealed class CicloOrquestacion(IPlanificadorDelegacion? planificador = null) : ICicloOrquestacion
+public sealed class CicloOrquestacion(IPlanificadorDelegacion? planificador = null,
+    IContinuidadComunicacion? comunicaciones = null) : ICicloOrquestacion
 {
+    private readonly IContinuidadComunicacion continuidad = comunicaciones ?? new ContinuidadComunicacion();
     private readonly IPlanificadorDelegacion planes = planificador ?? new PlanificadorDelegacion();
 
     public bool EstaEnCurso(Ejecucion ejecucion)
@@ -162,6 +164,16 @@ public sealed class CicloOrquestacion(IPlanificadorDelegacion? planificador = nu
             {
                 return new(DisposicionIntervencion.EsperarDependencias, "DEPENDENCIAS_PENDIENTES",
                     "La tarea espera la aceptacion de sus dependencias.");
+            }
+
+            if (estado.Ejecuciones.Any(x => x.Tipo == "MENSAJE"
+                && (EstaEnCurso(x) || x.Estado == "INCIERTA")
+                && continuidad.Antecedentes(x, estado.Ejecuciones).Any(origen =>
+                    origen.Tipo == "TAREA" && origen.TareaId == tarea.Id
+                    && origen.AgenteId == ejecucion.AgenteId)))
+            {
+                return new(DisposicionIntervencion.EsperarTurno, "COMUNICACION_PENDIENTE",
+                    "La tarea conserva una consulta pendiente de respuesta.");
             }
 
             if (estado.Ejecuciones.Any(x => x.Id != ejecucion.Id && x.TareaId == tarea.Id

@@ -12,7 +12,10 @@ public interface IOrquestacionAppService
 
     Task<object> Directo(Guid oficina, Guid usuario, EnviarDirecto datos, CancellationToken ct);
 
+    Task<object> EnviarSeguimiento(Guid oficina, Guid usuario, Guid id, EnviarSeguimiento datos, CancellationToken ct);
+
     Task<object> Listar(Guid oficina, Guid usuario, CancellationToken ct);
+    Task<object> ListarPagina(Guid oficina, Guid usuario, int pagina, CancellationToken ct);
 
     Task<object> Detalle(Guid oficina, Guid usuario, Guid id, CancellationToken ct);
 

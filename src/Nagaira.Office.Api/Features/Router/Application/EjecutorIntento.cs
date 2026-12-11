@@ -50,7 +50,17 @@ public sealed class EjecutorIntento(
                 && proveedor?.AdmiteObjetoJson == true
                 && (modelo.Capacidades.Contains("OBJETO_JSON") || configuracion?.AdmiteObjetoJson == true)
         };
-        var id = await repository.IniciarAsync(solicitud, politica, modelo, intento, cancellationToken);
+        Guid id;
+        try
+        {
+            id = await repository.IniciarAsync(solicitud, politica, modelo, intento, cancellationToken);
+        }
+        catch (Nagaira.Office.Features.Shared.Domain.DomainValidationException ex)
+            when (solicitud.Adaptacion?.CodigoAnterior is not null)
+        {
+            throw new Nagaira.Office.Features.Shared.Domain.DomainValidationException(
+                $"{ex.Message} Causa original: {solicitud.Adaptacion.CodigoAnterior}. {solicitud.Adaptacion.MotivoAnterior}");
+        }
         RespuestaProveedor? respuesta = null;
         string? error = null;
         var estado = "COMPLETADA";
@@ -132,12 +142,22 @@ public sealed class EjecutorIntento(
                 Auditoria = System.Text.Json.JsonSerializer.Serialize(new { rechazo.Codigo, rechazo.Detalle, rechazo.RechazoConfirmado })
             };
         var resultadoGeneracion = EvaluacionGeneracion.Evaluar(respuesta, rechazo, error);
+        if (resultadoGeneracion.Estado == EstadoGeneracion.FalloRecuperable
+            && (!consumo.Entrada.HasValue || !consumo.Salida.HasValue || !consumo.Costo.HasValue))
+        {
+            resultadoGeneracion = resultadoGeneracion with
+            {
+                Detalle = resultadoGeneracion.Detalle
+                    + " El consumo del intento sigue sin liquidar; requiere conciliacion antes de reintentar."
+            };
+        }
         consumo = consumo with
         {
             TextoRespuesta = respuesta?.Texto,
             ResultadoGeneracion = resultadoGeneracion,
             ReintentableSeguro = resultadoGeneracion.Estado == EstadoGeneracion.FalloRecuperable
                 && (respuesta?.Finalizada == true || rechazo?.RechazoConfirmado == true)
+                && consumo.Entrada.HasValue && consumo.Salida.HasValue && consumo.Costo.HasValue
         };
         using var auditoria = new CancellationTokenSource(TimeSpan.FromSeconds(options.Value.AuditoriaTimeoutSegundos));
         await repository.FinalizarAsync(id, estado, error, consumo, auditoria.Token);

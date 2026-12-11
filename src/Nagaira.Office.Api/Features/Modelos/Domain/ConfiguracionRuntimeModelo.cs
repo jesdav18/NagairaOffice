@@ -12,7 +12,8 @@ public sealed record ConfiguracionRuntimeModelo(
     decimal? MultiplicadorCacheLectura = null,
     decimal? MultiplicadorCacheEscritura = null,
     long? MaxEntradaTarifa = null,
-    string? ReferenciaTarifa = null)
+    string? ReferenciaTarifa = null,
+    ConfiguracionGeneracionAdaptativa? GeneracionAdaptativa = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -38,6 +39,7 @@ public sealed record ConfiguracionRuntimeModelo(
 
     public void Validar()
     {
+        GeneracionAdaptativa?.Validar();
         ReglasRegistro.Requerir(Codificacion is "o200k_base" or "cl100k_base",
             "La codificacion debe ser o200k_base o cl100k_base.");
         ReglasRegistro.Requerir(FactorEstimacionEntrada >= 1,

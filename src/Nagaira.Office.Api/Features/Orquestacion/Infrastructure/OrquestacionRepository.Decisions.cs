@@ -129,17 +129,10 @@ public sealed partial class OrquestacionRepository
                 await Mensaje(c,e.AgenteId,null,correction.AgenteId,e.Id,correction.Id,"CORRECCION",d.Texto!,"correccion:"+e.Id,ct);
                 await Programar(c,correction.AgenteId.Value,correction.Id,"TAREA","corregir:"+e.Id,ct);break;
             case "comunicar":
-                await Permiso(c.OficinaId,e.AgenteId,"COMUNICAR",ct);await Permiso(c.OficinaId,d.AgenteId!.Value,"COMUNICAR",ct);
-                await Incorporar(c,d.AgenteId.Value,"Intercambio directo",response.Id,ct);
-                await Mensaje(c,e.AgenteId,null,d.AgenteId,null,null,"DIRECTO",d.Texto!,"directo:"+e.Id,ct);
-                await Programar(c,d.AgenteId.Value,null,"MENSAJE","mensaje:"+e.Id,ct);break;
+                await AplicarComunicacion(c, e, response, d, estadoCiclo, ct);
+                break;
             case "responder":
-                Exigir(e.Tipo=="MENSAJE","Responder es una accion de comunicacion directa.");await Permiso(c.OficinaId,e.AgenteId,"COMUNICAR",ct);
-                Ejecucion? sender=null;
-                if(e.ClaveOperacion?.StartsWith("mensaje:")==true&&Guid.TryParse(e.ClaveOperacion[8..],out var senderId))
-                    sender=await db.Set<Ejecucion>().AsNoTracking().SingleOrDefaultAsync(x=>x.Id==senderId&&x.ConversacionId==c.Id,ct);
-                await Mensaje(c,e.AgenteId,null,sender?.AgenteId,e.Id,sender?.TareaId,"DIRECTO",d.Texto!,"texto:"+e.Id,ct);
-                if(sender is not null&&sender.Tipo!="MENSAJE")await Programar(c,sender.AgenteId,sender.TareaId,sender.Tipo!,"comunicacion:"+e.Id,ct);
+                await AplicarRespuestaDirecta(c, e, d, estadoCiclo, ct);
                 break;
             case "entregar":
                 Exigir(coordinator||e.Tipo=="TAREA","Esta ejecucion no produce entregables de trabajo.");

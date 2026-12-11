@@ -3,9 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && esbuild main.ts --bundle --format=esm --minify --outfile=../Nagaira.Office.Api/wwwroot/scene/viewer.js --legal-comments=external"
+    "build": "tsc --noEmit && esbuild main.ts --bundle --format=esm --minify --outfile=../Nagaira.Office.Api/wwwroot/scene/viewer.js --legal-comments=external && npm run build:workspace",
+    "build:workspace": "node work/build.mjs"
   },
   "dependencies": {
+    "dompurify": "3.5.1",
+    "marked": "18.4.1",
     "sweetalert2": "11.26.26",
     "three": "0.187.0"
   },

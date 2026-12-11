@@ -80,8 +80,40 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
                 reintentable = confirmacion.ReintentableSeguro;
             }
 
+            int? maxTokensSalida = null;
+            AdaptacionGeneracion? adaptacion = null;
+            var entrada = await context.Set<Artefacto>().AsNoTracking()
+                .SingleOrDefaultAsync(x => x.EjecucionId == llamada.EjecucionId
+                    && x.Nombre == "entrada-modelo:" + llamada.Id, ct);
+            if (entrada is not null)
+            {
+                ReglasRegistro.Requerir(entrada.Ubicacion.StartsWith("json:", StringComparison.Ordinal)
+                    && Nagaira.Office.Features.InvocacionesHerramientas.Domain.JsonOperacion.Hash(
+                        entrada.Ubicacion[5..]) == entrada.HashContenido,
+                    "La entrada del intento no supera la verificacion de integridad.");
+                using var documento = JsonDocument.Parse(entrada.Ubicacion[5..]);
+                if (documento.RootElement.TryGetProperty("MaxTokensSalida", out var salida)
+                    && salida.TryGetInt32(out var tokens) && tokens > 0) maxTokensSalida = tokens;
+                if (documento.RootElement.TryGetProperty("adaptacion", out var estrategia)
+                    && estrategia.ValueKind == JsonValueKind.Object)
+                {
+                    adaptacion = estrategia.Deserialize<AdaptacionGeneracion>();
+                }
+            }
+            if (reintentable && llamada.EstadoReserva != "LIQUIDADA")
+            {
+                reintentable = false;
+                resultado = resultado with
+                {
+                    Detalle = resultado.Detalle + " El consumo del intento sigue sin liquidar; requiere conciliacion antes de reintentar."
+                };
+            }
             intentos.Add(new(llamada.Id, llamada.ModeloId, llamada.NumeroIntento,
-                texto, resultado, reintentable, llamada.ProveedorCredencialId));
+                texto, resultado, reintentable, llamada.ProveedorCredencialId)
+            {
+                MaxTokensSalida = maxTokensSalida,
+                Adaptacion = adaptacion
+            });
         }
 
         return intentos;
@@ -147,6 +179,7 @@ public sealed class RouterRepository(OfficeDbContext context, CatalogoRepository
             instrucciones = solicitud.Instrucciones,
             mensajes = solicitud.Mensajes ?? [new MensajeContexto("user", solicitud.Texto)],
             solicitud.MaxTokensSalida,
+            adaptacion = solicitud.Adaptacion,
             solicitud.RequiereObjetoJson,
             funciones = solicitud.Funciones,
             configuracionRuntime = modelo.ConfiguracionRuntime,

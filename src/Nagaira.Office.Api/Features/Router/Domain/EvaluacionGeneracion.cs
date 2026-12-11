@@ -10,6 +10,7 @@ public enum EstadoGeneracion
 
 public sealed record ResultadoGeneracion(EstadoGeneracion Estado, string? Codigo, string? Detalle)
 {
+    public bool LimiteSalidaAlcanzado { get; init; }
     public bool RequiereModeloAlternativo { get; init; }
     public bool RequiereCredencialAlternativa { get; init; }
 }
@@ -32,7 +33,8 @@ public static class EvaluacionGeneracion
                 codigo ?? "GENERACION_NO_COMPLETADA", respuesta.MotivoFinalizacion
                     ?? "El proveedor finalizo la llamada sin una respuesta utilizable; no informo el motivo.")
             {
-                RequiereModeloAlternativo = respuesta.LimiteSalidaAlcanzado
+                RequiereModeloAlternativo = respuesta.LimiteSalidaAlcanzado,
+                LimiteSalidaAlcanzado = respuesta.LimiteSalidaAlcanzado
             };
         }
         return new(fallo?.RechazoConfirmado == true

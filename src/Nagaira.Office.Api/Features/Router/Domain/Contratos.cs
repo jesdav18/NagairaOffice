@@ -11,6 +11,7 @@ public sealed record SolicitudRouter(
     IReadOnlyList<Guid> Credenciales,
     string? Instrucciones = null, IReadOnlyList<MensajeContexto>? Mensajes = null, int? LimiteIntentos = null, Guid? TokenProcesamiento = null, string? ClaveOperacion = null, bool RequiereObjetoJson = false)
 {
+    public AdaptacionGeneracion? Adaptacion { get; init; }
     public IReadOnlyList<FuncionModelo> Funciones { get; init; } = [];
     public ConfiguracionRuntimeModelo? ConfiguracionRuntime { get; init; }
 }
@@ -61,7 +62,11 @@ public sealed record ContextoRouter(
 }
 
 public sealed record IntentoPersistido(Guid LlamadaId, Guid ModeloId, int Numero,
-    string? Texto, ResultadoGeneracion Resultado, bool ReintentableSeguro, Guid? CredencialId = null);
+    string? Texto, ResultadoGeneracion Resultado, bool ReintentableSeguro, Guid? CredencialId = null)
+{
+    public int? MaxTokensSalida { get; init; }
+    public AdaptacionGeneracion? Adaptacion { get; init; }
+}
 
 public sealed record MensajeContexto(string Rol, string Texto);
 

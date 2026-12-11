@@ -147,24 +147,18 @@ public sealed partial class OrquestacionRepository
     private async Task NotificarComunicacionFallida(Conversacion conversacion,
         Ejecucion ejecucion, string motivo, CancellationToken ct)
     {
-        if (ejecucion.Tipo != "MENSAJE"
-            || ejecucion.ClaveOperacion?.StartsWith("mensaje:", StringComparison.Ordinal) != true
-            || !Guid.TryParse(ejecucion.ClaveOperacion[8..], out var origenId))
-        {
-            return;
-        }
-
-        var origen = await db.Set<Ejecucion>().AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Id == origenId && x.ConversacionId == conversacion.Id, ct);
-        if (origen is null || origen.Tipo == "MENSAJE")
+        var estado = await CargarCiclo(conversacion, ct);
+        var emisor = continuidadComunicacion.Origen(ejecucion, estado.Ejecuciones);
+        var origen = emisor is null ? null
+            : continuidadComunicacion.Destino(ejecucion, emisor.AgenteId, estado);
+        if (origen is null)
         {
             return;
         }
 
         await Mensaje(conversacion, null, null, origen.AgenteId, ejecucion.Id, origen.TareaId,
             "COMUNICACION_FALLIDA", motivo, "comunicacion-fallida:" + ejecucion.Id, ct);
-        await Programar(conversacion, origen.AgenteId, origen.TareaId, origen.Tipo!,
-            "comunicacion:" + ejecucion.Id, ct);
+        await RetomarComunicacion(conversacion, origen, ejecucion, ct);
     }
 
     private async Task CerrarDecisionBloqueada(Conversacion conversacion, Ejecucion ejecucion,
@@ -268,6 +262,7 @@ public sealed partial class OrquestacionRepository
         await db.SaveChangesAsync(ct);
         if (accion == "reanudar")
         {
+            await RecuperarContinuidadComunicaciones(conversacion, ct);
             var estado = await CargarCiclo(conversacion, ct);
             if (!cicloOrquestacion.HayResultadosPendientes(estado, Guid.Empty)
                 && cicloOrquestacion.TieneImpedimentoConfirmado(estado))
