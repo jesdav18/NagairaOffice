@@ -29,11 +29,29 @@
   function render(){
    if(!current())return;
    document.getElementById('office-settings-toggle')?.remove();
-   host.innerHTML=`<div class="behavior"><div class="behavior-tabs" role="tablist" aria-label="Comportamiento">${[['profiles','Actividades'],['characters','Personajes'],['routines','Rutinas'],['interactions','Interacciones']].map(([id,label])=>`<button type="button" role="tab" aria-selected="${tab===id}" data-tab="${id}">${label}</button>`).join('')}</div><div id="behavior-body" role="tabpanel"></div></div>`;
+   host.innerHTML=`<div class="behavior"><div class="behavior-tabs" role="tablist" aria-label="Comportamiento">${[['profiles','Actividades'],['characters','Personajes'],['routines','Rutinas'],['interactions','Interacciones'],['runtime','Motor ambiental']].map(([id,label])=>`<button type="button" role="tab" aria-selected="${tab===id}" data-tab="${id}">${label}</button>`).join('')}</div><div id="behavior-body" role="tabpanel"></div></div>`;
    host.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});
    const toolbar=document.querySelector('.settings-tools');
    if(toolbar){toolbar.querySelector('.behavior-tabs')?.remove();toolbar.prepend(host.querySelector('.behavior-tabs'));}
-   if(tab==='profiles')profiles();else if(tab==='characters')characters();else if(!data.assignments.length)body().innerHTML='<div class="empty">Guardá un diseño con personajes y muebles para configurar sus rutinas.</div>';else if(tab==='routines')routines();else interactions();
+   if (tab === 'profiles') {
+    profiles();
+   } else if (tab === 'characters') {
+    characters();
+   } else if (tab === 'runtime') {
+    void window.openAmbientRuntime({
+     officeId,
+     host: body(),
+     request,
+     notice,
+     isCurrent: () => current() && tab === 'runtime'
+    });
+   } else if (!data.assignments.length) {
+    body().innerHTML = '<div class="empty">Guardá un diseño con personajes y muebles para configurar sus rutinas.</div>';
+   } else if (tab === 'routines') {
+    routines();
+   } else {
+    interactions();
+   }
   }
   const body=()=>host.querySelector('#behavior-body');
   function profiles(){

@@ -156,7 +156,7 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
         async ensureScene() { if (!activePayload && !loading) await load(); },
         resources: () => activePayload?.resources ?? [],
         dirty: () => editor.dirty(),
-        poses: (poses: import('../domain/scene').RuntimePose[] | null) => renderer.animate(poses),
+        poses: (poses: import('../domain/scene').RuntimePose[] | null, playback?: import('../domain/scene').RuntimePlayback) => renderer.animate(poses, playback),
         async configureActor(id: string, actor: import('../domain/scene').ActorConfiguration) {
             const applied = await editor.configureActor(id, actor);
             if (applied && element('selection-chat').dataset.actor === id) {

@@ -1,0 +1,208 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Apariencia e interacciones - diseno por fases" id="visual-er">
+    <mxGraphModel dx="1600" dy="1200" grid="1" gridSize="10" page="1" pageWidth="1654" pageHeight="1590">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Oficinas" value="Oficinas&#10;&#10;PK Id&#10;FK AparienciaSeleccionadaId?&#10;Tabla existente&#10;V006 implementada" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="20" y="20" width="290" height="160" />
+        </mxCell>
+        <mxCell id="OficinasApariencias" value="OficinasApariencias&#10;&#10;PK Id&#10;FK OficinaId&#10;FK RevisionActualId?&#10;Nombre / Activo&#10;V006 implementada" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="360" y="20" width="290" height="160" />
+        </mxCell>
+        <mxCell id="RevisionesApariencia" value="RevisionesApariencia&#10;&#10;PK Id&#10;FK AparienciaId&#10;Numero / VersionEsquema&#10;DocumentoJson inmutable&#10;V006 implementada" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="700" y="20" width="290" height="160" />
+        </mxCell>
+        <mxCell id="RecursosGraficos" value="RecursosGraficos&#10;&#10;PK Id&#10;FK OficinaPropietariaId?&#10;Alcance GLOBAL / OFICINA&#10;Tipo / Nombre / Activo&#10;FK CategoriaId (V008)" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="20" y="270" width="290" height="160" />
+        </mxCell>
+        <mxCell id="VersionesRecursosGraficos" value="VersionesRecursosGraficos&#10;&#10;PK Id / FK RecursoId&#10;Numero / Hash / Almacenamiento&#10;ManifiestoJson / VersionEsquema&#10;EstadoValidacion / InformeJson" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="360" y="270" width="290" height="160" />
+        </mxCell>
+        <mxCell id="RecursosRevisionApariencia" value="RecursosRevisionApariencia&#10;&#10;PK FK RevisionId&#10;PK FK VersionRecursoId&#10;V006 implementada" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="700" y="270" width="290" height="160" />
+        </mxCell>
+        <mxCell id="DefinicionesComportamiento" value="DefinicionesComportamiento&#10;&#10;PK Id&#10;Codigo / Nombre / Activo" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="20" y="520" width="290" height="160" />
+        </mxCell>
+        <mxCell id="VersionesComportamiento" value="VersionesComportamiento&#10;&#10;PK Id / FK DefinicionId&#10;Numero / VersionEsquema&#10;SecuenciaJson / CondicionesJson&#10;Estado / FechaCreacion" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="360" y="520" width="290" height="160" />
+        </mxCell>
+        <mxCell id="InteraccionesVersionRecurso" value="InteraccionesVersionRecurso&#10;&#10;PK Id / FK VersionRecursoId&#10;FK VersionComportamientoId&#10;Codigo / Nombre / Punto / Orientacion&#10;Plazas / Animaciones / Parametros" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="700" y="520" width="290" height="160" />
+        </mxCell>
+        <mxCell id="ComportamientosRevisionApariencia" value="ComportamientosRevisionApariencia&#10;&#10;PK FK RevisionId&#10;PK FK VersionComportamientoId" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1040" y="270" width="290" height="160" />
+        </mxCell>
+        <mxCell id="AsignacionesVisualesAgentes" value="AsignacionesVisualesAgentes&#10;&#10;PK Id / FK RevisionId / FK AgenteId&#10;InstanciaPersonajeId (JSON)&#10;InstanciaPuestoId? (JSON)&#10;V007 preparada; aplicacion manual" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1040" y="20" width="290" height="160" />
+        </mxCell>
+        <mxCell id="SesionesAmbientales" value="SesionesAmbientales&#10;&#10;PK Id&#10;FK OficinaId / FK RevisionId&#10;Estado / UltimaActividad&#10;Fase 5&#10;V007 preparada; aplicacion manual" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="20" y="820" width="290" height="160" />
+        </mxCell>
+        <mxCell id="ActoresAmbientales" value="ActoresAmbientales&#10;&#10;PK Id / FK SesionId&#10;FK AgenteId?&#10;InstanciaPersonajeId (JSON)&#10;EstadoJson / Fase 5&#10;V007 preparada; aplicacion manual" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="360" y="820" width="290" height="160" />
+        </mxCell>
+        <mxCell id="ReservasInteraccion" value="ReservasInteraccion&#10;&#10;PK Id / FK SesionId / FK ActorId&#10;InstanciaObjetoId (JSON)&#10;Grupo / Plaza / VenceEn / Version&#10;UK Sesion + Objeto + Grupo + Plaza&#10;V007 preparada; aplicacion manual" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="700" y="820" width="290" height="160" />
+        </mxCell>
+        <mxCell id="Agentes" value="Agentes&#10;&#10;PK Id / FK OficinaId&#10;Entidad operativa existente&#10;Sin cascada desde mobiliario" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1040" y="820" width="290" height="160" />
+        </mxCell>
+        <mxCell id="e0" value="1:N" source="Oficinas" target="OficinasApariencias" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e1" value="1:N" source="OficinasApariencias" target="RevisionesApariencia" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e2" value="0..1:N propietario" source="Oficinas" target="RecursosGraficos" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e3" value="1:N" source="RecursosGraficos" target="VersionesRecursosGraficos" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e4" value="1:N" source="RevisionesApariencia" target="RecursosRevisionApariencia" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e5" value="1:N" source="VersionesRecursosGraficos" target="RecursosRevisionApariencia" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e6" value="1:N" source="DefinicionesComportamiento" target="VersionesComportamiento" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e7" value="1:N" source="VersionesComportamiento" target="InteraccionesVersionRecurso" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e8" value="1:N" source="VersionesRecursosGraficos" target="InteraccionesVersionRecurso" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e9" value="1:N" source="RevisionesApariencia" target="ComportamientosRevisionApariencia" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e10" value="1:N" source="VersionesComportamiento" target="ComportamientosRevisionApariencia" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e11" value="1:N" source="RevisionesApariencia" target="AsignacionesVisualesAgentes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e12" value="1:N" source="Agentes" target="AsignacionesVisualesAgentes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e13" value="1:N" source="Oficinas" target="SesionesAmbientales" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e14" value="1:N" source="RevisionesApariencia" target="SesionesAmbientales" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e15" value="1:N" source="SesionesAmbientales" target="ActoresAmbientales" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e16" value="1:N" source="SesionesAmbientales" target="ReservasInteraccion" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e17" value="1:N" source="ActoresAmbientales" target="ReservasInteraccion" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e18" value="0..1:N" source="Agentes" target="ActoresAmbientales" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=ERmany;startArrow=ERone;strokeColor=#708777;fontSize=11;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="Usuarios" value="Usuarios&#10;&#10;PK Id&#10;Nombre / Email / Activo&#10;Entidad existente" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#e8f0e4;strokeColor=#708777;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="20" y="1100" width="290" height="170" />
+        </mxCell>
+        <mxCell id="UsuariosCredenciales" value="UsuariosCredenciales&#10;&#10;PK FK UsuarioId&#10;EmailNormalizado UNIQUE / PasswordHash&#10;SelloSeguridad / Rol / EsInicial" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#e8f0e4;strokeColor=#708777;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="360" y="1100" width="290" height="170" />
+        </mxCell>
+        <mxCell id="OficinasUsuarios" value="OficinasUsuarios&#10;&#10;PK FK OficinaId&#10;PK FK UsuarioId&#10;Rol / Activo&#10;Entidad existente" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#e8f0e4;strokeColor=#708777;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="700" y="1100" width="290" height="170" />
+        </mxCell>
+        <mxCell id="auth1" value="1:0..1" source="Usuarios" target="UsuariosCredenciales" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;strokeColor=#708777;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="auth2" value="1:N" source="Usuarios" target="OficinasUsuarios" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;strokeColor=#708777;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="auth3" value="1:N" source="Oficinas" target="OficinasUsuarios" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;strokeColor=#708777;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="CategoriasRecursosGraficos" value="CategoriasRecursosGraficos&#10;&#10;PK Id&#10;Nombre&#10;FK OficinaPropietariaId?&#10;Global o privada por oficina&#10;Nombre unico por alcance&#10;V008" style="rounded=0;whiteSpace=wrap;html=0;align=left;spacing=12;fillColor=#f6f1e8;strokeColor=#8d9b8a;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1330.0" width="300" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="categoria-recurso" value="1 : N" edge="1" parent="1" source="CategoriasRecursosGraficos" target="RecursosGraficos" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;html=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+<diagram id="ambient-runtime-v028" name="Motor ambiental durable - V028 preparada">
+  <mxGraphModel dx="1600" dy="1400" grid="1" gridSize="10" page="1" pageWidth="1800" pageHeight="1700">
+    <root>
+      <mxCell id="0" />
+      <mxCell id="1" parent="0" />
+      <mxCell id="Oficinas" value="Oficinas&#10;PK Id uuid" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="30" y="30" width="280" height="80" as="geometry" />
+      </mxCell>
+      <mxCell id="Usuarios" value="Usuarios&#10;PK Id uuid" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="1450" y="30" width="280" height="80" as="geometry" />
+      </mxCell>
+      <mxCell id="OficinasApariencias" value="OficinasApariencias&#10;PK Id uuid&#10;FK OficinaId uuid&#10;UQ (Id, OficinaId) existente V006" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="30" y="150" width="280" height="130" as="geometry" />
+      </mxCell>
+      <mxCell id="RevisionesApariencia" value="RevisionesApariencia&#10;PK Id uuid&#10;FK AparienciaId uuid&#10;UQ (Id, AparienciaId) existente V006" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="30" y="320" width="280" height="130" as="geometry" />
+      </mxCell>
+      <mxCell id="ConfiguracionAmbienteOficina" value="ConfiguracionAmbienteOficina&#10;PK/FK OficinaId uuid NOT NULL&#10;Campos ambientales existentes conservados&#10;+ VersionConfiguracion bigint NOT NULL &gt; 0&#10;+ ConfiguracionRuntime jsonb NULL (objeto)&#10;NULL = sin configurar&#10;Control optimista de version" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="360" y="30" width="490" height="190" as="geometry" />
+      </mxCell>
+      <mxCell id="ValoresInicialesAmbiente" value="ValoresInicialesAmbiente&#10;PK Id boolean NOT NULL CHECK (Id)&#10;Campos actuales conservados&#10;+ VersionConfiguracion bigint NOT NULL &gt; 0&#10;+ ConfiguracionRuntimeOficina jsonb NULL&#10;+ ConfiguracionAnfitrion jsonb NULL&#10;Plantilla solo para nuevas oficinas; sin valores operativos por defecto" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="900" y="30" width="490" height="210" as="geometry" />
+      </mxCell>
+      <mxCell id="SesionesAmbientales" value="SesionesAmbientales&#10;PK Id uuid NOT NULL&#10;FK OficinaId uuid NOT NULL&#10;FK RevisionId uuid NOT NULL&#10;Estado text NOT NULL ACTIVA/DETENIDA&#10;UltimaActividad timestamptz NOT NULL (legado)&#10;+ AparienciaId uuid NULL (expansion)&#10;+ VersionCheckpoint bigint NULL &gt; 0&#10;+ VersionFormatoCheckpoint integer NULL &gt; 0&#10;+ SecuenciaCheckpoint bigint NULL &gt;= 0&#10;+ GeneracionReproduccion uuid NULL&#10;+ InstanteSimulacion timestamptz NULL&#10;+ FechaCheckpoint timestamptz NULL&#10;+ VersionConfiguracionAplicada bigint NULL &gt; 0&#10;+ FechaUltimaObservacion timestamptz NULL&#10;+ FechaCierre timestamptz NULL&#10;+ MotivoCierre text NULL&#10;&#10;UQ (OficinaId, Id) NUEVA&#10;UQ parcial OficinaId WHERE ACTIVA existente&#10;FK (AparienciaId, OficinaId) -&gt; Apariencias&#10;FK (RevisionId, AparienciaId) -&gt; Revisiones&#10;Checkpoint: todos NULL (legado) o todos completos&#10;Cierre coherente para sesiones de nuevo formato&#10;IX OficinaId, FechaCheckpoint DESC, Id&#10;IX referencias de apariencia y revision" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="360" y="300" width="490" height="690" as="geometry" />
+      </mxCell>
+      <mxCell id="ComandosAmbientales" value="ComandosAmbientales NUEVA&#10;PK Id uuid NOT NULL&#10;FK OficinaId uuid NOT NULL&#10;ClaveIdempotencia uuid NOT NULL&#10;Orden bigint GENERATED ALWAYS AS IDENTITY&#10;FK UsuarioId uuid NOT NULL&#10;Operacion text NOT NULL&#10;FK RevisionEsperadaId uuid NOT NULL&#10;VersionConfiguracionEsperada bigint NOT NULL &gt; 0&#10;FK SesionEsperadaId uuid NULL&#10;GeneracionEsperada uuid NULL&#10;Parametros jsonb NULL&#10;HashSolicitud text NOT NULL (SHA256)&#10;Estado text NOT NULL&#10;FK SesionResultadoId uuid NULL&#10;VersionCheckpointResultado bigint NULL &gt; 0&#10;Resultado jsonb NULL&#10;ErrorCodigo text NULL&#10;ErrorDetalle text NULL&#10;FechaRecepcion timestamptz NOT NULL&#10;FechaResolucion timestamptz NULL&#10;FechaDepuracionProgramada timestamptz NULL&#10;FechaDepuracion timestamptz NULL&#10;&#10;UQ (OficinaId, ClaveIdempotencia)&#10;UQ (OficinaId, Orden)&#10;FK (OficinaId, SesionEsperadaId) -&gt; Sesiones&#10;FK (OficinaId, SesionResultadoId) -&gt; Sesiones&#10;Todas las nuevas FK ON DELETE RESTRICT&#10;Estado PENDIENTE/CONFIRMADO/RECHAZADO&#10;Operacion INICIAR/ORDENAR/CANCELAR_ACTIVIDAD/DETENER&#10;Restricciones de contexto, JSON, resolucion y fechas&#10;IX pendientes por oficina/orden; historial; depuracion&#10;IX usuario, revision y ambas sesiones" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="900" y="300" width="700" height="850" as="geometry" />
+      </mxCell>
+      <mxCell id="ActoresAmbientales" value="ActoresAmbientales (sin cambios)&#10;EstadoJson conserva rutas y estado completo&#10;UQ (Id, SesionId)&#10;UQ (SesionId, InstanciaPersonajeId)" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="30" y="1090" width="350" height="130" as="geometry" />
+      </mxCell>
+      <mxCell id="ReservasInteraccion" value="ReservasInteraccion (sin cambios)&#10;FK (ActorId, SesionId) -&gt; Actores&#10;UQ (SesionId, InstanciaObjetoId, Grupo, Plaza)&#10;Checkpoint atomico con actores y sesion" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="430" y="1090" width="400" height="150" as="geometry" />
+      </mxCell>
+      <mxCell id="Reglas" value="Preparacion sin corte&#10;V028 no ejecutada; anfitrion nuevo sin registrar&#10;Sesion legada sin checkpoint inventado&#10;Backfill AparienciaId desde revision; inconsistencia aborta&#10;Comando admitido no pierde validez por nueva generacion&#10;Validar oficina, sesion, revision y version de configuracion&#10;Retencion conserva registro, identidad, hash, estado, causa, referencias y fechas&#10;Solo detalles terminales vencidos pueden depurarse&#10;Interfaz compatible y corte exclusivo pendientes de autorizacion" vertex="1" parent="1" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacing=12;fillColor=#e8f1ed;strokeColor=#527668;fontSize=13;">
+        <mxGeometry x="30" y="1320" width="1580" height="230" as="geometry" />
+      </mxCell>
+      <mxCell id="o-c" source="Oficinas" target="ConfiguracionAmbienteOficina" value="1:1" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+      <mxCell id="o-a" source="Oficinas" target="OficinasApariencias" value="1:N" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+      <mxCell id="a-r" source="OficinasApariencias" target="RevisionesApariencia" value="1:N" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+      <mxCell id="a-s" source="OficinasApariencias" target="SesionesAmbientales" value="oficina/apariencia" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+      <mxCell id="r-s" source="RevisionesApariencia" target="SesionesAmbientales" value="revision/apariencia" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+      <mxCell id="s-c" source="SesionesAmbientales" target="ComandosAmbientales" value="esperada / resultado" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+      <mxCell id="u-c" source="Usuarios" target="ComandosAmbientales" value="1:N" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+      <mxCell id="r-c" source="RevisionesApariencia" target="ComandosAmbientales" value="revision esperada" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+      <mxCell id="s-a" source="SesionesAmbientales" target="ActoresAmbientales" value="1:N" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+      <mxCell id="s-r" source="SesionesAmbientales" target="ReservasInteraccion" value="1:N" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=0;endArrow=ERmany;startArrow=ERone;">
+        <mxGeometry relative="1" as="geometry" />
+      </mxCell>
+    </root>
+  </mxGraphModel>
+</diagram>
+</mxfile>

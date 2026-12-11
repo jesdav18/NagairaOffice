@@ -8,6 +8,8 @@ public sealed class AmbienteInstaller : IInstaller
 {
     public void InstallServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddScoped<IConfiguracionRuntimeAmbientalRepository, ConfiguracionRuntimeAmbientalRepository>();
+        services.AddScoped<IConfiguracionRuntimeAmbientalService, ConfiguracionRuntimeAmbientalService>();
         services.AddSingleton<MotorAmbiental>();
         services.AddScoped<IAmbienteRepository, AmbienteRepository>();
         services.AddScoped<IAmbienteAppService, AmbienteAppService>();

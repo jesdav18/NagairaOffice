@@ -15,6 +15,16 @@ public sealed partial class OrquestacionRepository
                 && (db.Set<Tarea>().Any(t => t.SolicitudId == c.SolicitudId
                     && t.MensajeOrigenId != null && t.Estado == "PENDIENTE"
                     && !db.Set<Ejecucion>().Any(e => e.TareaId == t.Id && e.Tipo == "TAREA"))
+                || db.Set<Tarea>().Any(t => t.SolicitudId == c.SolicitudId
+                    && (t.Estado == "PENDIENTE" || t.Estado == "EN_CURSO")
+                    && !db.Set<Ejecucion>().Any(e => e.TareaId == t.Id
+                        && (e.Estado == "PENDIENTE" || e.Estado == "EN_CURSO"
+                            || e.Estado == "PAUSA_SOLICITADA" || e.Estado == "ESPERANDO_APROBACION"
+                            || e.Estado == "INCIERTA"))
+                    && db.Set<Ejecucion>().Any(e => e.ConversacionId == c.Id
+                        && e.TareaId == t.Id && e.Tipo == "TAREA" && e.Estado == "COMPLETADA"
+                        && db.Set<Ejecucion>().Any(m => m.ConversacionId == c.Id
+                            && m.Tipo == "MENSAJE" && m.ClaveOperacion == "mensaje:" + e.Id)))
                 || db.Set<Aprobacion>().Any(a => a.SolicitudId == c.SolicitudId
                     && a.SolicitudId != null && a.Estado == "PENDIENTE" && a.AgenteAprobadorId != null
                     && !db.Set<Ejecucion>().Any(e => e.ConversacionId == c.Id
@@ -34,6 +44,7 @@ public sealed partial class OrquestacionRepository
             }
 
             await HabilitarTareas(conversacion, ct);
+            await RecuperarContinuidadComunicaciones(conversacion, ct);
             var ciclo = await CargarCiclo(conversacion, ct);
             foreach (var aprobacion in ciclo.Aprobaciones.Where(x => x.Estado == "PENDIENTE"
                 && x.AgenteAprobadorId.HasValue))

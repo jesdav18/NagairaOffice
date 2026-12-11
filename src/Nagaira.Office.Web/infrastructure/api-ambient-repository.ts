@@ -1,9 +1,10 @@
+import { AmbientRequestError } from '../domain/ambient';
 import type { AmbientRepository, AmbientFrame, AgentState } from '../domain/ambient';
 export class ApiAmbientRepository implements AmbientRepository {
     constructor(private readonly endpoint: string) {}
     private async request<T>(path: string, body?: unknown): Promise<T> {
         const response = await fetch(this.endpoint + path, {cache: 'no-store', ...(body ? {method:'POST',headers:{'Content-Type':'application/json','X-Nagaira-Request':'1'},body:JSON.stringify(body)} : {})});
-        if (!response.ok) { const error = await response.json().catch(() => ({})); throw new Error(error.detail ?? (response.status === 401 ? 'Ingresá nuevamente para ver la oficina.' : 'No se pudo completar la actividad (' + response.status + ').')); }
+        if (!response.ok) { const error = await response.json().catch(() => ({})); throw new AmbientRequestError(error.detail ?? (response.status === 401 ? 'Ingresá nuevamente para ver la oficina.' : 'No se pudo completar la actividad (' + response.status + ').'), response.status); }
         return response.json();
     }
     state(office: string): Promise<AmbientFrame> { return this.request('/' + office); }

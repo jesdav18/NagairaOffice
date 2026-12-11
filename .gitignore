@@ -51,3 +51,9 @@ Thumbs.db
 !/database/versions/V025__contratos_finalizacion.sql
 !/database/versions/V026__presupuestos_por_alcance.sql
 !/database/versions/V027__configuracion_runtime_modelos.sql
+
+!/database/versions/V028__preparacion_motor_ambiental.sql
+!/database/reference/
+/database/reference/*
+!/database/reference/Nagaira_Code_ER_V2_Corregido.drawio
+!/database/reference/Nagaira_Office_Visual_ER.drawio

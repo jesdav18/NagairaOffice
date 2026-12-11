@@ -7,59 +7,101 @@ using Nagaira.Office.Infrastructure.Persistence;
 
 namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
-public sealed class AmbienteRepository(OfficeDbContext db, MotorAmbiental motor, TimeProvider clock) : IAmbienteRepository
+public sealed partial class AmbienteRepository(OfficeDbContext db, MotorAmbiental motor, TimeProvider clock) : IAmbienteRepository
 {
     public sealed record Sesion(Guid Id, Guid RevisionId, DateTimeOffset UltimaActividad);
     public sealed record Puesto(Guid InstanciaPersonajeId, Guid InstanciaPuestoId);
-    public sealed record Seleccion(Guid? RevisionActualId, string Configuracion);
-    public async Task<IReadOnlyList<EstadoAgente>> AgentesAsync(Guid oficina, CancellationToken ct) =>
-        await db.Database.SqlQuery<EstadoAgente>($"""
-            SELECT a."Id", a."Nombre", e."Id" AS "EjecucionId", e."Estado", e."FechaHoraInicio"
-            FROM "Agentes" a LEFT JOIN LATERAL (
-                SELECT "Id", "Estado", "FechaHoraInicio" FROM "Ejecuciones"
-                WHERE "AgenteId" = a."Id" AND "OficinaId" = {oficina} AND "Activo"
-                ORDER BY CASE WHEN "Estado" = 'EN_CURSO' THEN 0 ELSE 1 END, "FechaHoraInicio" DESC, "Id" LIMIT 1
-            ) e ON true WHERE a."OficinaId" = {oficina} AND a."Activo" ORDER BY a."Nombre"
-            """).ToArrayAsync(ct);
+
     public async Task<CuadroAmbiental> ActualizarAsync(Guid oficina, Guid? iniciarRevision, OrdenAmbiental? orden, bool detener, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await db.Database.SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "Oficinas" WHERE "Id" = {oficina} AND "Activo" FOR UPDATE""").ToArrayAsync(ct);
+        await db.Database.SqlQuery<Guid>($"""
+            SELECT "Id" AS "Value" FROM "Oficinas"
+            WHERE "Id" = {oficina} AND "Activo" FOR UPDATE
+            """).ToArrayAsync(ct);
+
         var now = clock.GetUtcNow();
-        var selected = await db.Database.SqlQuery<Seleccion>($"""SELECT a."RevisionActualId", to_jsonb(c)::text AS "Configuracion" FROM "Oficinas" o JOIN "ConfiguracionAmbienteOficina" c ON c."OficinaId"=o."Id" LEFT JOIN "OficinasApariencias" a ON a."Id" = o."AparienciaSeleccionadaId" AND a."Activo" WHERE o."Id" = {oficina}""").SingleAsync(ct);
-        var configuration = JsonSerializer.Deserialize<ConfiguracionAmbiente>(selected.Configuracion)!;
-        var session = (await db.Database.SqlQuery<Sesion>($"""SELECT "Id", "RevisionId", "UltimaActividad" FROM "SesionesAmbientales" WHERE "OficinaId" = {oficina} AND "Estado" = 'ACTIVA'""").ToArrayAsync(ct)).SingleOrDefault();
-        if (session is not null && (detener || session.RevisionId != selected.RevisionActualId || now - session.UltimaActividad > TimeSpan.FromSeconds(configuration.DesconexionSegundos)))
+        var state = await LeerEstadoAsync(oficina, ct);
+        var configuration = JsonSerializer.Deserialize<ConfiguracionAmbiente>(state.Configuracion)!;
+        var agents = JsonSerializer.Deserialize<EstadoAgente[]>(state.Agentes)!;
+        var session = state.Sesion is null ? null : JsonSerializer.Deserialize<Sesion>(state.Sesion);
+        Sesion? stopped = null;
+        if (session is not null && (detener || session.RevisionId != state.RevisionActualId || now - session.UltimaActividad > TimeSpan.FromSeconds(configuration.DesconexionSegundos)))
         {
-            await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "ReservasInteraccion" WHERE "SesionId" = {session.Id}""", ct);
-            await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "SesionesAmbientales" SET "Estado" = 'DETENIDA', "UltimaActividad" = {now} WHERE "Id" = {session.Id}""", ct);
+            stopped = session;
             session = null;
         }
-        var agents = await AgentesAsync(oficina, ct);
-        if (iniciarRevision.HasValue && selected.RevisionActualId != iniciarRevision) throw new DomainConflictException("Abra y seleccione la revision actual guardada antes de iniciar el ambiente.");
-        if (session is null && !iniciarRevision.HasValue)
-        { await tx.CommitAsync(ct); return new(Guid.Empty, selected.RevisionActualId ?? Guid.Empty, "DETENIDA", now, [], [], agents); }
-        var revision = session?.RevisionId ?? iniciarRevision!.Value;
-        var json = await db.Database.SqlQuery<string>($"""SELECT escena_ambiental({revision}) AS "Value" """).SingleAsync(ct);
-        var scene = new EscenaAmbiental(json); List<ActorAmbiental> actors;
-        var appearance = await db.Database.SqlQuery<Guid>($"""SELECT "AparienciaId" AS "Value" FROM "RevisionesApariencia" WHERE "Id" = {revision}""").SingleAsync(ct);
-        if (session is null)
+
+        if (iniciarRevision.HasValue && state.RevisionActualId != iniciarRevision)
         {
-            session = new(Guid.NewGuid(), revision, now); actors = motor.Crear(scene, now);
-            var workplaces = await db.Database.SqlQuery<Puesto>($"""SELECT "InstanciaPersonajeId", "InstanciaPuestoId" FROM "PuestosPersonajes" WHERE "AparienciaId" = {appearance}""").ToArrayAsync(ct);
-            foreach (var actor in actors)
+            throw new DomainConflictException("Abra y seleccione la revision actual guardada antes de iniciar el ambiente.");
+        }
+
+        if (session is null && !iniciarRevision.HasValue)
+        {
+            if (stopped is not null)
             {
-                var saved = workplaces.FirstOrDefault(p => p.InstanciaPersonajeId == actor.InstanciaId);
-                if (actor.PuestoId is null && saved is not null && scene.Instancias.ContainsKey(saved.InstanciaPuestoId)) actor.PuestoId = saved.InstanciaPuestoId;
+                await DetenerSesionAsync(stopped, now, ct);
             }
-            await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "SesionesAmbientales" ("Id", "OficinaId", "RevisionId", "Estado", "UltimaActividad") VALUES ({session.Id}, {oficina}, {revision}, 'ACTIVA', {now})""", ct);
+            await tx.CommitAsync(ct);
+            return new(Guid.Empty, state.RevisionActualId ?? Guid.Empty, "DETENIDA", now, [], [], agents);
+        }
+
+        var revision = session?.RevisionId ?? iniciarRevision!.Value;
+        var saved = await LeerEscenaAsync(revision, session?.Id, ct);
+        var scene = new EscenaAmbiental(saved.Escena);
+        var created = session is null;
+        List<ActorAmbiental> actors;
+        if (created)
+        {
+            session = new(Guid.NewGuid(), revision, now);
+            actors = motor.Crear(scene, now);
+            RestaurarPuestos(scene, actors, JsonSerializer.Deserialize<Puesto[]>(saved.Puestos)!);
+        }
+        else
+        {
+            actors = JsonSerializer.Deserialize<List<ActorAmbiental>>(saved.Actores)!;
+        }
+
+        ConfigurarActores(scene, actors);
+        var stoppedAt = now;
+        now = clock.GetUtcNow();
+        if (now - session!.UltimaActividad > TimeSpan.FromSeconds(configuration.ReservaSegundos))
+        {
             foreach (var actor in actors)
             {
-                var state = JsonSerializer.Serialize(actor);
-                await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "ActoresAmbientales" ("Id", "SesionId", "InstanciaPersonajeId", "AgenteId", "EstadoJson") VALUES ({actor.Id}, {session.Id}, {actor.InstanciaId}, {actor.AgenteId}, {state})""", ct);
+                motor.Cancelar(actor, now, "Reserva vencida por desconexion");
+                actor.Actualizado = now;
             }
         }
-        else actors = (await db.Database.SqlQuery<string>($"""SELECT "EstadoJson" AS "Value" FROM "ActoresAmbientales" WHERE "SesionId" = {session.Id} ORDER BY "Id" """).ToArrayAsync(ct)).Select(s => JsonSerializer.Deserialize<ActorAmbiental>(s)!).ToList();
+        if (orden is not null)
+        {
+            motor.Ordenar(scene, actors, orden, now);
+        }
+
+        var previousWorkplaces = actors.ToDictionary(actor => actor.InstanciaId, actor => actor.PuestoId);
+        var sequence = new List<PasoAmbiental>();
+        var objects = motor.Avanzar(scene, actors, now, agents, sequence);
+        await PersistirAsync(oficina, session, created, stopped, stoppedAt, saved.AparienciaId, actors,
+            previousWorkplaces, iniciarRevision.HasValue, configuration.ReservaSegundos, now, ct);
+        await tx.CommitAsync(ct);
+        return new(session.Id, revision, "ACTIVA", now, actors, objects, agents, sequence);
+    }
+
+    private static void RestaurarPuestos(EscenaAmbiental scene, IReadOnlyList<ActorAmbiental> actors, IReadOnlyList<Puesto> workplaces)
+    {
+        var assigned = workplaces.ToDictionary(workplace => workplace.InstanciaPersonajeId);
+        foreach (var actor in actors)
+        {
+            if (actor.PuestoId is null && assigned.TryGetValue(actor.InstanciaId, out var saved) && scene.Instancias.ContainsKey(saved.InstanciaPuestoId))
+            {
+                actor.PuestoId = saved.InstanciaPuestoId;
+            }
+        }
+    }
+
+    private static void ConfigurarActores(EscenaAmbiental scene, IReadOnlyList<ActorAmbiental> actors)
+    {
         foreach (var actor in actors)
         {
             actor.Politica = scene.PoliticaPara(actor.InstanciaId);
@@ -70,27 +112,5 @@ public sealed class AmbienteRepository(OfficeDbContext db, MotorAmbiental motor,
             actor.Reposo = config.GetProperty("idleClip").GetString()!;
             actor.Caminar = config.GetProperty("walkClip").GetString()!;
         }
-        now = clock.GetUtcNow(); // Include database read latency in the simulation clock.
-        if (now - session.UltimaActividad > TimeSpan.FromSeconds(configuration.ReservaSegundos)) foreach (var actor in actors) { motor.Cancelar(actor, now, "Reserva vencida por desconexion"); actor.Actualizado = now; }
-        if (orden is not null) motor.Ordenar(scene, actors, orden, now);
-        var previousWorkplaces = actors.ToDictionary(a => a.InstanciaId, a => a.PuestoId);
-        var sequence = new List<PasoAmbiental>();
-        var objects = motor.Avanzar(scene, actors, now, agents, sequence);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "ReservasInteraccion" WHERE "SesionId" = {session.Id}""", ct);
-        foreach (var actor in actors)
-        {
-            if (actor.PuestoId.HasValue && (iniciarRevision.HasValue || previousWorkplaces[actor.InstanciaId] != actor.PuestoId))
-                await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "PuestosPersonajes" ("AparienciaId", "InstanciaPersonajeId", "InstanciaPuestoId") VALUES ({appearance}, {actor.InstanciaId}, {actor.PuestoId.Value}) ON CONFLICT ("AparienciaId", "InstanciaPersonajeId") DO UPDATE SET "InstanciaPuestoId" = EXCLUDED."InstanciaPuestoId" """, ct);
-            var state = JsonSerializer.Serialize(actor);
-            await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "ActoresAmbientales" SET "EstadoJson" = {state} WHERE "Id" = {actor.Id} AND "SesionId" = {session.Id}""", ct);
-            if (actor.ObjetoId.HasValue)
-            {
-                var reservation = Guid.NewGuid(); var stamp = Guid.NewGuid(); var expiry = now.AddSeconds(configuration.ReservaSegundos);
-                await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "ReservasInteraccion" ("Id", "SesionId", "InstanciaObjetoId", "Grupo", "ActorId", "VenceEn", "VersionConcurrencia") VALUES ({reservation}, {session.Id}, {actor.ObjetoId}, {actor.Grupo}, {actor.Id}, {expiry}, {stamp})""", ct);
-            }
-        }
-        await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "SesionesAmbientales" SET "UltimaActividad" = {now} WHERE "Id" = {session.Id}""", ct);
-        await tx.CommitAsync(ct);
-        return new(session.Id, revision, "ACTIVA", now, actors, objects, agents, sequence);
     }
 }

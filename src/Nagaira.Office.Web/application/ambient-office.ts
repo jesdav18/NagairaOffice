@@ -1,7 +1,8 @@
-import { framePoses, type AmbientRepository, type AmbientWorkspace, type AmbientFrame, type AgentState } from '../domain/ambient';
+import { AmbientRequestError, type AmbientRepository, type AmbientWorkspace, type AmbientFrame, type AgentState } from '../domain/ambient';
 import type { ActorConfiguration } from '../domain/scene';
 import Swal from 'sweetalert2';
-import { AmbientPlayback } from './ambient-playback';
+import { AmbientPresentation } from './ambient-presentation';
+import type { PlaybackPhase } from './ambient-playback';
 
 export function startAmbient(repository: AmbientRepository, workspace: AmbientWorkspace, ensure: () => Promise<boolean>, saveCurrent?: () => Promise<boolean>) {
     const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -10,12 +11,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
     const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
     let latestFrame = '';
     let showLabels = false;
-    const playback = new AmbientPlayback();
-    setInterval(() => {
-        if (!observing) return;
-        const sample = playback.take(performance.now());
-        if (sample) { workspace.poses(framePoses(sample.frame, showLabels).map(pose => ({...pose, route: undefined, sampleDuration: sample.duration}))); renderActorState(sample.frame); }
-    }, 16);
+    const presentation = new AmbientPresentation(workspace, () => showLabels, renderActorState, renderPlaybackPhase);
     let manuallyStopped = false, starting = false;
     let office = '', revision = '', token = 0, timer: ReturnType<typeof setTimeout> | undefined, observing = false, frame: AmbientFrame | undefined, agents: AgentState[] = [];
     const message = (error: unknown) => el('ambient-notice').textContent = error instanceof Error ? error.message : String(error);
@@ -47,7 +43,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         if (actorId) void openCharacterChat(actorId);
     });
     function detach() {
-        token++; starting = false; observing = false; clearTimeout(timer); playback.clear(); workspace.poses(null); latestFrame = '';
+        token++; starting = false; observing = false; clearTimeout(timer); presentation.clear(); latestFrame = '';
         el('ambient-session').textContent = workspace.dirty() ? 'Cambios sin guardar' : manuallyStopped ? 'Ambiente detenido' : 'Sin conexi\u00f3n al ambiente';
         el('ambient-stop').hidden = true;
         el('ambient-states').replaceChildren();
@@ -68,7 +64,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         el<HTMLButtonElement>('ambient-do').disabled = !observing || !actions.value;
         el<HTMLButtonElement>('ambient-cancel').disabled = !observing || !selected;
     }
-    actors.addEventListener('change', () => { choices(); if (frame && observing) render(frame); });
+    actors.addEventListener('change', () => { choices(); if (observing) presentation.refresh(); });
     actions.addEventListener('change', () => { el<HTMLButtonElement>('ambient-do').disabled = !observing || !actions.value; });
     el('ambient-close').onclick = () => { panel.hidden = true; el('open-ambient').focus(); };
     for (const prefix of ['ambient', 'actor']) {
@@ -76,14 +72,26 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         button.onclick = () => { help.hidden = !help.hidden; button.setAttribute('aria-expanded', String(!help.hidden)); };
     }
 
-    function render(next: AmbientFrame) {
+    function renderPlaybackPhase(phase: PlaybackPhase) {
+        const labels: Record<PlaybackPhase, string> = {
+            preparing: 'Preparando reproducci\u00f3n...',
+            playing: 'Reproduciendo actividades',
+            waiting: 'Esperando nuevos cuadros'
+        };
+        el('ambient-session').textContent = labels[phase];
+    }
+
+    function render(next: AmbientFrame, interrupt = false) {
         if (next.revisionId !== revision) { detach(); message('La apariencia seleccionada cambió. Abrí su revisión actual para continuar.'); return; }
-        if (latestFrame && next.horaServidor < latestFrame) return;
+        if (frame?.sesionId === next.sesionId && latestFrame && Date.parse(next.horaServidor) < Date.parse(latestFrame)) return;
         latestFrame = next.horaServidor; frame = next; agents = next.agentes;
         message('');
-        if (next.estado === 'ACTIVA') playback.push(next, performance.now());
-        else { playback.clear(); workspace.poses(null); }
-        el('ambient-session').textContent = next.estado === 'ACTIVA' ? 'Oficina en movimiento' : 'Ambiente detenido';
+        if (next.estado === 'ACTIVA') {
+            presentation.receive(next, interrupt);
+        } else {
+            presentation.clear();
+            el('ambient-session').textContent = 'Ambiente detenido';
+        }
         el('ambient-stop').hidden = next.estado !== 'ACTIVA';
         el('ambient-save').hidden = true;
         el('ambient-start').hidden = next.estado === 'ACTIVA';
@@ -113,7 +121,15 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         if (!observing || generation !== token) return;
         const requestedAt = performance.now();
         try { const next = await repository.state(office); if (generation === token) render(next); }
-        catch (error) { if (generation === token) { detach(); message(error); } return; }
+        catch (error) {
+            if (generation !== token) return;
+            if (!(error instanceof TypeError) && !(error instanceof AmbientRequestError && error.recoverable)) {
+                detach();
+                message(error);
+                return;
+            }
+            message('Conexi\u00f3n interrumpida. Conservando el \u00faltimo estado mientras se recuperan los cuadros.');
+        }
         if (observing && generation === token) timer = setTimeout(() => void poll(generation), Math.max(0, 750 - (performance.now() - requestedAt)));
     }
     function canAutoStart() {
@@ -131,7 +147,8 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         }
         detach(); const generation = token, selectedOffice = office, selectedRevision = revision;
         starting = true;
-        el('ambient-session').textContent = 'Conectando...';
+        presentation.begin();
+        el('ambient-session').textContent = 'Activando personajes...';
         try {
             if (!await ensure()) { if (generation === token) detach(); return; }
             if (generation !== token) return;
@@ -140,10 +157,14 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
             const settings = await preferences.json();
             if (generation !== token) return;
             showLabels = settings.environment.MostrarEtiquetasPersonajes === true;
+            presentation.requesting();
             const next = start ? await repository.start(selectedOffice, selectedRevision) : await repository.state(selectedOffice);
             if (generation !== token) return;
-            observing = true; render(next);
-            if (observing) timer = setTimeout(() => void poll(generation), 750);
+            presentation.activated();
+            observing = true;
+            renderPlaybackPhase('preparing');
+            render(next);
+            if (observing) void poll(generation);
         } catch (error) { if (generation === token) { detach(); message(error); } }
         finally { if (generation === token) starting = false; }
     }
@@ -165,11 +186,11 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
     el('ambient-do').addEventListener('click', async () => {
         if (!observing || !actions.value) { message('Iniciá el ambiente y elegí una acción.'); return; }
         const [object, action] = actions.value.split('/');
-        try { const generation = token; const next = await repository.order(office, actors.value, object, action, false); if (generation === token) { render(next); playback.interrupt(next, performance.now()); renderActorState(next); } } catch (error) { void Swal.fire({icon:'error',titleText:'No se pudo realizar la actividad',text:error instanceof Error ? error.message : String(error),heightAuto:false,customClass:{popup:'office-alert'}}); }
+        try { const generation = token; const next = await repository.order(office, actors.value, object, action, false); if (generation === token) { render(next, true); } } catch (error) { void Swal.fire({icon:'error',titleText:'No se pudo realizar la actividad',text:error instanceof Error ? error.message : String(error),heightAuto:false,customClass:{popup:'office-alert'}}); }
     });
     el('ambient-cancel').addEventListener('click', async () => {
         if (!observing) return;
-        try { const generation = token; const next = await repository.order(office, actors.value, null, null, true); if (generation === token) { render(next); playback.interrupt(next, performance.now()); renderActorState(next); } } catch (error) { void Swal.fire({icon:'error',titleText:'No se pudo realizar la actividad',text:error instanceof Error ? error.message : String(error),heightAuto:false,customClass:{popup:'office-alert'}}); }
+        try { const generation = token; const next = await repository.order(office, actors.value, null, null, true); if (generation === token) { render(next, true); } } catch (error) { void Swal.fire({icon:'error',titleText:'No se pudo realizar la actividad',text:error instanceof Error ? error.message : String(error),heightAuto:false,customClass:{popup:'office-alert'}}); }
     });
     el('ambient-configure').addEventListener('click', async () => {
         const actor = workspace.capture().instances.find(i => i.id === actors.value); if (!actor) { message('Importá un personaje GLB animado desde el catálogo y colocalo en la escena.'); return; }

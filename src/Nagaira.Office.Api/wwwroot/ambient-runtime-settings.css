@@ -1,0 +1,72 @@
+.ambient-runtime {
+    display: grid;
+    gap: 1rem;
+    max-width: 72rem;
+    color: var(--text, #233c34);
+}
+
+.ambient-runtime-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    background: var(--surface, #fff);
+    z-index: 1;
+    padding: 1rem 0;
+}
+
+.ambient-runtime-heading h3,
+.ambient-runtime-heading p {
+    margin: 0;
+}
+
+.ambient-runtime-actions,
+.ambient-runtime-scopes,
+.ambient-runtime-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.ambient-runtime button[aria-pressed="true"] {
+    background: #e2f1eb;
+    color: #175b46;
+    border-color: #438571;
+}
+
+.ambient-runtime-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1.25rem;
+}
+
+.ambient-runtime-fields label {
+    display: grid;
+    align-content: start;
+    gap: .5rem;
+}
+
+.ambient-runtime-fields small,
+.ambient-runtime-note {
+    color: #526a60;
+    line-height: 1.5;
+}
+
+.ambient-runtime-status {
+    white-space: pre-line;
+}
+
+.ambient-runtime input:focus-visible,
+.ambient-runtime button:focus-visible {
+    outline: 2px solid #267d61;
+    outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+    .ambient-runtime-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

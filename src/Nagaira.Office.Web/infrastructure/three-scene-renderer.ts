@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import type { SceneRenderer, ScenePayload, SceneDocument, Selection, Vector, Instance, Surface, RuntimePose } from '../domain/scene';
+import type { SceneRenderer, ScenePayload, SceneDocument, Selection, Vector, Instance, Surface, RuntimePose, RuntimePlayback } from '../domain/scene';
 
 export class ThreeSceneRenderer implements SceneRenderer {
     private readonly renderer: T.WebGLRenderer;
@@ -31,6 +31,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private mixers = new Map<string, {mixer: T.AnimationMixer; clip: string; loop: boolean}>();
     private contacts = new CharacterContacts();
     private poses: RuntimePose[] = [];
+    private playback?: RuntimePlayback;
+    private readonly playbackFrustum = new T.Frustum();
+    private readonly playbackProjection = new T.Matrix4();
+    private readonly playbackPosition = new T.Vector3();
     private motion = new Map<string, {from:T.Vector3; rotation:T.Quaternion; start:number; duration:number; route?:T.Vector3[]}>();
     private lastPoseAt = 0;
     private lastFrame = performance.now();
@@ -106,11 +110,16 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 state.value = T.MathUtils.lerp(state.from, state.target, progress * progress * (3 - 2 * progress));
                 this.applyRoom(object); this.dirty = true;
             }
-            for (const pose of this.poses) {
+            let movedActorId: string | undefined;
+            if (this.playback?.onRendered) {
+                this.playbackProjection.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+                this.playbackFrustum.setFromProjectionMatrix(this.playbackProjection);
+            }
+            for (const pose of this.playback?.paused ? [] : this.poses) {
                 const object = this.objects.get(pose.id); if (!object) continue;
-                const previousX = object.position.x, previousZ = object.position.z;
+                const previousX = object.position.x, previousY = object.position.y, previousZ = object.position.z;
                 const motion = this.motion.get(pose.id);
-                const progress = motion ? Math.min(1, (performance.now()-motion.start)/motion.duration) : 1;
+                const progress = motion && motion.duration > 0 ? Math.min(1, (now - motion.start) / motion.duration) : 1;
                 if (motion?.route?.length) {
                     let budget = (pose.speed ?? .85) * delta;
                     while (budget > 0 && motion.route.length) {
@@ -142,17 +151,31 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 } else if (pose.rotation !== undefined && motion) {
                     object.quaternion.slerpQuaternions(motion.rotation, new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0), T.MathUtils.degToRad(pose.rotation)), Math.min(1,progress*2));
                 }
+                if (this.playback?.onRendered && pose.position && object.visible && this.root.visible &&
+                    (object.position.x !== previousX || object.position.y !== previousY || object.position.z !== previousZ)) {
+                    object.getWorldPosition(this.playbackPosition);
+                    if (this.playbackFrustum.containsPoint(this.playbackPosition)) movedActorId ??= pose.id;
+                }
                 if (object.userData.selection) object.userData.selection.position = object.position.toArray();
             }
-            this.contacts.restore();
-            this.mixers.forEach(value => value.mixer.update(delta));
-            this.contacts.update(this.poses,this.objects,this.document,this.root,now,this.mixers);
-            for (const hinge of this.doorHinges.values()) if (Math.abs(hinge.pivot.rotation.y-hinge.target)>.001) {
+            if (!this.playback?.paused) {
+                this.contacts.restore();
+                this.mixers.forEach((value, id) => {
+                    const pose = this.poses.find(candidate => candidate.id === id);
+                    const rate = pose?.walkClip === value.clip ? 1 : this.playback?.rate ?? 1;
+                    value.mixer.update(delta * rate);
+                });
+                this.contacts.update(this.poses, this.objects, this.document, this.root, now, this.mixers);
+            }
+            for (const hinge of this.playback?.paused ? [] : this.doorHinges.values()) if (Math.abs(hinge.pivot.rotation.y-hinge.target)>.001) {
                 hinge.pivot.rotation.y=T.MathUtils.lerp(hinge.pivot.rotation.y,hinge.target,Math.min(1,delta*5));this.dirty=true;
             }
-            if (this.poses.length) this.dirty = true;
+            if (this.poses.length && !this.playback?.paused) this.dirty = true;
             if (!this.dirty || this.contextLost) return;
             this.renderer.render(this.scene, this.camera);
+            if (this.playback?.onRendered && !this.playback.onRendered({time: performance.now(), movedActorId})) {
+                this.playback.onRendered = undefined;
+            }
             this.dirty = false;
         });
     }
@@ -401,7 +424,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.updateCutaway();
         this.dirty = true;
     }
-    animate(poses: RuntimePose[] | null): void {
+    animate(poses: RuntimePose[] | null, playback?: RuntimePlayback): void {
+        this.playback = playback;
         // Remove procedural bone offsets before stopping mixers. Restoring them
         // afterwards would reapply the last seated/work pose to a stopped actor.
         this.contacts.restore();

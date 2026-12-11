@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Nagaira.Office.Features.Ambiente.Application;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Nagaira.Office.Features.CatalogoGrafico.Application;
@@ -9,11 +10,11 @@ namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
 [ApiController]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class ComportamientoController(OfficeDbContext db, IAccesoCatalogo acceso) : ControllerBase
+public sealed partial class ComportamientoController(OfficeDbContext db, IAccesoCatalogo acceso, IConfiguracionRuntimeAmbientalService runtime) : ControllerBase
 {
     private static readonly string[] ProfileColumns = ["Nombre","EstrategiaSeleccion","PriorizarTrabajo","RegresarAlPuesto","AsignarPuestoAutomaticamente","VolverAlOrigen","PausaEntreActividadesSegundos","EsperaLugarSegundos","MargenActividadSegundos","LimiteSalidaSegundos","ReintentoTrabajoSegundos","MaximoCandidatos","PermitirPaseos","IntentosPaseo","AlcancePaseo","PasoMuestreoPaseo","EsperaPaseoSegundos"];
     public sealed record Selection(Guid? RevisionId);
-    private async Task<Guid> Revision(Guid office, CancellationToken ct) => (await db.Database.SqlQuery<Selection>($"""SELECT a."RevisionActualId" AS "RevisionId" FROM "Oficinas" o LEFT JOIN "OficinasApariencias" a ON a."Id"=o."AparienciaSeleccionadaId" WHERE o."Id"={office}""").SingleAsync(ct)).RevisionId ?? throw new DomainValidationException("Guarda primero el diseño de esta oficina.");
+    private async Task<Guid> Revision(Guid office, CancellationToken ct) => (await db.Database.SqlQuery<Selection>($"""SELECT a."RevisionActualId" AS "RevisionId" FROM "Oficinas" o LEFT JOIN "OficinasApariencias" a ON a."Id"=o."AparienciaSeleccionadaId" WHERE o."Id"={office}""").SingleAsync(ct)).RevisionId ?? throw new DomainValidationException("Guarda primero el diseÃ±o de esta oficina.");
     private static void Require(bool ok,string message){if(!ok)throw new DomainValidationException(message);}
     private async Task ProfileAccess(Guid office,Guid profile,CancellationToken ct){Require(await db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM "PerfilesComportamiento" WHERE "Id"={profile} AND ("OficinaId" IS NULL OR "OficinaId"={office})""").SingleAsync(ct)==1,"Perfil no disponible en esta oficina.");}
     [HttpGet("{oficina:guid}")]
@@ -52,11 +53,11 @@ public sealed class ComportamientoController(OfficeDbContext db, IAccesoCatalogo
                 case "environment": await SaveEnvironment(oficina,body,ct);break;
                 case "character": case "routine": case "interaction":
                     var revision=await Revision(oficina,ct);
-                    Require(body.GetProperty("revisionId").GetGuid()==revision,"El diseño cambió. Actualiza la pantalla antes de guardar.");
+                    Require(body.GetProperty("revisionId").GetGuid()==revision,"El diseÃ±o cambiÃ³. Actualiza la pantalla antes de guardar.");
                     if(section=="character")await SaveCharacter(oficina,revision,body,ct);
                     else await SaveRoutine(revision,body,section=="interaction",ct);
                     break;
-                default: throw new DomainValidationException("Sección no válida.");
+                default: throw new DomainValidationException("SecciÃ³n no vÃ¡lida.");
             }
             await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "ReservasInteraccion" WHERE "SesionId" IN (SELECT "Id" FROM "SesionesAmbientales" WHERE "OficinaId"={oficina} AND "Estado"='ACTIVA')""",ct);
             await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "SesionesAmbientales" SET "Estado"='DETENIDA' WHERE "OficinaId"={oficina} AND "Estado"='ACTIVA'""",ct);
@@ -79,12 +80,12 @@ public sealed class ComportamientoController(OfficeDbContext db, IAccesoCatalogo
         await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "ActividadesPerfilComportamiento" WHERE "PerfilId"={id}; DELETE FROM "ReaccionesPerfilComportamiento" WHERE "PerfilId"={id}""",ct);
         foreach(var a in body.GetProperty("activities").EnumerateArray()) {
             var routine=a.GetProperty("RutinaId").GetGuid();var priority=a.GetProperty("Prioridad").GetInt32();var weight=a.GetProperty("PesoSeleccion").GetDouble();var enabled=a.GetProperty("Habilitada").GetBoolean();
-            Require(double.IsFinite(weight),"El peso debe ser un número finito.");
+            Require(double.IsFinite(weight),"El peso debe ser un nÃºmero finito.");
             await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "ActividadesPerfilComportamiento" VALUES({id},{routine},{priority},{weight},{enabled})""",ct);
         }
         foreach(var r in body.GetProperty("reactions").EnumerateArray()) {
             var evt=r.GetProperty("Evento").GetString()!;var clip=r.GetProperty("Animacion").GetString()!;var duration=r.GetProperty("DuracionSegundos").GetDouble();
-            Require(evt.Length is >0 and <=60&&clip.Length is >0 and <=100&&double.IsFinite(duration),"Reacción no válida.");
+            Require(evt.Length is >0 and <=60&&clip.Length is >0 and <=100&&double.IsFinite(duration),"ReacciÃ³n no vÃ¡lida.");
             await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "ReaccionesPerfilComportamiento" VALUES({id},{evt},{clip},{duration})""",ct);
         }
         if(id!=old&&!copy) {
@@ -98,7 +99,7 @@ public sealed class ComportamientoController(OfficeDbContext db, IAccesoCatalogo
         bool? labels=b.TryGetProperty("MostrarEtiquetasPersonajes",out var showLabels)?showLabels.GetBoolean():null;
         var profile=b.GetProperty("PerfilPredeterminadoId").GetGuid();await ProfileAccess(office,profile,ct);
         var max=b.GetProperty("MaximoPersonajes").GetInt32();var reserve=b.GetProperty("ReservaSegundos").GetDouble();var disconnect=b.GetProperty("DesconexionSegundos").GetDouble();
-        Require(double.IsFinite(reserve)&&double.IsFinite(disconnect),"Los tiempos deben ser números finitos.");
+        Require(double.IsFinite(reserve)&&double.IsFinite(disconnect),"Los tiempos deben ser nÃºmeros finitos.");
         await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "ConfiguracionAmbienteOficina" SET "MostrarEtiquetasPersonajes"=COALESCE({labels},"MostrarEtiquetasPersonajes"),"PerfilPredeterminadoId"={profile},"MaximoPersonajes"={max},"ReservaSegundos"={reserve},"DesconexionSegundos"={disconnect} WHERE "OficinaId"={office}""",ct);
     }
     private async Task SaveCharacter(Guid office,Guid revision,JsonElement b,CancellationToken ct)
@@ -112,8 +113,8 @@ public sealed class ComportamientoController(OfficeDbContext db, IAccesoCatalogo
     private async Task SaveRoutine(Guid revision,JsonElement b,bool interaction,CancellationToken ct)
     {
         var id=b.GetProperty("assignmentId").GetGuid();
-        var a=await db.Database.SqlQuery<Assignment>($"""SELECT x."Id",x."VersionRutinaId",x."InstanciaMuebleId",v."RutinaId",i."VersionRecursoId",v."Metadatos"::text AS "Metadatos" FROM "RutinasInstanciasOficina" x JOIN "VersionesRutinasPersonajes" v ON v."Id"=x."VersionRutinaId" JOIN "InstanciasDiseno" i ON i."RevisionId"=x."RevisionId" AND i."InstanciaId"=x."InstanciaMuebleId" WHERE x."Id"={id} AND x."RevisionId"={revision}""").SingleOrDefaultAsync(ct)??throw new DomainValidationException("Interacción no disponible.");
-        Require(b.GetProperty("versionId").GetGuid()==a.VersionRutinaId,"La rutina cambió. Actualiza antes de guardar.");
+        var a=await db.Database.SqlQuery<Assignment>($"""SELECT x."Id",x."VersionRutinaId",x."InstanciaMuebleId",v."RutinaId",i."VersionRecursoId",v."Metadatos"::text AS "Metadatos" FROM "RutinasInstanciasOficina" x JOIN "VersionesRutinasPersonajes" v ON v."Id"=x."VersionRutinaId" JOIN "InstanciasDiseno" i ON i."RevisionId"=x."RevisionId" AND i."InstanciaId"=x."InstanciaMuebleId" WHERE x."Id"={id} AND x."RevisionId"={revision}""").SingleOrDefaultAsync(ct)??throw new DomainValidationException("InteracciÃ³n no disponible.");
+        Require(b.GetProperty("versionId").GetGuid()==a.VersionRutinaId,"La rutina cambiÃ³. Actualiza antes de guardar.");
         await db.Database.SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "RutinasPersonajes" WHERE "Id"={a.RutinaId} FOR UPDATE""").ToArrayAsync(ct);
         var next=Guid.NewGuid();var hash=Guid.NewGuid().ToString("N");
         await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "VersionesRutinasPersonajes" SELECT {next},{a.RutinaId},COALESCE(MAX("NumeroVersion"),0)+1,'PUBLICADA',{a.Metadatos}::jsonb,{hash} FROM "VersionesRutinasPersonajes" WHERE "RutinaId"={a.RutinaId}""",ct);
@@ -121,13 +122,13 @@ public sealed class ComportamientoController(OfficeDbContext db, IAccesoCatalogo
         await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "PuntosInteraccionRecursos" SELECT "VersionRecursoId",{code},"X","Y","Z","Orientacion" FROM "PuntosInteraccionRecursos" WHERE "VersionRecursoId"={a.VersionRecursoId} AND "Codigo"={oldCode}""",ct);
         if(interaction) {
             await db.Database.ExecuteSqlInterpolatedAsync($"""INSERT INTO "PasosRutinasPersonajes" SELECT gen_random_uuid(),{next},"Orden","TipoAccion","Animacion","DuracionSegundos","Repetir","RolDestino","CodigoPunto","X","Y","Z","DesplazamientoVertical","Oculto","Abierto","LlevaTaza" FROM "PasosRutinasPersonajes" WHERE "VersionRutinaId"={a.VersionRutinaId}""",ct);
-            var point=b.GetProperty("point").EnumerateArray().Select(x=>x.GetDouble()).ToArray();var rotation=b.GetProperty("orientation").GetDouble();Require(point.Length==3&&point.All(x=>double.IsFinite(x)&&Math.Abs(x)<=100)&&double.IsFinite(rotation),"Punto de interacción no válido.");
+            var point=b.GetProperty("point").EnumerateArray().Select(x=>x.GetDouble()).ToArray();var rotation=b.GetProperty("orientation").GetDouble();Require(point.Length==3&&point.All(x=>double.IsFinite(x)&&Math.Abs(x)<=100)&&double.IsFinite(rotation),"Punto de interacciÃ³n no vÃ¡lido.");
             await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "PuntosInteraccionRecursos" SET "X"={point[0]},"Y"={point[1]},"Z"={point[2]},"Orientacion"={rotation} WHERE "VersionRecursoId"={a.VersionRecursoId} AND "Codigo"={code}""",ct);
             foreach(var d in b.GetProperty("targets").EnumerateArray()) {
                 var role=d.GetProperty("RolDestino").GetString()!;var target=d.GetProperty("InstanciaMuebleId").GetGuid();
                 Require(await db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM "DestinosRutinasInstancias" d JOIN "InstanciasDiseno" old ON old."RevisionId"=d."RevisionId" AND old."InstanciaId"=d."InstanciaMuebleId" JOIN "InstanciasDiseno" fresh ON fresh."RevisionId"=d."RevisionId" AND fresh."InstanciaId"={target} AND fresh."VersionRecursoId"=old."VersionRecursoId" WHERE d."RutinaInstanciaId"={id} AND d."RolDestino"={role}""").SingleAsync(ct)==1,"El destino debe usar un modelo compatible con esta rutina.");
-                Require(role!="origen"||target==a.InstanciaMuebleId,"El origen debe ser el mueble de esta interacción.");
-                Require(await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "DestinosRutinasInstancias" SET "InstanciaMuebleId"={target} WHERE "RutinaInstanciaId"={id} AND "RolDestino"={role}""",ct)==1,"Destino no válido.");
+                Require(role!="origen"||target==a.InstanciaMuebleId,"El origen debe ser el mueble de esta interacciÃ³n.");
+                Require(await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "DestinosRutinasInstancias" SET "InstanciaMuebleId"={target} WHERE "RutinaInstanciaId"={id} AND "RolDestino"={role}""",ct)==1,"Destino no vÃ¡lido.");
             }
             var enabled=b.GetProperty("enabled").GetBoolean();await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "RutinasInstanciasOficina" SET "Habilitada"={enabled} WHERE "Id"={id}""",ct);
         } else {
@@ -141,7 +142,7 @@ public sealed class ComportamientoController(OfficeDbContext db, IAccesoCatalogo
                 bool? boolean(string key)=>s.TryGetProperty(key,out var value)&&value.ValueKind!=JsonValueKind.Null?value.GetBoolean():null;
                 var x=coord("X");var y=coord("Y");var z=coord("Z");var open=boolean("Abierto");var cup=boolean("LlevaTaza");
                 Require(double.IsFinite(duration)&&double.IsFinite(offset)&&Math.Abs(offset)<=5&&new[]{x,y,z}.All(v=>v==null||double.IsFinite(v.Value)&&Math.Abs(v.Value)<=100),"Valores de paso fuera de rango.");
-                Require(role==null||roles.Contains(role),"El paso refiere un destino inexistente.");Require(clip.Length<=100&&(kind!="ACTOR_CLIP"||clip.Length>0),"Selecciona la animación del paso.");
+                Require(role==null||roles.Contains(role),"El paso refiere un destino inexistente.");Require(clip.Length<=100&&(kind!="ACTOR_CLIP"||clip.Length>0),"Selecciona la animaciÃ³n del paso.");
                 Require(kind!="SET_STATE"||open.HasValue,"Indica si el mueble debe quedar abierto o cerrado.");
                 Require(kind!="MOVE_LOCAL"||(x.HasValue&&y.HasValue&&z.HasValue),"Indica las tres coordenadas del movimiento.");
                 var stepId=Guid.NewGuid();var n=order++;

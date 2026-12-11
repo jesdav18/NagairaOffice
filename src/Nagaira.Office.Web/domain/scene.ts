@@ -20,9 +20,18 @@ export interface SceneDocument {
 }
 export interface ScenePayload { document: SceneDocument; resources: Resource[]; binaries: Map<string, ArrayBuffer>; images: Map<string, ImageBitmap>; environment: ArrayBuffer; }
 export interface Selection { id: string; name: string; kind: 'object' | 'space'; position: Vector; }
+export interface RuntimeFrameObservation {
+    time: number;
+    movedActorId?: string;
+}
+export interface RuntimePlayback {
+    paused: boolean;
+    rate: number;
+    onRendered?: (frame: RuntimeFrameObservation) => boolean;
+}
 export interface SceneRenderer {
     roomControls(document: SceneDocument): void;
-    animate(poses: RuntimePose[] | null): void;
+    animate(poses: RuntimePose[] | null, playback?: RuntimePlayback): void;
     load(payload: ScenePayload): Promise<void>;
     update(payload: ScenePayload): Promise<void>;
     pointer(handler: ((point: Vector) => void) | null, hover?: (point: Vector) => boolean): void;
