@@ -40,6 +40,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly playbackProjection = new T.Matrix4();
     private readonly playbackPosition = new T.Vector3();
     private motion = new Map<string, {from:T.Vector3; rotation:T.Quaternion; start:number; duration:number; path?: { points: T.Vector3[]; lengths: number[]; total: number }; route?:T.Vector3[]}>();
+    private readonly clipIndexes = new WeakMap<T.AnimationClip[], Map<string, T.AnimationClip>>();
     private lastPoseAt = 0;
     private lastFrame = performance.now();
     private lastPlaybackTime?: number;
@@ -158,7 +159,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                         this.playAnimation(pose.id, object, walkClip, true,
                             Math.min(3, distance / Math.max(animationDelta,.001) / (.85 * object.scale.x)));
                     } else {
-                        const walking = this.clips.get(pose.id)?.find(c=>c.name===walkClip);
+                        const walking = this.animationClip(pose.id, walkClip);
                         if (walking) this.mixers.get(pose.id)?.mixer.clipAction(walking).setEffectiveTimeScale(0);
                         if (pose.rotation !== undefined) object.quaternion.rotateTowards(
                             this.heading.setFromAxisAngle(this.up,T.MathUtils.degToRad(pose.rotation)),animationDelta*Math.PI*3);
@@ -301,7 +302,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 group.rotation.y = T.MathUtils.degToRad(item.rotation);
                 group.scale.setScalar(item.scale);
                 group.userData.cutawayNormal = item.cutawayNormal;
-                group.userData.selection = { id: item.id, name: item.name, kind: 'object', position: item.position } satisfies Selection;
+                group.userData.selection = { id: item.id, name: item.name, kind: 'object', position: [...item.position] } satisfies Selection;
                 for (const source of item.lights ?? []) {
                     const light = new T.SpotLight(source.color, source.intensity, source.distance, T.MathUtils.degToRad(source.angle), .65, 2);
                     light.userData.nominalIntensity = source.intensity;
@@ -361,7 +362,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 mesh.rotation.y = T.MathUtils.degToRad(item.rotation ?? 0);
                 mesh.receiveShadow = true;
                 mesh.castShadow = item.opacity === 1 && item.kind !== 'photo';
-                mesh.userData.selection = { id: item.id, name: item.name, kind: 'space', position: item.position } satisfies Selection;
+                mesh.userData.selection = { id: item.id, name: item.name, kind: 'space', position: [...item.position] } satisfies Selection;
                 mesh.userData.cutawayNormal = item.cutawayNormal;
                 if (!item.cutawayNormal && item.kind === 'wall') {
                     // Choose the inward face of newly built walls from the scene
@@ -494,7 +495,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 const object = this.objects.get(item.id); if (!object) continue;
                 object.position.set(...item.position); object.rotation.y = T.MathUtils.degToRad(item.rotation);
                 object.visible = item.enabled !== false;
-                object.userData.selection.position = item.position;
+                object.userData.selection.position = [...item.position];
             }
         }
         const received = performance.now();
@@ -560,9 +561,21 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         this.dirty = true;
     }
+    private animationClip(id: string, name: string): T.AnimationClip | undefined {
+        const clips = this.clips.get(id);
+        if (!clips) return;
+        let index = this.clipIndexes.get(clips);
+        if (!index) {
+            index = new Map();
+            for (const clip of clips) if (!index.has(clip.name)) index.set(clip.name, clip);
+            this.clipIndexes.set(clips, index);
+        }
+        return index.get(name);
+    }
+
     private playAnimation(id: string, object: T.Object3D, name: string, loop: boolean, speed = 1): void {
         const current = this.mixers.get(id);
-        const clip = this.clips.get(id)?.find(c=>c.name===name);
+        const clip = this.animationClip(id, name);
         if (!clip) return;
         const mixer = current?.mixer ?? new T.AnimationMixer(object);
         const action = mixer.clipAction(clip);
@@ -570,7 +583,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             action.setLoop(loop ? T.LoopRepeat : T.LoopOnce, loop ? Infinity : 1);
             action.clampWhenFinished = !loop;
             action.reset().setEffectiveWeight(1).play();
-            const previous = current && this.clips.get(id)?.find(c=>c.name===current.clip);
+            const previous = current && this.animationClip(id, current.clip);
             if (previous && previous !== clip) action.crossFadeFrom(mixer.clipAction(previous), .2, false);
             this.mixers.set(id, {mixer, clip:name, loop});
         }
