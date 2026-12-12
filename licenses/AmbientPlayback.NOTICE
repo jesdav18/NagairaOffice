@@ -1,0 +1,6 @@
+Nagaira Office environmental playback adapts historical server timeline, bounded snapshot history and playback synchronization patterns from:
+
+a16z-infra/ai-town, revision 9a1bd4c5896a93cba8192b82c887ac1138f60294, src/hooks/useHistoricalTime.ts.
+MirrorNetworking/Mirror, revision ff17fbdad17dd9229a9fb1e1ffd7ee58ce33e1f8, Assets/Mirror/Core/SnapshotInterpolation/SnapshotInterpolation.cs.
+
+Original MIT copyright and permission notices are preserved in AI-Town.LICENSE and Mirror.LICENSE in this directory.

@@ -1,7 +1,12 @@
 import type { ActorConfiguration, Resource, RuntimePlayback, RuntimePose, SceneDocument, Selection, Vector } from './scene';
 export interface ActorState { id: string; instanciaId: string; agenteId: string | null; nombre: string; posicion: {x: number; y: number; z: number}; orientacion: number; clip: string; estado: string; detalle: string; objetoId: string | null; puestoId?: string | null; caminar?: string; reposo?: string; ruta?: {x:number;y:number;z:number}[]; velocidad?: number; llevaTaza?: boolean; destinoPasoId?: string | null; bucle?: boolean; oculto?: boolean; desplazamientoY?: number; }
 export interface AgentState { id: string; nombre: string; ejecucionId: string | null; estado: string | null; fechaHoraInicio: string | null; }
-export interface AmbientFrame { generacion?: string; secuenciaProtocolo?: string; resincronizar?: boolean; secuencia?: {horaServidor: string; actores: ActorState[]; objetos: AmbientFrame['objetos']}[]; sesionId: string; revisionId: string; estado: string; horaServidor: string; actores: ActorState[]; objetos: {instanciaId: string; clip: string; abierto: boolean; deviceMode?: 'tv' | 'play'}[]; agentes: AgentState[]; }
+export interface PlaybackLimits {
+    historialCuadrosMilisegundos: number;
+    maxCuadrosRetenidos: number;
+    intervaloPublicacionMilisegundos: number;
+}
+export interface AmbientFrame { limitesReproduccion?: PlaybackLimits; generacion?: string; secuenciaProtocolo?: string; resincronizar?: boolean; secuencia?: {horaServidor: string; actores: ActorState[]; objetos: AmbientFrame['objetos']}[]; sesionId: string; revisionId: string; estado: string; horaServidor: string; actores: ActorState[]; objetos: {instanciaId: string; clip: string; abierto: boolean; deviceMode?: 'tv' | 'play'}[]; agentes: AgentState[]; }
 export interface AmbientRuntimeStatus {
     estado: string;
     estadoAnfitrion: string;

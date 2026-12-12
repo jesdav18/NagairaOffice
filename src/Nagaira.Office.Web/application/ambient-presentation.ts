@@ -1,3 +1,4 @@
+import { confirmedPath } from './confirmed-path';
 import { framePoses, type AmbientFrame, type AmbientWorkspace } from '../domain/ambient';
 import type { RuntimePlayback } from '../domain/scene';
 import { AmbientPlayback, type PlaybackPhase } from './ambient-playback';
@@ -34,6 +35,7 @@ export class AmbientPresentation {
 
     receive(frame: AmbientFrame, interrupt = false): void {
         const now = performance.now();
+        this.playback.configure(frame.limitesReproduccion);
         const accepted = interrupt ? this.playback.interrupt(frame, now) : this.playback.push(frame, now);
         if (!accepted) return;
         this.metrics.mark('first-valid-sample', now);
@@ -73,37 +75,45 @@ export class AmbientPresentation {
         this.animationFrame = undefined;
         const sample = this.playback.take(now);
         const snapshot = this.playback.snapshot(now);
+        if (!this.runtime) this.runtime = { paused: false, rate: 1 };
+        const runtime = this.runtime;
+        runtime.time = this.playback.time;
+        runtime.rate = snapshot.playbackRate;
+        runtime.paused = false;
         if (sample) {
             this.current = sample.frame;
-            const generation = this.generation;
-            const runtime: RuntimePlayback = {
-                paused: false,
-                rate: sample.rate,
-                onRendered: observation => {
-                    if (generation !== this.generation) return false;
-                    const observing = this.metrics.rendered(observation, sample.duration > 0);
-                    const state = this.playback.snapshot(observation.time);
-                    this.setPhase(state.phase);
-                    if (state.phase === 'waiting') {
-                        runtime.paused = true;
-                        this.metrics.buffer(state);
-                    }
-                    return !runtime.paused && (observing || state.phase === 'playing');
-                }
-            };
-            const poses = framePoses(sample.frame, this.showLabels()).map(pose => ({
-                ...pose,
-                route: undefined,
-                sampleDuration: sample.duration
-            }));
-            this.runtime = runtime;
+            const sourceActors = new Map(sample.frame.actores.map(actor => [actor.instanciaId, actor]));
+            const nextActors = new Map(sample.next.actores.map(actor => [actor.instanciaId, actor]));
+            const poses = framePoses(sample.frame, this.showLabels()).map(pose => {
+                const next = nextActors.get(pose.id);
+                const source = sourceActors.get(pose.id);
+                const path = source && next && pose.locomotion ? confirmedPath(source, next) : undefined;
+                const target = next && (!pose.locomotion || path) ? next : source;
+                return {
+                    ...pose,
+                    sourcePosition: pose.position,
+                    sourceRotation: pose.rotation,
+                    position: target ? [target.posicion.x, target.posicion.y + (target.desplazamientoY ?? 0), target.posicion.z] as [number, number, number] : pose.position,
+                    rotation: next?.orientacion ?? pose.rotation,
+                    route: undefined,
+                    confirmedRoute: path,
+                    sampleStart: sample.start,
+                    sampleDuration: sample.duration
+                };
+            });
             this.workspace.poses(poses, runtime);
             this.onFrame(sample.frame);
             this.metrics.buffer(snapshot);
         }
-        if (snapshot.phase !== 'waiting') {
-            this.animationFrame = requestAnimationFrame(this.tick);
-        }
+        const generation = this.generation;
+        runtime.onRendered = observation => {
+            if (generation !== this.generation) return false;
+            this.metrics.rendered(observation, sample?.duration !== 0);
+            this.setPhase(snapshot.phase);
+            if (snapshot.phase === 'waiting') runtime.paused = true;
+            return !runtime.paused;
+        };
+        if (snapshot.phase === 'playing') this.animationFrame = requestAnimationFrame(this.tick);
     };
 
     private setPhase(phase: PlaybackPhase): void {

@@ -1,11 +1,15 @@
-import type { AmbientFrame } from '../domain/ambient';
+import type { AmbientFrame, PlaybackLimits } from '../domain/ambient';
 
 export type PlaybackPhase = 'preparing' | 'playing' | 'waiting';
+
 export interface PlaybackSample {
     frame: AmbientFrame;
+    next: AmbientFrame;
+    start: number;
     duration: number;
     rate: number;
 }
+
 export interface PlaybackSnapshot {
     phase: PlaybackPhase;
     queuedSamples: number;
@@ -25,44 +29,47 @@ interface QueuedSample {
 
 export class AmbientPlayback {
     private queue: QueuedSample[] = [];
+    private limits?: PlaybackLimits;
+
+    configure(limits?: PlaybackLimits): void {
+        this.limits = limits && Number.isSafeInteger(limits.maxCuadrosRetenidos)
+            && limits.maxCuadrosRetenidos > 0 && limits.historialCuadrosMilisegundos > 0
+            && limits.intervaloPublicacionMilisegundos > 0 ? limits : undefined;
+    }
     private session = '';
     private latest = -Infinity;
-    private presented: number | undefined;
+    private cursor: number | undefined;
     private received: number | undefined;
+    private lastTick: number | undefined;
+    private presented = '';
     private cadence = 0;
     private variation = 0;
+    private receptionCount = 0;
     private batchCoverage = 0;
-    private playbackRate = 1;
-    private due = 0;
-    private segmentStart = 0;
-    private segmentStarted = 0;
-    private segmentDuration = 0;
-    private lastTick: number | undefined;
-    private displayCadence = 0;
+    private sampleCadence = 0;
     private resynchronizations = 0;
     private discardedSamples = 0;
-    private sampleCadence = 0;
     private lastResynchronization?: PlaybackSnapshot['lastResynchronization'];
+
+    get time(): number | undefined {
+        return this.cursor;
+    }
 
     clear(): void {
         this.queue = [];
         this.session = '';
         this.latest = -Infinity;
-        this.presented = undefined;
+        this.cursor = undefined;
         this.received = undefined;
+        this.lastTick = undefined;
+        this.presented = '';
         this.cadence = 0;
         this.variation = 0;
+        this.receptionCount = 0;
         this.batchCoverage = 0;
-        this.playbackRate = 1;
-        this.due = 0;
-        this.segmentStart = 0;
-        this.segmentStarted = 0;
-        this.segmentDuration = 0;
-        this.lastTick = undefined;
-        this.displayCadence = 0;
+        this.sampleCadence = 0;
         this.resynchronizations = 0;
         this.discardedSamples = 0;
-        this.sampleCadence = 0;
         this.lastResynchronization = undefined;
     }
 
@@ -71,9 +78,10 @@ export class AmbientPlayback {
     }
 
     interrupt(frame: AmbientFrame, now: number): boolean {
-        if (!this.valid(frame) || !frame.resincronizar && this.identity(frame) === this.session && Date.parse(frame.horaServidor) < this.latest) return false;
+        if (!this.valid(frame)) return false;
+        if (!frame.resincronizar && this.identity(frame) === this.session && Date.parse(frame.horaServidor) < this.latest) return false;
         this.clear();
-        return this.push({...frame, secuencia: undefined}, now);
+        return this.push(frame, now);
     }
 
     push(frame: AmbientFrame, now: number): boolean {
@@ -82,41 +90,34 @@ export class AmbientPlayback {
             this.clear();
             this.session = this.identity(frame);
         }
-        const previousLatest = this.latest;
         const accepted: QueuedSample[] = [];
+        const previousLatest = this.latest;
         for (const sample of [...(frame.secuencia ?? []), frame]) {
-            const value: AmbientFrame = {...frame, ...sample, secuencia: undefined};
+            const value: AmbientFrame = { ...frame, ...sample, secuencia: undefined };
             const stamp = Date.parse(value.horaServidor);
             if (!this.valid(value) || stamp <= this.latest || stamp > Date.parse(frame.horaServidor)) continue;
-            accepted.push({frame: value, stamp});
+            accepted.push({ frame: value, stamp });
             this.latest = stamp;
         }
         if (!accepted.length) return false;
-        const batchStep = accepted.reduce((step, sample, index) =>
-            index ? Math.max(step, sample.stamp - accepted[index - 1].stamp) : step, 0);
-        if (Number.isFinite(previousLatest) && accepted[0].stamp - previousLatest > Math.max(this.sampleCadence, batchStep)) {
-            this.discardedSamples += this.queue.length;
-            this.resynchronizations++;
-            this.lastResynchronization = 'missing-samples';
-            this.queue = [];
-            this.presented = undefined;
-            this.due = now;
-        }
-        this.sampleCadence = batchStep || this.sampleCadence;
-        if (this.received !== undefined) {
+        if (this.received !== undefined && now > this.received) {
             const interval = now - this.received;
-            if (interval > 0) {
-                this.variation = this.cadence > 0 ? Math.abs(interval - this.cadence) : 0;
-                this.cadence = interval;
-            }
+            this.receptionCount++;
+            const difference = interval - this.cadence;
+            this.cadence += difference / this.receptionCount;
+            this.variation += difference * (interval - this.cadence);
         }
         this.received = now;
+        for (let index = 0; index < accepted.length; index++) {
+            const previous = index ? accepted[index - 1].stamp : previousLatest;
+            if (Number.isFinite(previous)) this.sampleCadence = Math.max(this.sampleCadence, accepted[index].stamp - previous);
+        }
         this.batchCoverage = accepted[accepted.length - 1].stamp - accepted[0].stamp;
-        if (!this.queue.length && this.presented !== undefined && now >= this.due) this.due = now;
         this.queue.push(...accepted);
-        const coverage = this.latest - (this.presented ?? this.queue[0].stamp);
-        const target = this.targetCoverage();
-        this.playbackRate = this.cadence > 0 && target > 0 && coverage > 0 ? coverage / target : 1;
+        this.trim();
+        if (this.cursor === undefined) {
+            this.cursor = Math.max(this.queue[0].stamp, this.latest - this.targetCoverage());
+        }
         return true;
     }
 
@@ -125,62 +126,64 @@ export class AmbientPlayback {
     }
 
     take(now: number): PlaybackSample | undefined {
-        const interval = this.lastTick === undefined ? 0 : now - this.lastTick;
-        const horizon = this.targetCoverage() + this.batchCoverage;
-        const interrupted = this.lastTick !== undefined && horizon > 0 && interval > horizon;
+        if (this.cursor === undefined || !this.queue.length) return;
+        const elapsed = this.lastTick === undefined ? 0 : Math.max(0, now - this.lastTick);
         this.lastTick = now;
-        if (interval > 0 && !interrupted) this.displayCadence = interval;
-        if (this.queue.length && (interrupted || this.overloaded())) this.resynchronize(now, interrupted ? 'interruption' : 'backlog');
-        if (this.presented !== undefined && now < this.due || !this.queue.length) return;
-
-        const sample = this.queue.shift()!;
-        const span = this.presented === undefined ? 0 : sample.stamp - this.presented;
-        const rate = this.playbackRate;
-        const overdue = this.presented === undefined ? 0 : Math.max(0, now - this.due);
-        const duration = Math.max(0, span / rate - overdue);
-        this.segmentStart = this.presented ?? sample.stamp;
-        this.segmentStarted = now;
-        this.segmentDuration = duration;
-        this.presented = sample.stamp;
-        this.due = now + duration;
-        return {frame: sample.frame, duration, rate};
+        if (this.limits && elapsed > this.limits.historialCuadrosMilisegundos) {
+            this.cursor = Math.max(this.cursor, this.latest - this.targetCoverage());
+            this.resynchronizations++;
+            this.lastResynchronization = 'interruption';
+        } else {
+            this.cursor = Math.min(this.latest, this.cursor + elapsed);
+        }
+        while (this.queue.length > 1 && this.queue[1].stamp <= this.cursor) this.queue.shift();
+        const frame = this.queue[0];
+        const next = this.queue[1] ?? frame;
+        const identity = frame.stamp + '/' + next.stamp;
+        if (identity === this.presented) return;
+        this.presented = identity;
+        return {
+            frame: frame.frame,
+            next: next.frame,
+            start: frame.stamp,
+            duration: next.stamp - frame.stamp,
+            rate: 1
+        };
     }
 
-    snapshot(now: number): PlaybackSnapshot {
-        const progress = this.segmentDuration > 0 ? Math.min(1, Math.max(0, (now - this.segmentStarted) / this.segmentDuration)) : 1;
-        const cursor = this.presented === undefined ? this.queue[0]?.stamp :
-            this.segmentStart + (this.presented - this.segmentStart) * progress;
+    snapshot(_now: number): PlaybackSnapshot {
         return {
-            phase: this.presented === undefined ? 'preparing' : this.queue.length || now < this.due ? 'playing' : 'waiting',
+            phase: this.cursor === undefined ? 'preparing' : this.cursor < this.latest ? 'playing' : 'waiting',
             queuedSamples: this.queue.length,
-            coverageMs: cursor === undefined ? 0 : Math.max(0, this.latest - cursor),
+            coverageMs: this.cursor === undefined ? 0 : Math.max(0, this.latest - this.cursor),
             targetCoverageMs: this.targetCoverage(),
             receptionCadenceMs: this.cadence,
-            playbackRate: this.playbackRate,
+            playbackRate: 1,
             resynchronizations: this.resynchronizations,
             discardedSamples: this.discardedSamples,
             lastResynchronization: this.lastResynchronization
         };
     }
 
+    private trim(): void {
+        if (!this.limits) return;
+        while (this.queue.length > 1 && (this.queue.length > this.limits.maxCuadrosRetenidos
+            || this.latest - this.queue[0].stamp > this.limits.historialCuadrosMilisegundos)) {
+            this.queue.shift();
+            this.discardedSamples++;
+        }
+        if (this.cursor !== undefined && this.cursor < this.queue[0].stamp) {
+            this.cursor = Math.max(this.queue[0].stamp, this.latest - this.targetCoverage());
+            this.resynchronizations++;
+            this.lastResynchronization = 'backlog';
+            this.presented = '';
+        }
+    }
+
     private targetCoverage(): number {
-        return Math.max(this.batchCoverage, this.cadence + this.variation);
-    }
-
-    private overloaded(): boolean {
-        const horizon = this.targetCoverage() + this.batchCoverage;
-        return horizon > 0 && this.displayCadence > 0 && this.queue.length * this.displayCadence > horizon;
-    }
-
-    private resynchronize(now: number, reason: 'interruption' | 'backlog'): void {
-        const latest = this.queue[this.queue.length - 1];
-        this.discardedSamples += this.queue.length - 1;
-        this.resynchronizations++;
-        this.lastResynchronization = reason;
-        this.playbackRate = 1;
-        this.queue = [latest];
-        this.presented = undefined;
-        this.due = now;
+        const jitter = this.receptionCount > 1 ? Math.sqrt(this.variation / (this.receptionCount - 1)) : 0;
+        const target = Math.max(this.limits?.intervaloPublicacionMilisegundos ?? this.sampleCadence, this.batchCoverage, this.cadence + jitter);
+        return this.limits ? Math.min(target, this.limits.historialCuadrosMilisegundos) : target;
     }
 
     private valid(frame: AmbientFrame): boolean {

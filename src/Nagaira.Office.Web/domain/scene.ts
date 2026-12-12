@@ -7,7 +7,7 @@ export interface Interaction { id: string; name: string; point: Vector; orientat
 export interface ObjectLight { position: Vector; target: Vector; color: string; intensity: number; distance: number; angle: number; }
 export interface RoomControl { zone: string; kind: 'light' | 'blind'; active: boolean; }
 export interface Instance { control?: RoomControl; cutawayNormal?: Vector; id: string; name: string; resource: string; position: Vector; rotation: number; scale: number; interactions?: Interaction[]; actor?: ActorConfiguration; enabled?: boolean; lights?: ObjectLight[]; }
-export interface RuntimePose { sampleDuration?: number; id: string; locomotion?: boolean; idleClip?: string; walkClip?: string; route?: Vector[]; speed?: number; carryCup?: boolean; interactionId?: string; cupSourceId?: string; hidden?: boolean; open?: boolean; deviceMode?: 'tv' | 'play'; position?: Vector; rotation?: number; clip: string; loop: boolean; badge?: string; color?: string; }
+export interface RuntimePose { confirmedRoute?: Vector[]; sourcePosition?: Vector; sourceRotation?: number; sampleStart?: number; sampleDuration?: number; id: string; locomotion?: boolean; idleClip?: string; walkClip?: string; route?: Vector[]; speed?: number; carryCup?: boolean; interactionId?: string; cupSourceId?: string; hidden?: boolean; open?: boolean; deviceMode?: 'tv' | 'play'; position?: Vector; rotation?: number; clip: string; loop: boolean; badge?: string; color?: string; }
 export interface Surface { id: string; name: string; size: Vector; position: Vector; color: string; roughness: number; opacity: number; texture?: string; repeat?: [number, number]; cutawayNormal?: Vector; rotation?: number; kind?: 'floor' | 'wall' | 'photo'; }
 export interface SceneDocument {
     schemaVersion: 1;
@@ -25,6 +25,7 @@ export interface RuntimeFrameObservation {
     movedActorId?: string;
 }
 export interface RuntimePlayback {
+    time?: number;
     paused: boolean;
     rate: number;
     onRendered?: (frame: RuntimeFrameObservation) => boolean;

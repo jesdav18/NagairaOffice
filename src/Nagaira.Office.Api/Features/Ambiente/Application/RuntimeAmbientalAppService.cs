@@ -18,7 +18,9 @@ public sealed class RuntimeAmbientalAppService(IAnfitrionAmbiental anfitrion, IA
         var entorno = await entornos.LeerAsync(oficina, ct);
         var sesion = await checkpoints.CargarAsync(oficina, ct);
         return new(entorno.RevisionId, entorno.VersionConfiguracion, sesion?.Identidad.Id,
-            sesion?.Marca.Generacion, entorno.Configuracion.IntervaloSondeoMilisegundos);
+            sesion?.Marca.Generacion, entorno.Configuracion.IntervaloSondeoMilisegundos,
+            entorno.Configuracion.HistorialCuadrosMilisegundos, entorno.Configuracion.MaxCuadrosRetenidos,
+            entorno.Configuracion.IntervaloPublicacionMilisegundos);
     }
 
     public async Task<CuadrosAmbientalesDto> CuadrosAsync(Guid oficina, CursorAmbiental? cursor, CancellationToken ct)

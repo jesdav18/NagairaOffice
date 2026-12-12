@@ -12,6 +12,9 @@ interface Context {
     sesionId: string | null;
     generacion: string | null;
     intervaloSondeoMilisegundos: number;
+    historialCuadrosMilisegundos: number;
+    maxCuadrosRetenidos: number;
+    intervaloPublicacionMilisegundos: number;
 }
 
 interface Cursor {
@@ -149,8 +152,8 @@ export class ApiAmbientRepository implements AmbientRepository {
         this.setStatus(office, {
             estado: 'SIN_CONEXION',
             estadoAnfitrion: 'DESCONOCIDO',
-            permiteReproduccion: false,
-            motivo: 'No se pudo consultar el anfitri?n. Se conserva el ?ltimo estado recibido.'
+            permiteReproduccion: this.statuses.get(office)?.permiteReproduccion ?? false,
+            motivo: 'Conexi?n interrumpida. Se reproducen los cuadros confirmados disponibles.'
         });
     }
 
@@ -190,7 +193,7 @@ export class ApiAmbientRepository implements AmbientRepository {
         if (!this.contexts.has(office) && result.estadoAnfitrion !== 'RECUPERANDO') {
             await this.context(office, signal);
         }
-        return frame;
+        return frame ? { ...frame, limitesReproduccion: this.contexts.get(office) } : null;
     }
 
     private accept(office: string, response: Frames): AmbientFrame | null {

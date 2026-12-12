@@ -96,7 +96,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
             DETENIDA: 'Ambiente detenido',
             SIN_CONEXION: 'Sin conexi?n con el ambiente'
         };
-        const degraded = status.estadoAnfitrion === 'DEGRADADO' || status.estado === 'DEGRADADA';
+        const degraded = status.estadoAnfitrion === 'DEGRADADO' || status.estado === 'DEGRADADA' || status.estado === 'SIN_CONEXION';
         if (suspended || degraded) {
             el('ambient-session').textContent = status.estadoAnfitrion === 'RECUPERANDO'
                 ? labels.RECUPERANDO : labels[status.estado] ?? 'Ambiente con recuperaci?n pendiente';
@@ -104,8 +104,8 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
             message(status.motivo ?? (suspended && status.estado !== 'DETENIDA'
                 ? 'La reproducci?n se reanudar? cuando el anfitri?n confirme que puede continuar.' : ''));
         }
-        el<HTMLButtonElement>('ambient-do').disabled = !observing || suspended || !actions.value;
-        el<HTMLButtonElement>('ambient-cancel').disabled = !observing || suspended;
+        el<HTMLButtonElement>('ambient-do').disabled = !observing || suspended || degraded || !actions.value;
+        el<HTMLButtonElement>('ambient-cancel').disabled = !observing || suspended || degraded;
         return suspended || degraded;
     }
 

@@ -39,9 +39,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly playbackFrustum = new T.Frustum();
     private readonly playbackProjection = new T.Matrix4();
     private readonly playbackPosition = new T.Vector3();
-    private motion = new Map<string, {from:T.Vector3; rotation:T.Quaternion; start:number; duration:number; route?:T.Vector3[]}>();
+    private motion = new Map<string, {from:T.Vector3; rotation:T.Quaternion; start:number; duration:number; path?: { points: T.Vector3[]; lengths: number[]; total: number }; route?:T.Vector3[]}>();
     private lastPoseAt = 0;
     private lastFrame = performance.now();
+    private lastPlaybackTime?: number;
     private badges = new Map<string, T.Sprite>();
     private deviceScreens = new Map<T.Mesh, {id:string; original:T.Material | T.Material[]; material:T.MeshStandardMaterial; texture:T.CanvasTexture; mode:string}>();
     private doorHinges = new Map<string,{pivot:T.Group;target:number;owner:T.Object3D}>();
@@ -114,6 +115,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 state.value = T.MathUtils.lerp(state.from, state.target, progress * progress * (3 - 2 * progress));
                 this.applyRoom(object); this.dirty = true;
             }
+            const playbackTime = this.playback?.time;
+            const animationDelta = playbackTime === undefined ? delta : this.lastPlaybackTime === undefined ? 0 : Math.max(0, playbackTime - this.lastPlaybackTime) / 1000;
+            this.lastPlaybackTime = playbackTime;
+            const animationTime = playbackTime ?? now;
             let movedActorId: string | undefined;
             if (this.playback?.onRendered) {
                 this.playbackProjection.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
@@ -123,9 +128,16 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 const object = this.objects.get(pose.id); if (!object) continue;
                 const previousX = object.position.x, previousY = object.position.y, previousZ = object.position.z;
                 const motion = this.motion.get(pose.id);
-                const progress = motion && motion.duration > 0 ? Math.min(1, (now - motion.start) / motion.duration) : 1;
-                if (motion?.route?.length) {
-                    let budget = (pose.speed ?? .85) * delta;
+                const progress = motion && motion.duration > 0 ? Math.max(0, Math.min(1, (animationTime - motion.start) / motion.duration)) : 1;
+                if (motion?.path) {
+                    const distance = motion.path.total * progress;
+                    let index = 1;
+                    while (index < motion.path.lengths.length - 1 && motion.path.lengths[index] < distance) index++;
+                    const start = motion.path.lengths[index - 1];
+                    const span = motion.path.lengths[index] - start;
+                    object.position.lerpVectors(motion.path.points[index - 1], motion.path.points[index], span > 0 ? (distance - start) / span : 1);
+                } else if (motion?.route?.length) {
+                    let budget = (pose.speed ?? .85) * animationDelta;
                     while (budget > 0 && motion.route.length) {
                         const target = motion.route[0], distance = object.position.distanceTo(target);
                         if (distance < .001) { motion.route.shift(); continue; }
@@ -142,14 +154,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
                     // Finish that travel facing its direction before playing a seated/action pose.
                     if (moving) {
                         const heading = this.heading.setFromAxisAngle(this.up, Math.atan2(dx,dz));
-                        object.quaternion.rotateTowards(heading, delta * Math.PI * 3);
+                        object.quaternion.rotateTowards(heading, animationDelta * Math.PI * 3);
                         this.playAnimation(pose.id, object, walkClip, true,
-                            Math.min(3, distance / Math.max(delta,.001) / (.85 * object.scale.x)));
+                            Math.min(3, distance / Math.max(animationDelta,.001) / (.85 * object.scale.x)));
                     } else {
                         const walking = this.clips.get(pose.id)?.find(c=>c.name===walkClip);
                         if (walking) this.mixers.get(pose.id)?.mixer.clipAction(walking).setEffectiveTimeScale(0);
                         if (pose.rotation !== undefined) object.quaternion.rotateTowards(
-                            this.heading.setFromAxisAngle(this.up,T.MathUtils.degToRad(pose.rotation)),delta*Math.PI*3);
+                            this.heading.setFromAxisAngle(this.up,T.MathUtils.degToRad(pose.rotation)),animationDelta*Math.PI*3);
                         this.playAnimation(pose.id, object, pose.locomotion ? pose.idleClip ?? 'idle' : pose.clip, pose.locomotion ? true : pose.loop);
                     }
                 } else if (pose.rotation !== undefined && motion) {
@@ -172,12 +184,12 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 this.mixers.forEach((value, id) => {
                     const pose = this.poseById.get(id);
                     const rate = pose?.walkClip === value.clip ? 1 : this.playback?.rate ?? 1;
-                    value.mixer.update(delta * rate);
+                    value.mixer.update(playbackTime === undefined ? delta * rate : animationDelta);
                 });
-                this.contacts.update(this.poses, this.objects, this.document, this.root, now, this.mixers);
+                this.contacts.update(this.poses, this.objects, this.document, this.root, animationTime, this.mixers);
             }
             for (const hinge of this.playback?.paused ? [] : this.doorHinges.values()) if (Math.abs(hinge.pivot.rotation.y-hinge.target)>.001) {
-                hinge.pivot.rotation.y=T.MathUtils.lerp(hinge.pivot.rotation.y,hinge.target,Math.min(1,delta*5));this.dirty=true;
+                hinge.pivot.rotation.y=T.MathUtils.lerp(hinge.pivot.rotation.y,hinge.target,Math.min(1,animationDelta*5));this.dirty=true;
             }
             if (this.poses.length && !this.playback?.paused) this.dirty = true;
             if (!this.dirty || this.contextLost) return;
@@ -507,7 +519,23 @@ export class ThreeSceneRenderer implements SceneRenderer {
                     }
                     route=points.slice(segment+1);
                 } else if (pose.locomotion && pose.position) route=[new T.Vector3(...pose.position)];
-                this.motion.set(pose.id,{from:object.position.clone(),rotation:object.quaternion.clone(),start:received,duration:pose.sampleDuration ?? duration,route});
+                let path: { points: T.Vector3[]; lengths: number[]; total: number } | undefined;
+                if (pose.confirmedRoute && pose.confirmedRoute.length > 1) {
+                    const points = pose.confirmedRoute.map(point => new T.Vector3(...point));
+                    const lengths = [0];
+                    for (let index = 1; index < points.length; index++) {
+                        lengths.push(lengths[index - 1] + points[index].distanceTo(points[index - 1]));
+                    }
+                    path = { points, lengths, total: lengths[lengths.length - 1] };
+                }
+                this.motion.set(pose.id, {
+                    from: pose.sourcePosition ? new T.Vector3(...pose.sourcePosition) : object.position.clone(),
+                    rotation: pose.sourceRotation === undefined ? object.quaternion.clone() : new T.Quaternion().setFromAxisAngle(this.up, T.MathUtils.degToRad(pose.sourceRotation)),
+                    start: pose.sampleStart ?? received,
+                    duration: pose.sampleDuration ?? duration,
+                    route,
+                    path
+                });
             }
         }
         this.poses = poses ?? [];
