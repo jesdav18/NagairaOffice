@@ -15,7 +15,7 @@ public sealed class RuntimeAmbientalAppService(IAnfitrionAmbiental anfitrion, IA
     {
         ExigirPreparado();
         await acceso.ExigirAsync(oficina, false, ct);
-        var entorno = await entornos.LeerAsync(oficina, ct);
+        var entorno = await entornos.LeerContextoAsync(oficina, ct);
         var sesion = await checkpoints.CargarAsync(oficina, ct);
         return new(entorno.RevisionId, entorno.VersionConfiguracion, sesion?.Identidad.Id,
             sesion?.Marca.Generacion, entorno.Configuracion.IntervaloSondeoMilisegundos,

@@ -1,17 +1,20 @@
 import * as T from 'three';
 import {CharacterContacts} from './character-contacts';
 import { inBatches } from './asset-downloads';
+import { yieldToBrowser } from './browser-work';
 import { ResourceWorkQueue } from './resource-work-queue';
 import { DecodedResources, type ResourceLease } from './decoded-resources';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import type { SceneRenderer, ScenePayload, SceneDocument, Selection, Vector, Instance, Surface, RuntimePose, RuntimePlayback } from '../domain/scene';
+import type { SceneRenderer, ScenePayload, SceneLoadOptions, SceneDocument, Selection, Vector, Instance, Surface, RuntimePose, RuntimePlayback } from '../domain/scene';
 
 export class ThreeSceneRenderer implements SceneRenderer {
     private readonly renderer: T.WebGLRenderer;
     private readonly decoded: DecodedResources;
     private modelLeases: ResourceLease<T.Object3D>[] = [];
     private environmentLease?: ResourceLease<T.WebGLRenderTarget>;
+    private loadingController?: AbortController;
+    private loadingPreview?: {scene: T.Scene; camera: T.OrthographicCamera; objects: Map<string, T.Object3D>; document: SceneDocument; dirty: boolean; started: number; presented: boolean};
     private payloadSignature = '';
     private payloadImages?: Map<string, ImageBitmap>;
     private readonly scene = new T.Scene();
@@ -77,6 +80,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     };
     private readonly pointerDown = (e: PointerEvent) => this.down.set(e.clientX, e.clientY);
     private readonly pointerUp = (e: PointerEvent) => {
+        if (this.loadingController) return;
         if (e.button !== 0 || this.down.distanceTo(new T.Vector2(e.clientX, e.clientY)) > 5) return;
         const rect = this.host.getBoundingClientRect();
         this.raycaster.setFromCamera(new T.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1), this.camera);
@@ -115,6 +119,20 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.renderer.domElement.addEventListener('pointermove', this.pointerMove);
         this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
         this.renderer.setAnimationLoop(() => {
+            const preview = this.loadingPreview;
+            if (preview && preview.objects.size) {
+                if (preview.dirty && !this.contextLost) {
+                    this.renderer.render(preview.scene, preview.camera);
+                    if (!preview.presented) {
+                        performance.clearMeasures('office:first-scene-preview');
+                        performance.measure('office:first-scene-preview', {start: preview.started});
+                        preview.presented = true;
+                    }
+                    preview.dirty = false;
+                }
+                this.lastFrame = performance.now();
+                return;
+            }
             const now = performance.now(), delta = Math.min((now - this.lastFrame) / 1000, .1); this.lastFrame = now;
             for (const object of this.objects.values()) {
                 const state = object.userData.room;
@@ -235,7 +253,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
             }
         });
     }
-    async load(payload: ScenePayload): Promise<void> {
+    async load(payload: ScenePayload, options: SceneLoadOptions = {}): Promise<void> {
+        if (this.loadingController) throw new Error('Ya se está preparando una escena.');
+        const controller = new AbortController();
+        this.loadingController = controller;
+        const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
+        const cancelAssets = () => payload.preparation?.cancel();
+        signal.addEventListener('abort', cancelAssets, {once: true});
+        this.controls.enabled = false;
         this.decoded.configure(payload.recursosGraficos?.maxBytesCache);
         const started = performance.now();
         const next = new T.Group();
@@ -243,28 +268,92 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const models = new Map<string, T.Object3D>();
         const leases: ResourceLease<T.Object3D>[] = [];
         let environmentLease: ResourceLease<T.WebGLRenderTarget> | undefined;
+        const previousExposure = this.renderer.toneMappingExposure;
+        const previewScene = new T.Scene();
+        const previewCamera = this.camera.clone();
+        const target = new T.Vector3(...payload.document.camera.target);
+        previewCamera.position.copy(target).add(new T.Vector3(...(payload.document.camera.direction ?? [1, 1, 1]) as Vector).normalize().multiplyScalar(payload.document.camera.distance));
+        previewCamera.zoom = 1;
+        previewCamera.lookAt(target);
+        previewScene.background = new T.Color(payload.document.environment.background);
+        previewScene.environmentIntensity = payload.document.environment.ambientIntensity ?? .65;
+        previewScene.add(next);
+        this.loadingPreview = {scene: previewScene, camera: previewCamera, objects, document: payload.document, dirty: true, started, presented: false};
+        this.resizePreview(payload.document);
+        this.renderer.toneMappingExposure = payload.document.environment.exposure;
+        const sun = new T.DirectionalLight(0xffedd1, payload.document.environment.intensity);
+        sun.position.set(...payload.document.environment.sun);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        const span = payload.document.grid.size;
+        Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: .1, far: 100 });
+        sun.shadow.bias = -.0003;
+        sun.shadow.normalBias = .025;
+        next.add(sun, new T.HemisphereLight(0xd9edff, 0xb1a58e, .5));
         try {
+            signal.throwIfAborted();
+            if (this.disposed) throw new Error('Visor cerrado.');
             const decodeQueue = new ResourceWorkQueue(payload.recursosGraficos?.maxDecodificacionesConcurrentes);
-            const decoding = inBatches(payload.resources.filter(resource => payload.binaries.has(resource.id)), async resource => {
-                const lease = await decodeQueue.run(() => this.decoded.model(resource, payload.binaries.get(resource.id)!));
-                leases.push(lease);
-                models.set(resource.id, lease.value);
-                if (this.disposed) throw new Error('Visor cerrado.');
+            const decode = <T>(work: () => Promise<T>): Promise<T> => payload.preparation ? payload.preparation.decode(work) : decodeQueue.run(work);
+            const building = new ResourceWorkQueue(1);
+            const total = payload.document.instances.length + payload.document.surfaces.length;
+            let completed = 0;
+            const build = async (instances: Instance[], surfaces: Surface[]) => building.run(async () => {
+                const part = {...payload, document: {...payload.document, instances, surfaces}};
+                const iterator = this.populate(part, next, objects, models);
+                for (;;) {
+                    await yieldToBrowser(signal);
+                    if (this.disposed) throw new Error('Visor cerrado.');
+                    const item = iterator.next();
+                    if (item.done) break;
+                    const object = objects.get(item.value)!;
+                    const normal = object.userData.cutawayNormal;
+                    if (normal) object.visible = previewCamera.position.clone().sub(target).dot(new T.Vector3(...normal).applyAxisAngle(this.up, object.rotation.y)) >= 0;
+                    completed++;
+                    this.loadingPreview!.dirty = true;
+                    options.progress?.({phase: 'objects', completed, total});
+                }
+            });
+            const selected = payload.resources.filter(resource => payload.preparation?.resources.has(resource.id) || payload.binaries.has(resource.id) || payload.images.has(resource.id));
+            const decoding = inBatches(selected, async resource => {
+                await payload.preparation?.resources.get(resource.id);
+                signal.throwIfAborted();
+                const bytes = payload.binaries.get(resource.id);
+                if (bytes) {
+                    const lease = await decode(async () => {
+                        await yieldToBrowser(signal);
+                        return this.decoded.model(resource, bytes);
+                    });
+                    leases.push(lease);
+                    models.set(resource.id, lease.value);
+                }
+                await build(payload.document.instances.filter(item => item.resource === resource.id), payload.document.surfaces.filter(item => item.texture === resource.id));
             }, payload.recursosGraficos?.maxDecodificacionesConcurrentes ?? 4).then(() => {
-                performance.measure('office:decode-models', { start: started });
+                performance.measure('office:decode-models', {start: started});
             });
-            const lighting = decodeQueue.run(() => this.decoded.environment(payload.environment)).then(lease => {
-                environmentLease = lease;
-                performance.measure('office:environment', { start: started });
-            });
-            const results = await Promise.allSettled([decoding, lighting]);
+            const lighting = (async () => {
+                await payload.preparation?.environment;
+                signal.throwIfAborted();
+                environmentLease = await decode(() => this.decoded.environment(payload.environment));
+                previewScene.environment = environmentLease.value.texture;
+                this.loadingPreview!.dirty = true;
+                performance.measure('office:environment', {start: started});
+            })();
+            const surfaces = build([], payload.document.surfaces.filter(item => !item.texture));
+            const operations = [decoding, lighting, surfaces, payload.preparation?.complete ?? Promise.resolve()];
+            const results = await Promise.allSettled(operations.map(operation => operation.catch(error => {
+                controller.abort(error);
+                throw error;
+            })));
             const failed = results.find(result => result.status === 'rejected');
             if (failed?.status === 'rejected') throw failed.reason;
+            signal.throwIfAborted();
             if (this.disposed) throw new Error('Visor cerrado.');
+            options.progress?.({phase: 'prepare', completed: 0, total: 1});
+            await yieldToBrowser(signal);
+            await this.renderer.compileAsync(next, previewCamera, previewScene);
+            signal.throwIfAborted();
             performance.measure('office:prepare-resources', {start: started});
-            const populateStarted = performance.now();
-            this.populate(payload, next, objects, models);
-            performance.measure('office:build-objects', {start: populateStarted});
             const environment = environmentLease!.value;
             this.clear();
             this.environment = environment;
@@ -283,15 +372,6 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.root = next;
             this.objects = objects;
             this.scene.add(next);
-            const sun = new T.DirectionalLight(0xffedd1, payload.document.environment.intensity);
-            sun.position.set(...payload.document.environment.sun);
-            sun.castShadow = true;
-            sun.shadow.mapSize.set(2048, 2048);
-            const span = payload.document.grid.size;
-            Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: .1, far: 100 });
-            sun.shadow.bias = -.0003;
-            sun.shadow.normalBias = .025;
-            next.add(sun, new T.HemisphereLight(0xd9edff, 0xb1a58e, .5));
             this.grid = new T.GridHelper(span, payload.document.grid.divisions, payload.document.grid.color, payload.document.grid.color);
             // Keep the construction guide below finished floors, including GLB modules.
             this.grid.position.y = -.005;
@@ -300,19 +380,41 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.controls.minZoom = payload.document.camera.minZoom;
             this.controls.maxZoom = payload.document.camera.maxZoom;
             this.home();
+            options.progress?.({phase: 'ready', completed: total, total});
         } catch (error) {
+            payload.preparation?.cancel();
+            await payload.preparation?.complete.catch(() => {});
             this.release(next);
             leases.forEach(lease => lease.release());
             environmentLease?.release();
-
+            this.renderer.toneMappingExposure = previousExposure;
             throw error;
+        } finally {
+            signal.removeEventListener('abort', cancelAssets);
+            this.loadingPreview = undefined;
+            this.loadingController = undefined;
+            this.controls.enabled = true;
+            this.dirty = true;
         }
     }
-    private populate(payload: ScenePayload, next: T.Group, objects: Map<string, T.Object3D>, models: Map<string, T.Object3D>): void {
+
+    private resizePreview(document: SceneDocument): void {
+        if (!this.loadingPreview) return;
+        const width = this.host.clientWidth;
+        const height = this.host.clientHeight;
+        if (!width || !height) return;
+        const camera = this.loadingPreview.camera;
+        camera.top = document.camera.span / 2;
+        camera.bottom = -camera.top;
+        camera.left = -camera.top * width / height;
+        camera.right = -camera.left;
+        camera.updateProjectionMatrix();
+        this.loadingPreview.dirty = true;
+    }
+    private *populate(payload: ScenePayload, next: T.Group, objects: Map<string, T.Object3D>, models: Map<string, T.Object3D>): Generator<string> {
             for (const item of payload.document.instances) {
                 const group = new T.Group();
                 group.add(clone(models.get(item.resource)!));
-                this.clips.set(item.id, models.get(item.resource)!.userData.clips ?? []);
                 group.position.set(...item.position);
                 group.rotation.y = T.MathUtils.degToRad(item.rotation);
                 group.scale.setScalar(item.scale);
@@ -345,6 +447,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 }
                 objects.set(item.id, group);
                 next.add(group);
+                yield item.id;
             }
             for (const item of payload.document.surfaces) {
                 const appearance = { color: item.color, transparent: item.opacity < 1, opacity: item.opacity, depthWrite: item.opacity === 1 };
@@ -390,6 +493,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 }
                 objects.set(item.id, mesh);
                 next.add(mesh);
+                yield item.id;
             }
     }
     pointer(handler: ((point: Vector) => void) | null, hover?: (point: Vector) => boolean): void {
@@ -452,7 +556,13 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.models.set(resource.id, lease.value);
         }
         const next = new T.Group(), objects = new Map<string, T.Object3D>();
-        try { this.populate(payload, next, objects, this.models); }
+        try {
+            for (const _ of this.populate(payload, next, objects, this.models)) {
+                await yieldToBrowser();
+                if (this.disposed) throw new Error('Visor cerrado.');
+            }
+            for (const item of payload.document.instances) this.clips.set(item.id, this.models.get(item.resource)!.userData.clips ?? []);
+        }
         catch (error) { objects.forEach(object => { if (object instanceof T.Mesh) this.release(object); }); throw error; }
         this.select(null);
         this.objects.forEach(object => { for (const material of object.userData.roomMaterials ?? []) material.dispose(); this.root.remove(object); if (object instanceof T.Mesh) this.release(object); else object.traverse(child => { if (child instanceof T.SkinnedMesh) child.skeleton.dispose(); }); });
@@ -623,6 +733,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.camera.right = halfHeight * width / height;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(width, height);
+        if (this.loadingPreview) this.resizePreview(this.loadingPreview.document);
         this.dirty = true;
     }
     private updateCutaway(): void {
@@ -705,6 +816,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     dispose(): void {
         this.contacts.dispose();
         this.disposed = true;
+        this.loadingController?.abort();
         this.renderer.setAnimationLoop(null);
         this.observer.disconnect();
         this.controls.dispose();

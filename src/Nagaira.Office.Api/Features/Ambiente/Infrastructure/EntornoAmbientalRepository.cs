@@ -8,14 +8,32 @@ using Nagaira.Office.Infrastructure.Persistence;
 
 namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
-public sealed class EntornoAmbientalRepository(OfficeDbContext db, IAmbienteRepository legado) : IEntornoAmbientalRepository
+public sealed class EntornoAmbientalRepository(OfficeDbContext db, IAmbienteRepository legado, CacheEntornosAmbientales cache) : IEntornoAmbientalRepository
 {
     public sealed record Fila(Guid AparienciaId, Guid RevisionId, long VersionConfiguracion,
         string? Runtime, string Escena, string Puestos);
+    public sealed record VersionEntorno(Guid AparienciaId, Guid RevisionId, long VersionConfiguracion);
     public sealed record Puesto(Guid InstanciaPersonajeId, Guid InstanciaPuestoId);
 
     public async Task<EntornoAmbientalActual> LeerAsync(Guid oficina, CancellationToken ct)
     {
+        var entorno = await LeerContextoAsync(oficina, ct);
+        return entorno with { Agentes = (await legado.AgentesAsync(oficina, ct)).ToImmutableArray() };
+    }
+
+    public async Task<EntornoAmbientalActual> LeerContextoAsync(Guid oficina, CancellationToken ct)
+    {
+        var version = await db.Database.SqlQuery<VersionEntorno>($"""
+            SELECT a."Id" AS "AparienciaId", a."RevisionActualId" AS "RevisionId", c."VersionConfiguracion"
+            FROM "Oficinas" o JOIN "OficinasApariencias" a ON a."Id" = o."AparienciaSeleccionadaId" AND a."Activo"
+            JOIN "ConfiguracionAmbienteOficina" c ON c."OficinaId" = o."Id"
+            WHERE o."Id" = {oficina} AND o."Activo" AND a."RevisionActualId" IS NOT NULL
+            """).SingleOrDefaultAsync(ct) ?? throw new DomainConflictException("La oficina no tiene una revision ambiental disponible.");
+        var conservado = cache.Obtener(oficina, version.AparienciaId, version.RevisionId, version.VersionConfiguracion);
+        if (conservado is not null)
+        {
+            return conservado;
+        }
         var fila = await db.Database.SqlQuery<Fila>($"""
             SELECT a."Id" AS "AparienciaId", a."RevisionActualId" AS "RevisionId",
                 c."VersionConfiguracion", c."ConfiguracionRuntime"::text AS "Runtime",
@@ -31,7 +49,7 @@ public sealed class EntornoAmbientalRepository(OfficeDbContext db, IAmbienteRepo
         var escena = new EscenaAmbiental(fila.Escena);
         configuracion.ValidarCon(escena.Configuracion);
         return new(oficina, fila.AparienciaId, fila.RevisionId, fila.VersionConfiguracion, fila.Escena,
-            HuellaAmbiental.Calcular(fila.Escena), configuracion, (await legado.AgentesAsync(oficina, ct)).ToImmutableArray(),
+            HuellaAmbiental.Calcular(fila.Escena), configuracion, [],
             JsonSerializer.Deserialize<Puesto[]>(fila.Puestos)!.ToImmutableDictionary(p => p.InstanciaPersonajeId, p => p.InstanciaPuestoId));
     }
 

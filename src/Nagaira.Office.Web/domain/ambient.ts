@@ -14,7 +14,26 @@ export interface PlaybackLimits {
     maxCuadrosRetenidos: number;
     intervaloPublicacionMilisegundos: number;
 }
-export interface AmbientFrame { limitesReproduccion?: PlaybackLimits; generacion?: string; secuenciaProtocolo?: string; resincronizar?: boolean; secuencia?: {horaServidor: string; actores: ActorState[]; objetos: AmbientFrame['objetos']}[]; sesionId: string; revisionId: string; estado: string; horaServidor: string; actores: ActorState[]; objetos: {instanciaId: string; clip: string; abierto: boolean; deviceMode?: 'tv' | 'play'}[]; agentes: AgentState[]; }
+export interface AmbientStep {
+    horaServidor: string;
+    actores: ActorState[];
+    objetos: AmbientFrame['objetos'];
+    secuenciaProtocolo?: string;
+}
+export interface AmbientFrame {
+    limitesReproduccion?: PlaybackLimits;
+    generacion?: string;
+    secuenciaProtocolo?: string;
+    resincronizar?: boolean;
+    secuencia?: AmbientStep[];
+    sesionId: string;
+    revisionId: string;
+    estado: string;
+    horaServidor: string;
+    actores: ActorState[];
+    objetos: { instanciaId: string; clip: string; abierto: boolean; deviceMode?: 'tv' | 'play' }[];
+    agentes: AgentState[];
+}
 export interface AmbientRuntimeStatus {
     estado: string;
     estadoAnfitrion: string;

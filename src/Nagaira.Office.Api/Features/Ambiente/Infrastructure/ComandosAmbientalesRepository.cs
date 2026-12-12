@@ -21,7 +21,7 @@ public sealed class ComandosAmbientalesRepository(OfficeDbContext db, IEntornoAm
             previo.VerificarRepeticion(comando.HashSolicitud);
             return previo;
         }
-        var entorno = await entornos.LeerAsync(comando.OficinaId, ct);
+        var entorno = await entornos.LeerContextoAsync(comando.OficinaId, ct);
         var global = await configuraciones.LeerGlobalAsync(ct);
         var anfitrion = global.Anfitrion ?? throw new DomainConflictException("El anfitrion ambiental no esta configurado.");
         anfitrion.ValidarCapacidad(entorno.Configuracion);

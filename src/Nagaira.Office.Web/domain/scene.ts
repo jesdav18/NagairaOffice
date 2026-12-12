@@ -23,7 +23,24 @@ export interface GraphicsConfiguration {
     maxDescargasConcurrentes: number;
     maxDecodificacionesConcurrentes: number;
 }
-export interface ScenePayload { recursosGraficos?: GraphicsConfiguration; document: SceneDocument; resources: Resource[]; binaries: Map<string, ArrayBuffer>; images: Map<string, ImageBitmap>; environment: ArrayBuffer; }
+export interface SceneLoadProgress {
+    phase: 'download' | 'prepare' | 'objects' | 'ready';
+    completed: number;
+    total: number;
+}
+export interface SceneLoadOptions {
+    progressive?: boolean;
+    signal?: AbortSignal;
+    progress?: (progress: SceneLoadProgress) => void;
+}
+export interface ScenePreparation {
+    resources: ReadonlyMap<string, Promise<void>>;
+    environment: Promise<void>;
+    complete: Promise<void>;
+    decode<T>(work: () => Promise<T>): Promise<T>;
+    cancel(): void;
+}
+export interface ScenePayload { preparation?: ScenePreparation; recursosGraficos?: GraphicsConfiguration; document: SceneDocument; resources: Resource[]; binaries: Map<string, ArrayBuffer>; images: Map<string, ImageBitmap>; environment: ArrayBuffer; }
 export interface Selection { id: string; name: string; kind: 'object' | 'space'; position: Vector; }
 export interface RuntimeFrameObservation {
     time: number;
@@ -39,7 +56,7 @@ export interface RuntimePlayback {
 export interface SceneRenderer {
     roomControls(document: SceneDocument): void;
     animate(poses: RuntimePose[] | null, playback?: RuntimePlayback): void;
-    load(payload: ScenePayload): Promise<void>;
+    load(payload: ScenePayload, options?: SceneLoadOptions): Promise<void>;
     update(payload: ScenePayload): Promise<void>;
     pointer(handler: ((point: Vector) => void) | null, hover?: (point: Vector) => boolean): void;
     preview(item: Instance | Surface | null, step: number): void;
@@ -51,7 +68,7 @@ export interface SceneRenderer {
     select(id: string | null): void;
     dispose(): void;
 }
-export interface SceneRepository { load(uri: string, signal: AbortSignal): Promise<ScenePayload>; }
+export interface SceneRepository { load(uri: string, signal: AbortSignal, options?: SceneLoadOptions): Promise<ScenePayload>; }
 
 export function validateScene(value: unknown, resources: Resource[]): SceneDocument {
     const d = value as SceneDocument;

@@ -16,7 +16,47 @@ async function matchesHash(bytes: ArrayBuffer, hash: string): Promise<boolean> {
     return actual === hash.toLowerCase();
 }
 
+interface AssetTransfer {
+    controller: AbortController;
+    promise: Promise<{bytes: ArrayBuffer; mime: string | null}>;
+    users: number;
+}
+
+const transfers = new Map<string, AssetTransfer>();
+
 export async function downloadAsset(path: string, hash?: string, signal?: AbortSignal): Promise<{bytes: ArrayBuffer; mime: string | null}> {
+    const url = new URL(path, location.origin);
+    if (url.origin !== location.origin) throw new Error('Recurso fuera del origen permitido.');
+    signal?.throwIfAborted();
+    const key = hash ? 'hash:' + hash.toLowerCase() : url.href;
+    let transfer = transfers.get(key);
+    if (!transfer) {
+        const controller = new AbortController();
+        transfer = {controller, users: 0, promise: readAsset(path, hash, controller.signal)};
+        transfers.set(key, transfer);
+        const current = transfer;
+        void transfer.promise.finally(() => {
+            if (transfers.get(key) === current) transfers.delete(key);
+        }).catch(() => {});
+    }
+    const acquired = transfer;
+    acquired.users++;
+    try {
+        return await new Promise((resolve, reject) => {
+            const abort = () => reject(signal?.reason);
+            signal?.addEventListener('abort', abort, {once: true});
+            void acquired.promise.then(resolve, reject).finally(() => signal?.removeEventListener('abort', abort));
+        });
+    } finally {
+        acquired.users--;
+        if (acquired.users === 0 && transfers.get(key) === acquired) {
+            transfers.delete(key);
+            acquired.controller.abort();
+        }
+    }
+}
+
+async function readAsset(path: string, hash?: string, signal?: AbortSignal): Promise<{bytes: ArrayBuffer; mime: string | null}> {
     const url = new URL(path, location.origin);
     if (url.origin !== location.origin) throw new Error('Recurso fuera del origen permitido.');
     signal?.throwIfAborted();

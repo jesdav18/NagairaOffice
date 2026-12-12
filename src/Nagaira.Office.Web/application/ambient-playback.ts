@@ -180,9 +180,19 @@ export class AmbientPlayback {
 
     private trim(): void {
         if (!this.limits) return;
-        while (this.queue.length > 1 && (this.queue.length > this.limits.maxCuadrosRetenidos
+        const publications = new Map<string, number>();
+        const key = (sample: QueuedSample) => sample.frame.secuenciaProtocolo ?? String(sample.stamp);
+        for (const sample of this.queue) {
+            const publication = key(sample);
+            publications.set(publication, (publications.get(publication) ?? 0) + 1);
+        }
+        while (this.queue.length > 1 && (publications.size > this.limits.maxCuadrosRetenidos
             || this.latest - this.queue[0].stamp > this.limits.historialCuadrosMilisegundos)) {
-            this.queue.shift();
+            const removed = this.queue.shift()!;
+            const publication = key(removed);
+            const remaining = publications.get(publication)! - 1;
+            if (remaining) publications.set(publication, remaining);
+            else publications.delete(publication);
             this.discardedSamples++;
         }
         if (this.cursor !== undefined && this.cursor < this.queue[0].stamp) {

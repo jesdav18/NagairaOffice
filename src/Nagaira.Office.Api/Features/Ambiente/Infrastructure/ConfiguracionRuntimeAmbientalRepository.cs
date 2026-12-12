@@ -86,6 +86,9 @@ public sealed class ConfiguracionRuntimeAmbientalRepository(OfficeDbContext db, 
             SET "ConfiguracionRuntime" = CAST({contenido} AS jsonb), "VersionConfiguracion" = "VersionConfiguracion" + 1
             WHERE "OficinaId" = {oficina} AND "ConfiguracionRuntime" IS DISTINCT FROM CAST({contenido} AS jsonb)
             """, ct);
+        var persistida = await LeerOficinaAsync(oficina, ct);
+        ReglasRegistro.Requerir(persistida.Configuracion == datos.Configuracion,
+            "La configuracion persistida no coincide con los parametros enviados.");
         await tx.CommitAsync(ct);
         anfitrionActual.ReintentarPreparacion();
     }
@@ -131,6 +134,9 @@ public sealed class ConfiguracionRuntimeAmbientalRepository(OfficeDbContext db, 
             WHERE "ConfiguracionRuntimeOficina" IS DISTINCT FROM CAST({plantilla} AS jsonb)
                 OR "ConfiguracionAnfitrion" IS DISTINCT FROM CAST({anfitrion} AS jsonb)
             """, ct);
+        var persistida = await LeerGlobalAsync(ct);
+        ReglasRegistro.Requerir(persistida.Plantilla == datos.Plantilla && persistida.Anfitrion == datos.Anfitrion,
+            "La configuracion global persistida no coincide con los parametros enviados.");
         await tx.CommitAsync(ct);
         anfitrionActual.ReintentarPreparacion();
     }

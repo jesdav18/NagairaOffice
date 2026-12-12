@@ -14,7 +14,7 @@ export async function showOfficeTemplates(host: HTMLElement, repository: OfficeT
         const description = document.createElement('p'); description.textContent = template.description;
         const button = document.createElement('button'); button.textContent = 'Abrir esta oficina';
         button.addEventListener('click', () => void open(async () => {
-            const payload = await repository.load(template);
+            const payload = await repository.load(template, {progressive: true});
             // Each copy owns its element identities; templates never carry agents or sessions.
             for (const item of [...payload.document.instances, ...payload.document.surfaces]) item.id = crypto.randomUUID();
             return payload;

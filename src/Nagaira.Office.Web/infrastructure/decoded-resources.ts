@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { HdrDecoder } from './hdr-decoder';
+import { yieldToBrowser } from './browser-work';
 import type { Resource } from '../domain/scene';
 
 export interface ResourceLease<T> {
@@ -108,6 +109,7 @@ export class DecodedResources {
     private readonly budget = new IdleResourceBudget();
     private readonly models = new ActiveResourcePool<T.Object3D>(this.budget, model => this.estimateModel(model), model => this.disposeModel(model));
     private readonly environments = new ActiveResourcePool<T.WebGLRenderTarget>(this.budget, environment => environment.width * environment.height * 4 * Uint16Array.BYTES_PER_ELEMENT, environment => environment.dispose());
+    private readonly hdrDecoder = new HdrDecoder();
     private hits = 0;
     private decodes = 0;
     private readonly known = new WeakSet<T.Object3D>();
@@ -120,6 +122,7 @@ export class DecodedResources {
 
     dispose(): void {
         this.budget.close();
+        this.hdrDecoder.dispose();
     }
 
     owns(resource: T.BufferGeometry | T.Material | T.Texture): boolean {
@@ -136,6 +139,7 @@ export class DecodedResources {
                 if (!url.startsWith('blob:')) throw new Error('GLB con referencia externa.');
                 return url;
             });
+            await yieldToBrowser();
             const loader = new GLTFLoader(manager);
             const gltf = await loader.parseAsync(bytes, '');
             gltf.animations.forEach((clip, index) => { clip.name = resource.clips?.[index] ?? clip.name; });
@@ -163,7 +167,8 @@ export class DecodedResources {
 
     async environment(bytes: ArrayBuffer): Promise<ResourceLease<T.WebGLRenderTarget>> {
         return this.environments.acquire(await this.hash(bytes), async () => {
-            const data = new RGBELoader().parse(bytes);
+            const data = await this.hdrDecoder.decode(bytes);
+            await yieldToBrowser();
             const hdr = new T.DataTexture(data.data, data.width, data.height, T.RGBAFormat, data.type);
             hdr.mapping = T.EquirectangularReflectionMapping;
             hdr.needsUpdate = true;

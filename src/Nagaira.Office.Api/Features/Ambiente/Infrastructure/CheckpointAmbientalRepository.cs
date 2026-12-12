@@ -8,7 +8,7 @@ using Nagaira.Office.Infrastructure.Persistence;
 
 namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
-public sealed class CheckpointAmbientalRepository(OfficeDbContext db, IEntornoAmbientalRepository entornos, PropiedadAnfitrionAmbiental propiedad) : ICheckpointAmbientalRepository
+public sealed class CheckpointAmbientalRepository(OfficeDbContext db, IEntornoAmbientalRepository entornos, PropiedadAnfitrionAmbiental propiedad, CacheEntornosAmbientales cache) : ICheckpointAmbientalRepository
 {
     public sealed record Fila(Guid Id, Guid OficinaId, Guid AparienciaId, Guid RevisionId,
         long VersionCheckpoint, int VersionFormatoCheckpoint, long SecuenciaCheckpoint,
@@ -60,7 +60,7 @@ public sealed class CheckpointAmbientalRepository(OfficeDbContext db, IEntornoAm
         }
         if (checkpoint.FechaCierre is null)
         {
-            var entorno = await entornos.LeerAsync(identidad.OficinaId, ct);
+            var entorno = await entornos.LeerContextoAsync(identidad.OficinaId, ct);
             if (entorno.RevisionId != identidad.RevisionId || entorno.AparienciaId != identidad.AparienciaId
                 || entorno.VersionConfiguracion != marca.VersionConfiguracion || entorno.Huella != escritura.HuellaEntorno)
             {
@@ -98,8 +98,9 @@ public sealed class CheckpointAmbientalRepository(OfficeDbContext db, IEntornoAm
             ON CONFLICT ("Id") DO UPDATE SET "EstadoJson" = EXCLUDED."EstadoJson"
             WHERE "ActoresAmbientales"."SesionId" = EXCLUDED."SesionId"
             """, ct);
-        var puestos = JsonSerializer.Serialize(checkpoint.Actores.Select(a => JsonSerializer.Deserialize<ActorAmbiental>(a.EstadoJson)!)
-            .Where(a => a.PuestoId.HasValue).Select(a => new { InstanciaPersonajeId = a.InstanciaId, InstanciaPuestoId = a.PuestoId }));
+        var puestosConfirmados = checkpoint.Actores.Select(a => JsonSerializer.Deserialize<ActorAmbiental>(a.EstadoJson)!)
+            .Where(a => a.PuestoId.HasValue).ToImmutableDictionary(a => a.InstanciaId, a => a.PuestoId!.Value);
+        var puestos = JsonSerializer.Serialize(puestosConfirmados.Select(p => new { InstanciaPersonajeId = p.Key, InstanciaPuestoId = p.Value }));
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO "PuestosPersonajes" ("AparienciaId", "InstanciaPersonajeId", "InstanciaPuestoId")
             SELECT {identidad.AparienciaId}, p."InstanciaPersonajeId", p."InstanciaPuestoId"
@@ -139,6 +140,7 @@ public sealed class CheckpointAmbientalRepository(OfficeDbContext db, IEntornoAm
         {
             throw new ConfirmacionPendienteException(error);
         }
+        cache.ActualizarPuestos(identidad, marca.VersionConfiguracion, puestosConfirmados);
         return new(identidad.Id, marca.Version, ids.ToImmutableArray());
     }
 

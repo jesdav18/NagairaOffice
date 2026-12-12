@@ -32,7 +32,7 @@
     oficina.push(
         { nombre: "Reproducción", bloque: "reproduccion", campos: [
             ["ventanaEstimacionMilisegundos", "Ventana de estimación (ms)", "Ventana para estimar la cadencia y suavizar la velocidad. No puede superar el historial."],
-            ["toleranciaJitter", "Margen de irregularidad", "Multiplicador no negativo de la desviaci?n de los intervalos de recepción.", "decimal"],
+            ["toleranciaJitter", "Margen de irregularidad", "Multiplicador no negativo de la desviaci\u00f3n de los intervalos de recepción.", "decimal"],
             ["correccionMaximaVelocidad", "Corrección máxima de velocidad", "Fracción desde cero hasta menos de uno. Cero mantiene velocidad normal sin corrección.", "decimal"],
             ["umbralCorreccionMilisegundos", "Umbral de corrección (ms)", "Desviación tolerada del búfer antes de corregir. Debe ser positivo y no superar el historial."]
         ] },
@@ -67,7 +67,7 @@
         const borradores = {};
         const grupos = () => alcance === "anfitrion" ? anfitrion : oficina;
 
-        async function cargar() {
+        async function cargar(verificacion) {
             host.textContent = "Cargando configuraci\u00f3n ambiental\u2026";
             try {
                 const recibido = await request(`/api/comportamiento/${officeId}/runtime`);
@@ -81,13 +81,27 @@
                     global = await request('/api/comportamiento/runtime/global');
                     if (!vigente()) return;
                 }
+                if (verificacion) {
+                    const guardado = verificacion.alcance === "oficina" ? estado.oficina.configuracion : global?.[verificacion.alcance];
+                    if (!coincide(verificacion.valores, guardado)) {
+                        throw new Error("La lectura posterior no coincide con los par\u00e1metros enviados. Revisa la configuraci\u00f3n guardada antes de continuar.");
+                    }
+                }
                 borradores.oficina = structuredClone(estado.oficina.configuracion ?? {});
                 borradores.plantilla = structuredClone(global?.plantilla ?? {});
                 borradores.anfitrion = structuredClone(global?.anfitrion ?? {});
                 pintar();
             } catch (error) {
+                if (verificacion) throw error;
                 if (vigente()) host.textContent = error.message;
             }
+        }
+
+        function coincide(esperado, guardado) {
+            if (esperado === null || esperado === undefined) return guardado === null || guardado === undefined;
+            if (typeof esperado !== "object") return esperado === guardado;
+            return guardado !== null && typeof guardado === "object"
+                && Object.entries(esperado).every(([campo, valor]) => coincide(valor, guardado[campo]));
         }
 
         function pintar() {
@@ -158,7 +172,7 @@
                 if (editable && !ocupado) void guardar();
             };
             host.querySelector('[data-save]').onclick = guardar;
-            host.querySelector('[data-cancel]').onclick = cargar;
+            host.querySelector('[data-cancel]').onclick = () => cargar();
             const copiar = host.querySelector('[data-template]');
             if (copiar) {
                 copiar.disabled = ocupado;
@@ -214,8 +228,8 @@
                 if (alcance === "oficina" && estado.motorHabilitado) {
                     window.parent.postMessage({ type: "nagaira-behavior-saved", officeId }, location.origin);
                 }
-                await cargar();
-                if (vigente()) await notice(estado.motorHabilitado ? 'Configuraci\u00f3n guardada. El anfitri\u00f3n revisar\u00e1 las sesiones afectadas.' : 'Configuraci\u00f3n guardada. El nuevo motor permanece sin activar.');
+                await cargar({ alcance, valores });
+                if (vigente()) await notice(estado.motorHabilitado ? 'Configuraci\u00f3n guardada y verificada. El anfitri\u00f3n revisar\u00e1 las sesiones afectadas.' : 'Configuraci\u00f3n guardada. El nuevo motor permanece sin activar.');
             } catch (error) {
                 if (!vigente()) return;
                 ocupado = false;

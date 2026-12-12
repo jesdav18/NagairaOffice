@@ -1,7 +1,7 @@
 import { repairRepeatedCopyNames } from '../domain/element-names';
 import { startConstruction } from './construction-editor';
 import type { CatalogRepository } from '../domain/catalog';
-import type { ScenePayload, SceneRenderer, SceneRepository, Selection } from '../domain/scene';
+import type { SceneLoadProgress, ScenePayload, SceneRenderer, SceneRepository, Selection } from '../domain/scene';
 
 export function startOfficeViewer(repository: SceneRepository, createRenderer: (host: HTMLElement, select: (selection: Selection | null) => void, error: (message: string) => void) => SceneRenderer, ensureSession: () => Promise<boolean>, catalog: CatalogRepository, restoreSaved = false) {
 
@@ -9,20 +9,33 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
     const host = element('scene');
     const status = element('load-status');
     const loader = element('office-loader');
+    function report(progress: SceneLoadProgress): void {
+        const labels = {download: 'Descargando recursos', prepare: 'Preparando iluminación y materiales', objects: 'Preparando oficina', ready: 'Oficina disponible'};
+        element('loader-title').textContent = labels[progress.phase];
+        status.hidden = false;
+        status.textContent = progress.phase === 'objects' || progress.phase === 'download' ? `${progress.completed} de ${progress.total}` : '';
+        performance.clearMarks('office:loading');
+        performance.mark('office:loading', {detail: progress});
+    }
+    function protectScene(value: boolean): void {
+        element('scene').inert = value;
+        document.querySelectorAll<HTMLElement>('.toolbar, #open-editor, #open-catalog, #open-ambient, #ambient-global-controls').forEach(control => control.inert = value);
+    }
     function beginLoading() {
+        protectScene(true);
         document.body.classList.add('office-loading');
         loader.inert = false;
         loader.classList.remove('is-ready', 'has-error');
         element('loader-title').textContent = 'Cargando oficina';
-        status.hidden = true;
-        status.textContent = '';
+        status.hidden = false;
+        status.textContent = 'Podés seguir usando Solicitudes y Configuración.';
         element('retry').hidden = true;
         host.setAttribute('aria-busy', 'true');
     }
     async function reveal() {
-        // Keep the cover until WebGL has produced its first visible frame.
         await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
         document.body.classList.remove('office-loading');
+        protectScene(false);
         host.setAttribute('aria-busy', 'false');
         loader.classList.add('is-ready');
         loader.inert = true;
@@ -34,6 +47,7 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
     let renderer: SceneRenderer;
     let editor: ReturnType<typeof startConstruction>;
     let activePayload: ScenePayload | undefined;
+    let pendingPayload: ScenePayload | undefined;
     selector.value = '/scene/templates/estudio-calido.json';
     let activeUri = selector.value;
     let controller: AbortController | undefined;
@@ -76,6 +90,7 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
         status.textContent = message;
         element('retry').hidden = false;
         host.dataset.state = 'error';
+        document.body.classList.remove('office-loading');
     }
     async function load(): Promise<void> {
         if (loading) return;
@@ -84,18 +99,17 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
         selector.disabled = true;
         host.dataset.state = 'loading';
         beginLoading();
-        status.hidden = true;
         status.classList.remove('failed');
-        status.textContent = '';
         element('retry').hidden = true;
         controller?.abort();
         controller = new AbortController();
         try {
-            const payload = await repository.load(selector.value, controller.signal);
-            if (disposed) { payload.images.forEach(image => image.close()); return; }
+            const payload = await repository.load(selector.value, controller.signal, {progressive: true, progress: report});
+            pendingPayload = payload;
+            if (disposed) { payload.preparation?.cancel(); await payload.preparation?.complete.catch(() => {}); payload.images.forEach(image => image.close()); return; }
             repairRepeatedCopyNames([...payload.document.instances, ...payload.document.surfaces]);
             status.textContent = '';
-            await renderer.load(payload);
+            await renderer.load(payload, {signal: controller?.signal, progress: report});
             activePayload?.images.forEach(image => image.close());
             activePayload = payload;
             updateContrast(payload);
@@ -108,7 +122,19 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
             host.dataset.state = 'ready';
             await reveal();
         } catch (cause) { if (!disposed) error(cause instanceof Error ? cause.message : 'No se pudo cargar la escena.'); }
-        finally { loading = false; selector.disabled = false; editor?.loading(false); readyResolve(); }
+        finally {
+            if (pendingPayload && pendingPayload !== activePayload) {
+                pendingPayload.preparation?.cancel();
+                await pendingPayload.preparation?.complete.catch(() => {});
+                pendingPayload.images.forEach(image => image.close());
+            }
+            pendingPayload = undefined;
+            loading = false;
+            selector.disabled = false;
+            editor?.loading(false);
+            protectScene(!activePayload);
+            readyResolve();
+        }
     }
     try {
         renderer = createRenderer(host, select, error);
@@ -127,11 +153,10 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
         });
         element('deselect').addEventListener('click', () => renderer.select(null));
         element('retry').addEventListener('click', () => location.reload());
-        window.addEventListener('pagehide', () => { disposed = true; controller?.abort(); renderer.dispose(); activePayload?.images.forEach(image => image.close()); });
+        window.addEventListener('pagehide', () => { disposed = true; controller?.abort(); pendingPayload?.preparation?.cancel(); renderer.dispose(); activePayload?.images.forEach(image => image.close()); });
         window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
         if (restoreSaved) {
             beginLoading();
-            status.textContent = '';
             readyResolve!();
         } else void load();
     } catch (cause) { error('No se pudo iniciar WebGL. ' + (cause instanceof Error ? cause.message : '')); }
@@ -171,9 +196,10 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
         capture: () => editor.capture(),
         freeze(value: boolean) { editor.loading(value); selector.disabled = value; },
         restoring(value: boolean) {
-            if (value) { beginLoading(); status.textContent = ''; }
+            if (value) { beginLoading(); }
             else if (activePayload) {
                 document.body.classList.remove('office-loading');
+                protectScene(false);
                 host.setAttribute('aria-busy', 'false');
                 loader.classList.add('is-ready');
                 loader.inert = true;
@@ -184,14 +210,16 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
         saved(document: ScenePayload['document']) { editor.saved(document); element('office-name').textContent = document.name; },
         onReset(handler: () => void) { resetHandler = handler; },
         async present(payload: ScenePayload, draft = false) {
-            if (loading) { payload.images.forEach(image => image.close()); throw new Error('Espera a que termine la carga actual.'); }
+            if (loading || disposed) { payload.preparation?.cancel(); await payload.preparation?.complete.catch(() => {}); payload.images.forEach(image => image.close()); throw new Error('Espera a que termine la carga actual.'); }
             loading = true;
+            controller?.abort();
+            controller = new AbortController();
+            pendingPayload = payload;
             host.dataset.state = 'loading';
             beginLoading();
             try {
                 repairRepeatedCopyNames([...payload.document.instances, ...payload.document.surfaces]);
-            status.textContent = '';
-            await renderer.load(payload);
+                await renderer.load(payload, {signal: controller?.signal, progress: report});
                 activePayload?.images.forEach(image => image.close()); activePayload = payload;
                 updateContrast(payload);
                 editor.reset(payload, draft);
@@ -200,8 +228,14 @@ export function startOfficeViewer(repository: SceneRepository, createRenderer: (
                 host.dataset.state = 'ready'; await reveal();
                 selector.value = '';
                 activeUri = '';
-            } catch (cause) { payload.images.forEach(image => image.close()); error(cause instanceof Error ? cause.message : 'No se pudo cargar la oficina.'); throw cause; }
-            finally { loading = false; }
+            } catch (cause) {
+                payload.preparation?.cancel();
+                await payload.preparation?.complete.catch(() => {});
+                payload.images.forEach(image => image.close());
+                if (!disposed) error(cause instanceof Error ? cause.message : 'No se pudo cargar la oficina.');
+                throw cause;
+            }
+            finally { pendingPayload = undefined; loading = false; protectScene(!activePayload); }
         }
     };
 

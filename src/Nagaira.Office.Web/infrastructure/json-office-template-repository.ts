@@ -1,3 +1,4 @@
+import type { SceneLoadOptions } from '../domain/scene';
 import type { OfficeTemplate, OfficeTemplateRepository } from '../domain/office-templates';
 import { JsonSceneRepository } from './json-scene-repository';
 
@@ -18,7 +19,7 @@ export class JsonOfficeTemplateRepository implements OfficeTemplateRepository {
         }
         return manifest.templates;
     }
-    load(template: OfficeTemplate) {
-        return new JsonSceneRepository(template.resources).load(template.scene, new AbortController().signal);
+    load(template: OfficeTemplate, options: SceneLoadOptions = {}) {
+        return new JsonSceneRepository(template.resources).load(template.scene, options.signal ?? new AbortController().signal, options);
     }
 }

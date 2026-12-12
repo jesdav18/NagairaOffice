@@ -21,6 +21,7 @@ public sealed record CuadrosAmbientalesDto(string Estado, bool RequiereResincron
 public interface IEntornoAmbientalRepository
 {
     Task<EntornoAmbientalActual> LeerAsync(Guid oficina, CancellationToken ct);
+    Task<EntornoAmbientalActual> LeerContextoAsync(Guid oficina, CancellationToken ct) => LeerAsync(oficina, ct);
     Task<ImmutableArray<Guid>> OficinasPendientesAsync(CancellationToken ct);
     Task ExigirCortePreparadoAsync(CancellationToken ct);
 }

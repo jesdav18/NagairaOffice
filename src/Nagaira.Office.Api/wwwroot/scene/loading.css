@@ -1,21 +1,97 @@
-.office-loading .topbar,.office-loading .toolbar,.office-loading .object-picker,.office-loading .bottom-left,.office-loading .selection,.office-loading .editor{visibility:hidden}
-#scene[data-state="loading"] canvas{visibility:hidden}
-.office-loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:32px;background:radial-gradient(ellipse at 50% 25%,#ffffff 0%,#ffffff 58%,#e1e6ea 100%);color:#293e34;font-family:"Segoe UI",sans-serif;opacity:1;transition:opacity .45s ease,visibility .45s;overflow:auto}
-.office-loader.is-ready{opacity:0;visibility:hidden;pointer-events:none}
-.loader-content{width:min(420px,100%);text-align:center;animation:loader-enter .6s ease both}
-.loader-mark{position:relative;display:grid;place-items:center;width:88px;height:88px;margin:0 auto 30px;background:#344b3e;border-radius:26px;box-shadow:0 14px 36px #344b3e1c;color:#ffffff;font-size:44px;font-weight:400}
-.loader-mark::before{content:"";position:absolute;inset:-9px;border:1px solid #344b3e20;border-top:2px solid #a98a56;border-radius:34px;animation:loader-orbit 3s linear infinite}
-.loader-brand{font-size:11px;letter-spacing:3.5px;font-weight:600;color:#7b806e;margin:0 0 18px}
-.office-loader h2{font-size:clamp(25px,5vw,32px);font-weight:500;letter-spacing:-.8px;margin:0 0 12px}
-.office-loader #load-status{position:static;transform:none;border:0;box-shadow:none;background:none;padding:0;margin:0;max-width:none;color:#6c7366;font-size:14px;line-height:1.7;min-height:48px}
-.loader-progress{width:168px;height:3px;overflow:hidden;border-radius:3px;background:#344b3e16;margin:26px auto}
-.loader-progress::after{content:"";display:block;width:65px;height:100%;border-radius:inherit;background:#8a9c7c;animation:loader-progress 1.8s ease-in-out infinite}
-.loader-detail{font-size:12px;color:#858a7c;line-height:1.6;margin:0}
-.office-loader #retry{position:static;transform:none;margin:22px auto 0;background:#344b3e;color:#fff;border-color:#344b3e;padding:12px 22px}
-.office-loader.has-error .loader-progress,.office-loader.has-error .loader-detail{display:none}
-.office-loader.has-error .loader-mark::before{animation:none;border-color:#b88d65}
-.office-loader.has-error #load-status{color:#864d37}
-@keyframes loader-orbit{to{transform:rotate(360deg)}}
-@keyframes loader-progress{0%{transform:translateX(-70px)}100%{transform:translateX(175px)}}
-@keyframes loader-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.office-loader,.loader-content,.loader-mark::before,.loader-progress::after{animation:none;transition:none}.loader-progress::after{width:50%;margin:auto}}
+.office-loading .selection,
+.office-loading .editor {
+    visibility: hidden;
+}
+
+.office-loader {
+    position: fixed;
+    inset: auto auto 24px 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    width: min(440px, calc(100vw - 32px));
+    padding: 18px 24px;
+    border: 1px solid #d8e4de;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 8px 32px #173d1a14;
+    color: #293e34;
+    font-family: "Segoe UI", sans-serif;
+    pointer-events: none;
+}
+
+.office-loader.is-ready {
+    visibility: hidden;
+}
+
+.loader-content {
+    text-align: center;
+}
+
+.loader-mark,
+.loader-brand {
+    display: none;
+}
+
+.office-loader h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.office-loader #load-status {
+    position: static;
+    transform: none;
+    border: 0;
+    box-shadow: none;
+    background: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    color: #52675c;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.loader-progress {
+    height: 3px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #344b3e16;
+    margin-top: 12px;
+}
+
+.loader-progress::after {
+    content: "";
+    display: block;
+    width: 30%;
+    height: 100%;
+    background: #658e7c;
+    animation: loader-progress 1.8s ease-in-out infinite;
+}
+
+.office-loader #retry {
+    position: static;
+    transform: none;
+    margin-top: 12px;
+    pointer-events: auto;
+}
+
+.office-loader.has-error .loader-progress {
+    display: none;
+}
+
+.office-loader.has-error #load-status {
+    color: #864d37;
+}
+
+@keyframes loader-progress {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(340%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loader-progress::after {
+        animation: none;
+        margin: auto;
+    }
+}

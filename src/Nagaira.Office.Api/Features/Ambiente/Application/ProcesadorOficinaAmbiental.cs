@@ -6,7 +6,7 @@ using Nagaira.Office.Features.Shared.Domain;
 namespace Nagaira.Office.Features.Ambiente.Application;
 
 public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmbientalRepository entornos,
-    ICheckpointAmbientalRepository checkpoints, IComandosAmbientalesRepository comandos, TimeProvider reloj, IConfiguracionRuntimeAmbientalRepository configuraciones, IConfirmadorCheckpointAmbiental confirmador)
+    ICheckpointAmbientalRepository checkpoints, IComandosAmbientalesRepository comandos, TimeProvider reloj, IConfiguracionRuntimeAmbientalRepository configuraciones, IConfirmadorCheckpointAmbiental confirmador, ILectorActualizacionAmbiental lector)
 {
     private static readonly JsonSerializerOptions JsonWeb = new(JsonSerializerDefaults.Web);
     private const int FormatoCheckpoint = 1;
@@ -123,31 +123,12 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
             await CerrarAsync(oficina, "INACTIVIDAD", ct);
             return;
         }
-        if (ahora - oficina.UltimaLectura >= TimeSpan.FromMilliseconds(config.IntervaloEstadoAgentesMilisegundos))
+        var actualizacion = await ConsumirLecturaAsync(oficina, ct);
+        if (oficina.Cerrada)
         {
-            EntornoAmbientalActual actual;
-            try
-            {
-                actual = await entornos.LeerAsync(oficina.Identidad.OficinaId, ct);
-            }
-            catch (Exception error) when (error is DomainConflictException or DomainValidationException)
-            {
-                await CerrarAsync(oficina, "CONFIGURACION_NO_DISPONIBLE", ct);
-                return;
-            }
-            if (actual.RevisionId != oficina.Entorno.RevisionId || actual.Huella != oficina.Entorno.Huella
-                || actual.VersionConfiguracion != oficina.Entorno.VersionConfiguracion)
-            {
-                await CerrarAsync(oficina, "CONTEXTO_CAMBIADO", ct);
-                return;
-            }
-            oficina.Entorno = actual;
-            oficina.UltimaLectura = ahora;
-            oficina.AvisarComandos();
+            return;
         }
-        var pendientes = oficina.TomarAvisoComandos()
-            ? await comandos.PendientesOrdenadosAsync(oficina.Identidad.OficinaId, ct)
-            : ImmutableArray<ComandoAmbiental>.Empty;
+        var pendientes = actualizacion?.Comandos ?? ImmutableArray<ComandoAmbiental>.Empty;
         if (pendientes.Length > 0)
         {
             if (oficina.Pendiente is not null)
@@ -163,12 +144,16 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
             }
         }
         ahora = reloj.GetUtcNow();
+        IniciarLectura(oficina, ahora, ct);
         if (ahora - oficina.InstanteSimulacion >= TimeSpan.FromSeconds(oficina.Escena.Configuracion.ReservaSegundos))
         {
             CancelarPorInterrupcion(oficina, ahora);
         }
-        oficina.Estado = oficina.ErrorCheckpoint is null ? EstadoOficinaEnAnfitrion.Simulando : EstadoOficinaEnAnfitrion.Degradada;
-        oficina.Objetos = motor.Avanzar(oficina.Escena, oficina.Actores, ahora, oficina.Entorno.Agentes);
+        oficina.Estado = oficina.ErrorCheckpoint is null && oficina.ErrorLectura is null
+            ? EstadoOficinaEnAnfitrion.Simulando : EstadoOficinaEnAnfitrion.Degradada;
+        oficina.Objetos = motor.Avanzar(oficina.Escena, oficina.Actores, ahora, oficina.Entorno.Agentes, oficina.PasosSinPublicar);
+        oficina.PasosSinPublicar.RemoveAll(p => p.HoraServidor <= oficina.UltimaPublicacion
+            || ahora - p.HoraServidor > TimeSpan.FromMilliseconds(config.HistorialCuadrosMilisegundos));
         oficina.InstanteSimulacion = ahora;
         if (oficina.Pendiente is null
             && ahora - oficina.UltimoCheckpoint >= TimeSpan.FromMilliseconds(config.IntervaloCheckpointMilisegundos))
@@ -183,9 +168,69 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
         oficina.ProximoPaso = ahora.AddMilliseconds(config.IntervaloPlanificadorMilisegundos);
     }
 
+    private void IniciarLectura(OficinaAmbientalEnMemoria oficina, DateTimeOffset ahora, CancellationToken ct)
+    {
+        if (oficina.LecturaEnCurso is not null || ahora < oficina.ProximaLectura)
+        {
+            return;
+        }
+        var aviso = oficina.TomarAvisoComandos();
+        if (!aviso && ahora - oficina.UltimaLectura < TimeSpan.FromMilliseconds(oficina.Entorno.Configuracion.IntervaloEstadoAgentesMilisegundos))
+        {
+            return;
+        }
+        var id = oficina.Identidad.OficinaId;
+        oficina.LecturaEnCurso = Task.Run(() => lector.LeerAsync(id, ct), ct);
+    }
+
+    private async Task<ActualizacionAmbiental?> ConsumirLecturaAsync(OficinaAmbientalEnMemoria oficina, CancellationToken ct)
+    {
+        if (oficina.LecturaEnCurso?.IsCompleted != true)
+        {
+            return null;
+        }
+        var lectura = oficina.LecturaEnCurso;
+        oficina.LecturaEnCurso = null;
+        ActualizacionAmbiental actualizacion;
+        try
+        {
+            actualizacion = await lectura;
+        }
+        catch (Exception error) when (error is DomainConflictException or DomainValidationException)
+        {
+            await CerrarAsync(oficina, "CONFIGURACION_NO_DISPONIBLE", ct);
+            return null;
+        }
+        catch (PersistenciaAmbientalPendienteException error) when (!ct.IsCancellationRequested)
+        {
+            var config = oficina.Entorno.Configuracion;
+            oficina.ErrorLectura ??= error.Message;
+            oficina.EsperaLectura = oficina.EsperaLectura == 0 ? config.ReintentoInicialMilisegundos
+                : oficina.EsperaLectura >= config.ReintentoMaximoMilisegundos / config.FactorReintento
+                    ? config.ReintentoMaximoMilisegundos : oficina.EsperaLectura * config.FactorReintento;
+            oficina.ProximaLectura = reloj.GetUtcNow().AddMilliseconds((double)oficina.EsperaLectura);
+            oficina.AvisarComandos();
+            return null;
+        }
+        var actual = actualizacion.Entorno;
+        if (actual.AparienciaId != oficina.Entorno.AparienciaId || actual.RevisionId != oficina.Entorno.RevisionId
+            || actual.Huella != oficina.Entorno.Huella || actual.VersionConfiguracion != oficina.Entorno.VersionConfiguracion)
+        {
+            await CerrarAsync(oficina, "CONTEXTO_CAMBIADO", ct);
+            return null;
+        }
+        oficina.Entorno = actual;
+        oficina.UltimaLectura = reloj.GetUtcNow();
+        oficina.ProximaLectura = default;
+        oficina.EsperaLectura = 0;
+        oficina.ErrorLectura = null;
+        return actualizacion;
+    }
+
     private void AplicarComandos(OficinaAmbientalEnMemoria oficina, ImmutableArray<ComandoAmbiental> pendientes,
         DateTimeOffset ahora, bool nueva)
     {
+        oficina.PasosSinPublicar.Clear();
         var resoluciones = ImmutableArray.CreateBuilder<ResolucionComandoAmbiental>();
         var detener = false;
         foreach (var comando in pendientes)
@@ -471,13 +516,15 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
     {
         var cuadro = new CuadroAmbiental(oficina.Identidad.Id, oficina.Identidad.RevisionId,
             oficina.Cerrada ? "DETENIDA" : "ACTIVA", ahora, oficina.Actores.Select(a => a.CopiarCuadro()).ToArray(),
-            oficina.Objetos, oficina.Entorno.Agentes);
+            oficina.Objetos, oficina.Entorno.Agentes, oficina.PasosSinPublicar.ToArray());
         oficina.Cuadros.Publicar(new(new(oficina.Generacion, ++oficina.Secuencia), ahora, JsonSerializer.Serialize(cuadro, JsonWeb)));
         oficina.UltimaPublicacion = ahora;
+        oficina.PasosSinPublicar.Clear();
     }
 
     private void CancelarPorInterrupcion(OficinaAmbientalEnMemoria oficina, DateTimeOffset ahora)
     {
+        oficina.PasosSinPublicar.Clear();
         foreach (var actor in oficina.Actores)
         {
             motor.Cancelar(actor, ahora, "Reserva vencida por interrupcion");

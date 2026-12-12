@@ -235,11 +235,15 @@ export class ApiAmbientRepository implements AmbientRepository {
                 generacion: last.cursor.generacion,
                 secuenciaProtocolo: last.cursor.secuencia,
                 resincronizar: reset,
-                secuencia: accepted.slice(0, -1).map(item => ({
-                    horaServidor: item.frame.horaServidor,
-                    actores: item.frame.actores,
-                    objetos: item.frame.objetos
-                }))
+                secuencia: accepted.flatMap(item => [
+                    ...(item.frame.secuencia ?? []).map(step => ({ ...step, secuenciaProtocolo: item.cursor.secuencia })),
+                    {
+                        horaServidor: item.frame.horaServidor,
+                        actores: item.frame.actores,
+                        objetos: item.frame.objetos,
+                        secuenciaProtocolo: item.cursor.secuencia
+                    }
+                ]).filter(step => Date.parse(step.horaServidor) < Date.parse(last.frame.horaServidor))
             };
             this.cursors.set(office, last.cursor);
             this.frames.set(office, frame);

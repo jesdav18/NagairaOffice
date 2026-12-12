@@ -1,4 +1,4 @@
-import type { SceneDocument, ScenePayload, Resource } from './scene';
+import type { SceneDocument, ScenePayload, SceneLoadOptions, Resource } from './scene';
 
 export interface Appearance { id: string; oficinaId: string; nombre: string; revisionActualId: string | null; }
 export interface Revision { id: string; numero: number; fechaCreacion: string; }
@@ -9,7 +9,8 @@ export interface AppearanceRepository {
     rename(office: string, name: string): Promise<void>;
     list(office: string): Promise<AppearanceState>;
     revisions(office: string, appearance: string): Promise<Revision[]>;
-    load(office: string, appearance: string, revision?: string): Promise<{saved: SavedAppearance; payload: ScenePayload}>;
+    load(office: string, appearance: string, revision?: string, options?: SceneLoadOptions): Promise<{saved: SavedAppearance; payload: ScenePayload}>;
+    preload(office: string, appearance: string, signal: AbortSignal): Promise<void>;
     save(office: string, id: string | null, expected: string | null, name: string, document: SceneDocument): Promise<SavedAppearance>;
     select(office: string, appearance: string, expected: string | null): Promise<void>;
 }

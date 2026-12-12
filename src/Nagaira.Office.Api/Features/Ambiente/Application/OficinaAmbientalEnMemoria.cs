@@ -18,6 +18,11 @@ public sealed class OficinaAmbientalEnMemoria
     public DateTimeOffset InstanteSimulacion { get; set; }
     public DateTimeOffset UltimoCheckpoint { get; set; }
     public DateTimeOffset UltimaLectura { get; set; }
+    public Task<ActualizacionAmbiental>? LecturaEnCurso { get; set; }
+    public DateTimeOffset ProximaLectura { get; set; }
+    public decimal EsperaLectura { get; set; }
+    public string? ErrorLectura { get; set; }
+    public List<PasoAmbiental> PasosSinPublicar { get; } = [];
     public DateTimeOffset UltimaPublicacion { get; set; }
     public DateTimeOffset ProximoPaso { get; set; }
     public decimal EsperaReintento { get; set; }

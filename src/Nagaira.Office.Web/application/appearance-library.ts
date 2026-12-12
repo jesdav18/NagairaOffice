@@ -9,6 +9,36 @@ export function startAppearances(repository: AppearanceRepository, catalog: Cata
     const dialog = el<HTMLDialogElement>('appearances-dialog'), office = el<HTMLSelectElement>('appearance-office'), choices = el<HTMLSelectElement>('appearance-choice');
     const name = el<HTMLInputElement>('appearance-name');
     let configuration: CatalogConfiguration, state: AppearanceState = { seleccionadaId: null, apariencias: [] }, active: Appearance | undefined, expected: string | null = null, busy = false;
+    let disposed = false;
+    let preloadKey = '';
+    let preloadController: AbortController | undefined;
+    let loadController: AbortController | undefined;
+    function cancelPreload(): void {
+        preloadController?.abort();
+        preloadController = undefined;
+        preloadKey = '';
+    }
+    function preloadSelection(): void {
+        if (busy || disposed || !dialog.open || !office.value || !choices.value) return;
+        const revision = state.apariencias.find(item => item.id === choices.value)?.revisionActualId;
+        const key = JSON.stringify([office.value, choices.value, revision]);
+        if (preloadKey === key) return;
+        cancelPreload();
+        preloadKey = key;
+        const controller = new AbortController();
+        preloadController = controller;
+        void repository.preload(office.value, choices.value, controller.signal).catch(() => {
+            if (preloadController === controller) preloadKey = '';
+        }).finally(() => {
+            if (preloadController === controller) preloadController = undefined;
+        });
+    }
+    window.addEventListener('pagehide', () => {
+        disposed = true;
+        cancelPreload();
+        loadController?.abort();
+    });
+    dialog.addEventListener('close', cancelPreload);
     const message = (value: unknown) => {
         const notice = el('appearance-notice');
         notice.textContent = value instanceof Error ? value.message : String(value);
@@ -40,6 +70,7 @@ export function startAppearances(repository: AppearanceRepository, catalog: Cata
         busy = true; controls(); workspace.freeze(true);
         if (restoring) workspace.restoring?.(true);
         try { await action(); return true; } catch (error) {
+            if (disposed) return false;
             workspace.restoring?.(false);
             workspace.freeze(false);
             message(error);
@@ -82,6 +113,7 @@ export function startAppearances(repository: AppearanceRepository, catalog: Cata
             if (!automatic) await showOfficeTemplates(el('office-templates'), templates, async loadTemplate => {
                 if (busy || !workspace.canReplace()) return;
                 await run(async () => {
+                    dialog.close();
                     const payload = await loadTemplate();
                     await workspace.present(payload, true);
                     active = undefined; expected = null; applyOfficeName();
@@ -102,8 +134,14 @@ export function startAppearances(repository: AppearanceRepository, catalog: Cata
         const choice = state.apariencias.find(a => a.id === choices.value);
         if (!choice?.revisionActualId || !workspace.canReplace()) return;
         await run(async () => {
-            const loaded = await repository.load(office.value, choice.id);
+            dialog.close();
+            cancelPreload();
+            loadController?.abort();
+            loadController = new AbortController();
+            const loaded = await repository.load(office.value, choice.id, undefined, {progressive: true, signal: loadController.signal});
             if (automatic && loaded.payload.document.instances.length === 0) {
+                loaded.payload.preparation?.cancel();
+                await loaded.payload.preparation?.complete.catch(() => {});
                 loaded.payload.images.forEach(image => image.close()); return;
             }
             loaded.payload.document.name = currentOfficeName();
@@ -197,8 +235,10 @@ export function startAppearances(repository: AppearanceRepository, catalog: Cata
     title.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void rename(); } });
     el('appearances-close').addEventListener('click', () => { if (!busy) dialog.close(); });
     dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-    office.addEventListener('change', () => void run(async () => { applyOfficeName(); await refresh(''); message(''); }));
-    choices.addEventListener('change', controls);
+    office.addEventListener('change', () => { cancelPreload(); void run(async () => { applyOfficeName(); await refresh(''); message(''); }); });
+    choices.addEventListener('change', () => { controls(); preloadSelection(); });
+    el('appearance-load').addEventListener('pointerenter', preloadSelection);
+    el('appearance-load').addEventListener('focus', preloadSelection);
     el('appearance-delete').addEventListener('click', () => void removeDesign());
     el('appearance-load').addEventListener('click', () => void load());
     el('appearance-form').addEventListener('submit', event => { event.preventDefault(); void save(); });

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && esbuild main.ts --bundle --format=esm --minify --outfile=../Nagaira.Office.Api/wwwroot/scene/viewer.js --legal-comments=external && npm run build:workspace",
+    "build": "tsc --noEmit && esbuild main.ts --bundle --format=esm --minify --outfile=../Nagaira.Office.Api/wwwroot/scene/viewer.js --legal-comments=external && esbuild infrastructure/hdr-decoder.worker.ts --bundle --format=esm --minify --outfile=../Nagaira.Office.Api/wwwroot/scene/hdr-decoder.js --legal-comments=external && npm run build:workspace",
     "build:workspace": "node work/build.mjs"
   },
   "dependencies": {
