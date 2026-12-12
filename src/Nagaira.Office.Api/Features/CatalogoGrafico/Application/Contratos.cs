@@ -73,5 +73,5 @@ public interface ICatalogoAppService
     Task<RecursoGraficoDto> ImportarAsync(ImportarRecursoDto datos, Stream archivo, CancellationToken ct);
     Task PublicarAsync(Guid version, bool revisado, CancellationToken ct);
     Task ArchivarAsync(Guid recurso, CancellationToken ct);
-    Task<ArchivoGrafico> ArchivoAsync(Guid version, CancellationToken ct);
+    Task<ArchivoGrafico> ArchivoAsync(Guid version, CancellationToken ct, string? variante = null);
 }

@@ -25,6 +25,7 @@ public sealed class CatalogoGraficoInstaller : IInstaller
         services.AddScoped<IContextoCatalogo, ContextoCatalogo>();
         services.AddSingleton<IValidadorGrafico, ValidadorGrafico>();
         services.AddSingleton<IAlmacenGrafico, AlmacenGrafico>();
+        services.AddSingleton<IVariantesGraficas, VariantesGraficas>();
     }
 }
 public sealed class ContextoCatalogo(OfficeDbContext db, IHttpContextAccessor accessor, IOptions<CatalogoOptions> options) : IContextoCatalogo

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MeshoptDecoder } from './meshopt-decoder';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { ResourcePreview } from '../domain/catalog';
@@ -43,7 +44,7 @@ export class ThreeResourcePreview implements ResourcePreview {
         this.clear();
         const manager = new T.LoadingManager();
         manager.setURLModifier(url => { if (!url.startsWith('blob:')) throw new Error('Dependencia externa no permitida.'); return url; });
-        const model = await new GLTFLoader(manager).parseAsync(bytes, '');
+        const model = await new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '');
         if (this.disposed) { this.release(model.scene); throw new Error('Vista previa cerrada.'); }
         const group = new T.Group(); group.add(model.scene);
         const box = new T.Box3().setFromObject(group);

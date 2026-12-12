@@ -32,9 +32,9 @@ public sealed class CatalogoGraficoController(ICatalogoAppService service) : Con
     public async Task<IActionResult> Archivar(Guid id, CancellationToken ct)
     { await service.ArchivarAsync(id, ct); return NoContent(); }
     [HttpGet("versiones/{id:guid}/archivo")]
-    public async Task<IActionResult> Archivo(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Archivo(Guid id, CancellationToken ct, [FromQuery] string? variante = null)
     {
-        var archivo = await service.ArchivoAsync(id, ct);
+        var archivo = await service.ArchivoAsync(id, ct, variante);
         Response.Headers.CacheControl = "private, no-store";
         Response.Headers["X-Content-Type-Options"] = "nosniff";
         Response.Headers["Content-Security-Policy"] = "default-src 'none'; sandbox";

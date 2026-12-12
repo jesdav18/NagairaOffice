@@ -1,5 +1,6 @@
 import type { GraphicsConfiguration, Resource, SceneDocument, SceneLoadOptions, ScenePayload } from '../domain/scene';
 import { downloadAsset, inBatches } from './asset-downloads';
+import { downloadResource } from './resource-downloads';
 import { ResourceWorkQueue } from './resource-work-queue';
 import { yieldToBrowser } from './browser-work';
 
@@ -23,7 +24,7 @@ export async function preloadSceneAssets(document: SceneDocument, resources: Res
     const selected = sceneResources(document, resources).filter(resource => !!resource.sha256);
     await inBatches(selected, async resource => {
         await yieldToBrowser(signal);
-        await downloadAsset(resource.uri, resource.sha256, signal);
+        await downloadResource(resource, signal);
     }, configuration?.maxDescargasConcurrentes);
 }
 
@@ -36,7 +37,7 @@ export async function loadSceneAssets(document: SceneDocument, resources: Resour
     const lighting = completion();
     const payload: ScenePayload = {
         document, resources, recursosGraficos: configuration,
-        binaries: new Map(), images: new Map(), environment: new ArrayBuffer(0)
+        binaries: new Map(), binaryHashes: new Map(), images: new Map(), environment: new ArrayBuffer(0)
     };
     const decoding = new ResourceWorkQueue(configuration?.maxDecodificacionesConcurrentes);
     let completed = 0;
@@ -45,7 +46,8 @@ export async function loadSceneAssets(document: SceneDocument, resources: Resour
         payload.environment = (await downloadAsset(document.environment.hdr, undefined, signal)).bytes;
         lighting.resolve();
     }, ...selected.map(resource => async () => {
-        const { bytes, mime } = await downloadAsset(resource.uri, resource.sha256, signal);
+        const { bytes, mime, hash } = await downloadResource(resource, signal);
+        payload.binaryHashes!.set(resource.id, hash);
         if (resource.type === 'TEXTURA' || resource.type === 'FOTO') {
             const image = await decoding.run(async () => {
                 await yieldToBrowser(signal);

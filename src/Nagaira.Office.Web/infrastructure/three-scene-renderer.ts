@@ -260,7 +260,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         const cancelAssets = () => payload.preparation?.cancel();
         signal.addEventListener('abort', cancelAssets, {once: true});
         this.controls.enabled = false;
-        this.decoded.configure(payload.recursosGraficos?.maxBytesCache);
+        this.decoded.configure(payload.recursosGraficos?.maxBytesCache, payload.recursosGraficos?.maxDecodificacionesConcurrentes);
         const started = performance.now();
         const next = new T.Group();
         const objects = new Map<string, T.Object3D>();
@@ -337,7 +337,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 if (bytes) {
                     const lease = await decode(async () => {
                         await yieldToBrowser(signal);
-                        return this.decoded.model(resource, bytes);
+                        return this.decoded.model(resource, bytes, payload.binaryHashes?.get(resource.id));
                     });
                     leases.push(lease);
                     models.set(resource.id, lease.value);
@@ -385,7 +385,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.environmentLease = environmentLease;
             this.models = models;
             this.clips.clear();
-            for (const item of payload.document.instances) this.clips.set(item.id, models.get(item.resource)!.userData.clips ?? []);
+            for (const item of payload.document.instances) this.clips.set(item.id, models.get(item.resource)!.animations);
             this.scene.environment = environment.texture;
             this.scene.environmentIntensity = payload.document.environment.ambientIntensity ?? .65;
             this.scene.background = new T.Color(payload.document.environment.background);
@@ -575,7 +575,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.animate(null);
         for (const resource of payload.resources) {
             if (this.models.has(resource.id) || !payload.binaries.has(resource.id)) continue;
-            const lease = await this.decoded.model(resource, payload.binaries.get(resource.id)!);
+            const lease = await this.decoded.model(resource, payload.binaries.get(resource.id)!, payload.binaryHashes?.get(resource.id));
             this.modelLeases.push(lease);
             this.models.set(resource.id, lease.value);
         }
@@ -585,7 +585,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 await yieldToBrowser();
                 if (this.disposed) throw new Error('Visor cerrado.');
             }
-            for (const item of payload.document.instances) this.clips.set(item.id, this.models.get(item.resource)!.userData.clips ?? []);
+            for (const item of payload.document.instances) this.clips.set(item.id, this.models.get(item.resource)!.animations);
         }
         catch (error) { objects.forEach(object => { if (object instanceof T.Mesh) this.release(object); }); throw error; }
         this.select(null);

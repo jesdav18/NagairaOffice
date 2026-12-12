@@ -5,7 +5,7 @@ using Nagaira.Office.Features.Shared.Domain;
 
 namespace Nagaira.Office.Features.Apariencias.Infrastructure;
 
-public sealed class RecursosApariencia(ICatalogoRepository catalogo, IWebHostEnvironment environment, IConfiguration configuration) : IRecursosApariencia
+public sealed class RecursosApariencia(ICatalogoRepository catalogo, IWebHostEnvironment environment, IConfiguration configuration, IVariantesGraficas variantes) : IRecursosApariencia
 {
     public async Task<IReadOnlyList<RecursoEscena>> ResolverAsync(Guid oficina, IReadOnlySet<string> ids, CancellationToken ct)
     {
@@ -36,6 +36,14 @@ public sealed class RecursosApariencia(ICatalogoRepository catalogo, IWebHostEnv
                 ["type"] = resource.Tipo, ["mime"] = version.Mime, ["clips"] = clips,
                 ["pivot"] = m.TryGetProperty("pivote", out var pivot) ? pivot.Clone() : new[] { 0, 0, 0 }
             };
+            var variante = variantes.Obtener(version.Hash);
+            if (variante is not null)
+                definition["optimized"] = new {
+                    originalSha256 = version.Hash,
+                    sha256 = variante.Hash,
+                    uri = definition["uri"] + "?variante=" + variante.Hash,
+                    bytes = variante.Bytes
+                };
             if (m.TryGetProperty("minimo", out var min)) definition["bounds"] = new { min = min.Clone(), max = m.GetProperty("maximo").Clone() };
             if (m.TryGetProperty("espacio", out var space) && space.ValueKind == JsonValueKind.Object) definition["space"] = space.Clone();
             result.Add(new(id, resource.Tipo, JsonSerializer.SerializeToElement(definition), clips));

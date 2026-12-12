@@ -6,7 +6,7 @@ using Nagaira.Office.Features.Shared.Domain;
 namespace Nagaira.Office.Features.CatalogoGrafico.Application;
 
 public sealed class CatalogoAppService(ICatalogoRepository repository, IAccesoCatalogo acceso, IAlmacenGrafico almacen,
-    IValidadorGrafico validador, IOptions<CatalogoOptions> options, TimeProvider clock, IContextoCatalogo contexto) : ICatalogoAppService
+    IValidadorGrafico validador, IOptions<CatalogoOptions> options, TimeProvider clock, IContextoCatalogo contexto, IVariantesGraficas variantes) : ICatalogoAppService
 {
     public async Task<IReadOnlyList<CategoriaRecursoDto>> CategoriasAsync(Guid? oficina, CancellationToken ct)
     {
@@ -90,11 +90,12 @@ public sealed class CatalogoAppService(ICatalogoRepository repository, IAccesoCa
         item.Archivar();
         await repository.GuardarAsync(ct);
     }
-    public async Task<ArchivoGrafico> ArchivoAsync(Guid version, CancellationToken ct)
+    public async Task<ArchivoGrafico> ArchivoAsync(Guid version, CancellationToken ct, string? variante = null)
     {
         var item = await ObtenerVersion(version, ct);
         var recurso = await ObtenerRecurso(item.RecursoId, ct);
         await acceso.ExigirAsync(recurso.OficinaPropietariaId, item.EstadoValidacion != "PUBLICADA", ct);
+        if (variante is not null) return await variantes.AbrirAsync(item.Hash, variante, ct);
         return new(await almacen.AbrirAsync(item.ClaveAlmacenamiento, ct), item.Mime, item.Hash);
     }
     private async Task<RecursoGrafico> ObtenerRecurso(Guid id, CancellationToken ct) => await repository.RecursoAsync(id, ct) ?? throw new ResourceNotFoundException("Recurso no encontrado.");

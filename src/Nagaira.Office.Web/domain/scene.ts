@@ -1,6 +1,6 @@
 export type Vector = [number, number, number];
 export interface SpatialBox { min: Vector; max: Vector; }
-export interface Resource { id: string; name?: string; uri: string; sha256: string; scope: 'GLOBAL' | 'OFICINA'; officeId?: string; pivot: Vector; bounds?: { min: Vector; max: Vector }; clips?: string[]; type?: string; space?: { schema: 1; colliders: SpatialBox[]; floors: SpatialBox[] }; }
+export interface Resource { optimized?: {originalSha256: string; sha256: string; uri: string; bytes: number}; id: string; name?: string; uri: string; sha256: string; scope: 'GLOBAL' | 'OFICINA'; officeId?: string; pivot: Vector; bounds?: { min: Vector; max: Vector }; clips?: string[]; type?: string; space?: { schema: 1; colliders: SpatialBox[]; floors: SpatialBox[] }; }
 export interface InteractionStep { kind: 'WAIT' | 'ACTOR_CLIP' | 'OBJECT_CLIP' | 'SET_STATE' | 'MOVE_LOCAL'; clip: string; duration: number; point?: Vector; open?: boolean; loop?: boolean; offsetY?: number; hidden?: boolean; targetId?: string; carryCup?: boolean; }
 export interface ActorConfiguration { jobTitle?: string; agentId: string | null; workplaceId: string | null; idleClip: string; walkClip: string; radius: number; speed: number; autonomous: boolean; }
 export interface Interaction { id: string; name: string; point: Vector; orientation: number; actorResource: string; group: string; conditions: ('SLOT_FREE' | 'REACHABLE' | 'OBJECT_ENABLED')[]; steps: InteractionStep[]; deviceId?: string; deviceMode?: 'tv' | 'play'; }
@@ -40,7 +40,7 @@ export interface ScenePreparation {
     decode<T>(work: () => Promise<T>): Promise<T>;
     cancel(): void;
 }
-export interface ScenePayload { preparation?: ScenePreparation; recursosGraficos?: GraphicsConfiguration; document: SceneDocument; resources: Resource[]; binaries: Map<string, ArrayBuffer>; images: Map<string, ImageBitmap>; environment: ArrayBuffer; }
+export interface ScenePayload { binaryHashes?: Map<string, string>; preparation?: ScenePreparation; recursosGraficos?: GraphicsConfiguration; document: SceneDocument; resources: Resource[]; binaries: Map<string, ArrayBuffer>; images: Map<string, ImageBitmap>; environment: ArrayBuffer; }
 export interface Selection { id: string; name: string; kind: 'object' | 'space'; position: Vector; }
 export interface RuntimeFrameObservation {
     time: number;
