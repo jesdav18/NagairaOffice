@@ -21,6 +21,9 @@ public sealed record ConfiguracionRuntimeAmbiental
     public required decimal FactorReintento { get; init; }
     public required long RetencionDetalleComandosSegundos { get; init; }
 
+    public ConfiguracionReproduccionAmbiental? Reproduccion { get; init; }
+    public ConfiguracionRecursosGraficos? RecursosGraficos { get; init; }
+
     public void Validar()
     {
         ReglasRegistro.Requerir(IntervaloPlanificadorMilisegundos > 0 && IntervaloPlanificadorMilisegundos <= TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerMillisecond, "IntervaloPlanificadorMilisegundos fuera de rango.");
@@ -43,6 +46,8 @@ public sealed record ConfiguracionRuntimeAmbiental
         ReglasRegistro.Requerir(ReintentoInicialMilisegundos <= ReintentoMaximoMilisegundos, "El reintento inicial supera al maximo.");
         ReglasRegistro.Requerir(HistorialCuadrosMilisegundos >= IntervaloSondeoMilisegundos, "El historial debe cubrir al menos un intervalo de sondeo.");
         ReglasRegistro.Requerir(IntervaloSondeoMilisegundos <= int.MaxValue, "El intervalo de sondeo supera el rango del temporizador del navegador.");
+        Reproduccion?.Validar(HistorialCuadrosMilisegundos);
+        RecursosGraficos?.Validar();
         var cuadrosNecesarios = decimal.Ceiling((decimal)HistorialCuadrosMilisegundos / IntervaloPublicacionMilisegundos) + 1;
         ReglasRegistro.Requerir(MaxCuadrosRetenidos >= cuadrosNecesarios, "La capacidad de cuadros no cubre el historial configurado.");
     }

@@ -29,6 +29,19 @@
             ["retencionDetalleComandosSegundos", "Retener detalles (s)", "Se depuran detalles de comandos resueltos. Se conserva su identidad, estado, causa e historial."]
         ] }
     ];
+    oficina.push(
+        { nombre: "Reproducción", bloque: "reproduccion", campos: [
+            ["ventanaEstimacionMilisegundos", "Ventana de estimación (ms)", "Ventana para estimar la cadencia y suavizar la velocidad. No puede superar el historial."],
+            ["toleranciaJitter", "Margen de irregularidad", "Multiplicador no negativo de la desviaci?n de los intervalos de recepción.", "decimal"],
+            ["correccionMaximaVelocidad", "Corrección máxima de velocidad", "Fracción desde cero hasta menos de uno. Cero mantiene velocidad normal sin corrección.", "decimal"],
+            ["umbralCorreccionMilisegundos", "Umbral de corrección (ms)", "Desviación tolerada del búfer antes de corregir. Debe ser positivo y no superar el historial."]
+        ] },
+        { nombre: "Recursos gráficos", bloque: "recursosGraficos", campos: [
+            ["maxBytesCache", "Caché decodificada inactiva (bytes)", "Presupuesto estimado compartido por modelos y entornos reutilizables. Los recursos de la escena en uso se liberan al dejar de necesitarlos y no están sujetos a expulsión."],
+            ["maxDescargasConcurrentes", "Descargas simultáneas", "Cantidad máxima de descargas al abrir una oficina."],
+            ["maxDecodificacionesConcurrentes", "Decodificaciones simultáneas", "Cantidad máxima de trabajos de decodificación gráfica al preparar la escena."]
+        ] }
+    );
     const anfitrion = [
         { nombre: "Capacidad", campos: [
             ["maxOficinasActivas", "Oficinas activas", "Capacidad del \u00fanico anfitri\u00f3n ambiental."],
@@ -68,9 +81,9 @@
                     global = await request('/api/comportamiento/runtime/global');
                     if (!vigente()) return;
                 }
-                borradores.oficina = { ...estado.oficina.configuracion };
-                borradores.plantilla = { ...global?.plantilla };
-                borradores.anfitrion = { ...global?.anfitrion };
+                borradores.oficina = structuredClone(estado.oficina.configuracion ?? {});
+                borradores.plantilla = structuredClone(global?.plantilla ?? {});
+                borradores.anfitrion = structuredClone(global?.anfitrion ?? {});
                 pintar();
             } catch (error) {
                 if (vigente()) host.textContent = error.message;
@@ -84,6 +97,10 @@
             const limites = alcance === "oficina" ? estado.oficina.ambiente : global?.ambiente;
             const alcances = [["oficina", "Esta oficina"]];
             if (estado.administrador) alcances.push(["plantilla", "Plantilla de oficinas"], ["anfitrion", "Anfitri\u00f3n"]);
+            const seleccionado = grupos()[grupo];
+            const bloque = seleccionado.bloque;
+            const habilitado = !bloque || Boolean(borradores[alcance][bloque]);
+            const campos = bloque ? borradores[alcance][bloque] ?? {} : borradores[alcance];
             host.innerHTML = `
                 <section class="ambient-runtime" aria-label="Configuraci\u00f3n del nuevo motor ambiental">
                     <header class="ambient-runtime-heading">
@@ -105,10 +122,11 @@
                         ${grupos().map((item, index) => `<button type="button" data-group="${index}" aria-pressed="${grupo === index}" ${ocupado ? "disabled" : ""}>${item.nombre}</button>`).join("")}
                     </nav>
                     <form class="ambient-runtime-fields" novalidate>
-                        ${grupos()[grupo].campos.map(([key, label, ayuda, tipo]) => `
+                        ${bloque ? `<label><input type="checkbox" data-enabled ${habilitado ? "checked" : ""} ${!editable || ocupado ? "disabled" : ""}>Usar configuración de ${seleccionado.nombre.toLowerCase()}</label><p>${habilitado ? "Completa todos los parámetros del bloque." : "Modo compatible: velocidad normal y sin retención de recursos decodificados entre escenas."}</p>` : ""}
+                        ${seleccionado.campos.map(([key, label, ayuda, tipo]) => `
                             <label for="ambient-${key}">${label}
                                 <input id="ambient-${key}" name="${key}" type="number" step="${tipo === "decimal" ? "any" : "1"}" required
-                                    value="${escapar(borradores[alcance][key])}" aria-describedby="help-${key}" ${!editable || ocupado ? "disabled" : ""}>
+                                    value="${escapar(campos[key])}" aria-describedby="help-${key}" ${!editable || ocupado || !habilitado ? "disabled" : ""}>
                                 <small id="help-${key}">${ayuda}</small>
                             </label>`).join("")}
                     </form>
@@ -127,9 +145,14 @@
                     pintar();
                 };
             });
-            host.querySelectorAll('input').forEach(input => {
-                input.oninput = () => { borradores[alcance][input.name] = input.value; };
+            host.querySelectorAll('input[type="number"]').forEach(input => {
+                input.oninput = () => { campos[input.name] = input.value; };
             });
+            const activar = host.querySelector('[data-enabled]');
+            if (activar) activar.onchange = () => {
+                borradores[alcance][bloque] = activar.checked ? {} : null;
+                pintar();
+            };
             host.querySelector('form').onsubmit = event => {
                 event.preventDefault();
                 if (editable && !ocupado) void guardar();
@@ -140,7 +163,7 @@
             if (copiar) {
                 copiar.disabled = ocupado;
                 copiar.onclick = () => {
-                    borradores.oficina = { ...estado.oficina.plantilla };
+                    borradores.oficina = structuredClone(estado.oficina.plantilla);
                     pintar();
                 };
             }
@@ -149,18 +172,26 @@
         async function guardar() {
             if (ocupado) return;
             const valores = {};
-            for (const [key, label, , tipo] of grupos().flatMap(item => item.campos)) {
-                const entrada = borradores[alcance][key];
-                const numero = Number(entrada);
-                if (entrada === undefined || entrada === null || entrada === "" || !Number.isFinite(numero)
-                    || (tipo !== "decimal" && !Number.isSafeInteger(numero))) {
-                    grupo = grupos().findIndex(item => item.campos.some(campo => campo[0] === key));
-                    pintar();
-                    host.querySelector(`[name="${key}"]`).focus();
-                    host.querySelector('[role="status"]').textContent = `Completa ${label} con un valor v\u00e1lido.`;
-                    return;
+            for (const [indice, seccion] of grupos().entries()) {
+                const origen = seccion.bloque ? borradores[alcance][seccion.bloque] : borradores[alcance];
+                if (seccion.bloque && !origen) {
+                    valores[seccion.bloque] = null;
+                    continue;
                 }
-                valores[key] = numero;
+                const destino = seccion.bloque ? valores[seccion.bloque] = {} : valores;
+                for (const [key, label, , tipo] of seccion.campos) {
+                    const entrada = origen[key];
+                    const numero = Number(entrada);
+                    if (entrada === undefined || entrada === null || entrada === "" || !Number.isFinite(numero)
+                        || (tipo !== "decimal" && !Number.isSafeInteger(numero))) {
+                        grupo = indice;
+                        pintar();
+                        host.querySelector(`[name="${key}"]`).focus();
+                        host.querySelector('[role="status"]').textContent = `Completa ${label} con un valor válido.`;
+                        return;
+                    }
+                    destino[key] = numero;
+                }
             }
             ocupado = true;
             pintar();
