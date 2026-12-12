@@ -66,17 +66,21 @@ export class AmbientPlayback {
         this.lastResynchronization = undefined;
     }
 
+    private identity(frame: AmbientFrame): string {
+        return frame.sesionId + '/' + (frame.generacion ?? '');
+    }
+
     interrupt(frame: AmbientFrame, now: number): boolean {
-        if (!this.valid(frame) || frame.sesionId === this.session && Date.parse(frame.horaServidor) < this.latest) return false;
+        if (!this.valid(frame) || !frame.resincronizar && this.identity(frame) === this.session && Date.parse(frame.horaServidor) < this.latest) return false;
         this.clear();
         return this.push({...frame, secuencia: undefined}, now);
     }
 
     push(frame: AmbientFrame, now: number): boolean {
         if (frame.estado !== 'ACTIVA' || !this.valid(frame)) return false;
-        if (frame.sesionId !== this.session) {
+        if (this.identity(frame) !== this.session) {
             this.clear();
-            this.session = frame.sesionId;
+            this.session = this.identity(frame);
         }
         const previousLatest = this.latest;
         const accepted: QueuedSample[] = [];

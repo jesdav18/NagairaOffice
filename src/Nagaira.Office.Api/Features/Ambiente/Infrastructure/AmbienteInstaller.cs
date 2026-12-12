@@ -10,6 +10,17 @@ public sealed class AmbienteInstaller : IInstaller
     {
         services.AddScoped<IConfiguracionRuntimeAmbientalRepository, ConfiguracionRuntimeAmbientalRepository>();
         services.AddScoped<IConfiguracionRuntimeAmbientalService, ConfiguracionRuntimeAmbientalService>();
+        services.Configure<RuntimeAmbientalOptions>(configuration.GetSection("RuntimeAmbiental"));
+        services.AddScoped<IEntornoAmbientalRepository, EntornoAmbientalRepository>();
+        services.AddScoped<IInvalidacionAmbientalRepository, InvalidacionAmbientalRepository>();
+        services.AddScoped<ICheckpointAmbientalRepository, CheckpointAmbientalRepository>();
+        services.AddScoped<IComandosAmbientalesRepository, ComandosAmbientalesRepository>();
+        services.AddScoped<IRuntimeAmbientalAppService, RuntimeAmbientalAppService>();
+        services.AddScoped<ProcesadorOficinaAmbiental>();
+        services.AddSingleton<PropiedadAnfitrionAmbiental>();
+        services.AddSingleton<AnfitrionAmbiental>();
+        services.AddSingleton<IAnfitrionAmbiental>(provider => provider.GetRequiredService<AnfitrionAmbiental>());
+        services.AddHostedService(provider => provider.GetRequiredService<AnfitrionAmbiental>());
         services.AddSingleton<MotorAmbiental>();
         services.AddScoped<IAmbienteRepository, AmbienteRepository>();
         services.AddScoped<IAmbienteAppService, AmbienteAppService>();

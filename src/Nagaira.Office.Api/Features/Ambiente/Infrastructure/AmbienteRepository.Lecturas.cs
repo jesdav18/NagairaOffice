@@ -21,7 +21,9 @@ public sealed partial class AmbienteRepository
     private const string ConsultaEstado = """
         SELECT a."RevisionActualId", to_jsonb(c)::text AS "Configuracion",
             (SELECT to_jsonb(s)::text FROM (
-                SELECT "Id", "RevisionId", "UltimaActividad" FROM "SesionesAmbientales"
+                SELECT "Id", "RevisionId", "UltimaActividad",
+                    (to_jsonb("SesionesAmbientales")->>'VersionCheckpoint')::bigint AS "VersionCheckpoint"
+                FROM "SesionesAmbientales"
                 WHERE "OficinaId" = @oficina AND "Estado" = 'ACTIVA'
             ) s) AS "Sesion",
             (SELECT COALESCE(jsonb_agg(to_jsonb(g) ORDER BY g."Nombre"), '[]'::jsonb)::text

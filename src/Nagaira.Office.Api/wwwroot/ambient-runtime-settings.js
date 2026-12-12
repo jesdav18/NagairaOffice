@@ -87,7 +87,7 @@
             host.innerHTML = `
                 <section class="ambient-runtime" aria-label="Configuraci\u00f3n del nuevo motor ambiental">
                     <header class="ambient-runtime-heading">
-                        <div><h3>Nuevo motor ambiental</h3><p>Sin activar \u00b7 ${configurado ? "Configurado" : "Pendiente de configurar"}</p></div>
+                        <div><h3>Nuevo motor ambiental</h3><p>${estado.motorHabilitado ? (estado.anfitrionPreparado ? "Anfitri\u00f3n preparado" : "Anfitri\u00f3n en recuperaci\u00f3n") : "Sin activar"} \u00b7 ${configurado ? "Configurado" : "Pendiente de configurar"}</p></div>
                         <div class="ambient-runtime-actions">
                             <button type="button" data-save ${!editable || ocupado ? "disabled" : ""}>Guardar</button>
                             <button type="button" data-cancel ${ocupado ? "disabled" : ""}>Cancelar</button>
@@ -180,8 +180,11 @@
                 }
                 if (!vigente()) return;
                 ocupado = false;
+                if (alcance === "oficina" && estado.motorHabilitado) {
+                    window.parent.postMessage({ type: "nagaira-behavior-saved", officeId }, location.origin);
+                }
                 await cargar();
-                if (vigente()) await notice('Configuraci\u00f3n guardada. El nuevo motor permanece sin activar.');
+                if (vigente()) await notice(estado.motorHabilitado ? 'Configuraci\u00f3n guardada. El anfitri\u00f3n revisar\u00e1 las sesiones afectadas.' : 'Configuraci\u00f3n guardada. El nuevo motor permanece sin activar.');
             } catch (error) {
                 if (!vigente()) return;
                 ocupado = false;

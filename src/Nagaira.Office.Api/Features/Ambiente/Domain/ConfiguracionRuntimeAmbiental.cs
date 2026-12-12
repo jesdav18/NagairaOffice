@@ -38,9 +38,11 @@ public sealed record ConfiguracionRuntimeAmbiental
         ReglasRegistro.Requerir(FactorReintento > 1, "FactorReintento fuera de rango.");
         ReglasRegistro.Requerir(RetencionDetalleComandosSegundos > 0 && RetencionDetalleComandosSegundos <= TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerSecond, "RetencionDetalleComandosSegundos fuera de rango.");
         ReglasRegistro.Requerir(IntervaloPublicacionMilisegundos >= IntervaloPlanificadorMilisegundos, "La publicacion no puede ser mas frecuente que la simulacion.");
+        ReglasRegistro.Requerir(IntervaloPlanificadorMilisegundos <= IntervaloCheckpointMilisegundos, "El planificador debe poder cumplir la cadencia de checkpoints.");
         ReglasRegistro.Requerir(IntervaloCheckpointMilisegundos <= MaxAntiguedadCheckpointMilisegundos, "El checkpoint debe persistirse antes de su antiguedad maxima.");
         ReglasRegistro.Requerir(ReintentoInicialMilisegundos <= ReintentoMaximoMilisegundos, "El reintento inicial supera al maximo.");
         ReglasRegistro.Requerir(HistorialCuadrosMilisegundos >= IntervaloSondeoMilisegundos, "El historial debe cubrir al menos un intervalo de sondeo.");
+        ReglasRegistro.Requerir(IntervaloSondeoMilisegundos <= int.MaxValue, "El intervalo de sondeo supera el rango del temporizador del navegador.");
         var cuadrosNecesarios = decimal.Ceiling((decimal)HistorialCuadrosMilisegundos / IntervaloPublicacionMilisegundos) + 1;
         ReglasRegistro.Requerir(MaxCuadrosRetenidos >= cuadrosNecesarios, "La capacidad de cuadros no cubre el historial configurado.");
     }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Nagaira.Office.Features.Ambiente.Application;
 using Nagaira.Office.Features.Ambiente.Domain;
@@ -7,14 +8,19 @@ using Nagaira.Office.Infrastructure.Persistence;
 
 namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
-public sealed partial class AmbienteRepository(OfficeDbContext db, MotorAmbiental motor, TimeProvider clock) : IAmbienteRepository
+public sealed partial class AmbienteRepository(OfficeDbContext db, MotorAmbiental motor, TimeProvider clock, IOptions<RuntimeAmbientalOptions> runtime) : IAmbienteRepository
 {
-    public sealed record Sesion(Guid Id, Guid RevisionId, DateTimeOffset UltimaActividad);
+    public sealed record Sesion(Guid Id, Guid RevisionId, DateTimeOffset UltimaActividad, long? VersionCheckpoint = null);
     public sealed record Puesto(Guid InstanciaPersonajeId, Guid InstanciaPuestoId);
 
     public async Task<CuadroAmbiental> ActualizarAsync(Guid oficina, Guid? iniciarRevision, OrdenAmbiental? orden, bool detener, CancellationToken ct)
     {
+        if (runtime.Value.Habilitado)
+        {
+            throw new DomainConflictException("Use el protocolo ambiental por comandos y cuadros. El escritor anterior esta deshabilitado.");
+        }
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await PropiedadAnfitrionAmbiental.ExigirModoAnteriorAsync(db, ct);
         await db.Database.SqlQuery<Guid>($"""
             SELECT "Id" AS "Value" FROM "Oficinas"
             WHERE "Id" = {oficina} AND "Activo" FOR UPDATE
@@ -25,6 +31,10 @@ public sealed partial class AmbienteRepository(OfficeDbContext db, MotorAmbienta
         var configuration = JsonSerializer.Deserialize<ConfiguracionAmbiente>(state.Configuracion)!;
         var agents = JsonSerializer.Deserialize<EstadoAgente[]>(state.Agentes)!;
         var session = state.Sesion is null ? null : JsonSerializer.Deserialize<Sesion>(state.Sesion);
+        if (session?.VersionCheckpoint is not null)
+        {
+            throw new DomainConflictException("La sesion pertenece al motor durable. Requiere un corte controlado antes de usar el motor anterior.");
+        }
         Sesion? stopped = null;
         if (session is not null && (detener || session.RevisionId != state.RevisionActualId || now - session.UltimaActividad > TimeSpan.FromSeconds(configuration.DesconexionSegundos)))
         {

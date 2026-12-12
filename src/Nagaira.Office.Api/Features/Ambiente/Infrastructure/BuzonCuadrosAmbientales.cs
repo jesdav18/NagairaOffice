@@ -6,7 +6,7 @@ using Nagaira.Office.Features.Shared.Domain;
 
 namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
-public sealed class BuzonCuadrosAmbientales
+public sealed class BuzonCuadrosAmbientales : ICuadrosAmbientalesEnMemoria
 {
     private readonly object sincronizacion = new();
     private readonly Queue<(PublicacionAmbiental Cuadro, long Bytes)> cuadros = new();

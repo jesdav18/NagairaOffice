@@ -43,6 +43,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         if (actorId) void openCharacterChat(actorId);
     });
     function detach() {
+        repository.release?.(office);
         token++; starting = false; observing = false; clearTimeout(timer); presentation.clear(); latestFrame = '';
         el('ambient-session').textContent = workspace.dirty() ? 'Cambios sin guardar' : manuallyStopped ? 'Ambiente detenido' : 'Sin conexi\u00f3n al ambiente';
         el('ambient-stop').hidden = true;
@@ -81,7 +82,12 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         el('ambient-session').textContent = labels[phase];
     }
 
-    function render(next: AmbientFrame, interrupt = false) {
+    function render(next: AmbientFrame | null, interrupt = false) {
+        if (!next) return;
+        if (next.generacion !== frame?.generacion || next.resincronizar) {
+            latestFrame = '';
+            interrupt = true;
+        }
         if (next.revisionId !== revision) { detach(); message('La apariencia seleccionada cambió. Abrí su revisión actual para continuar.'); return; }
         if (frame?.sesionId === next.sesionId && latestFrame && Date.parse(next.horaServidor) < Date.parse(latestFrame)) return;
         latestFrame = next.horaServidor; frame = next; agents = next.agentes;
@@ -130,7 +136,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
             }
             message('Conexi\u00f3n interrumpida. Conservando el \u00faltimo estado mientras se recuperan los cuadros.');
         }
-        if (observing && generation === token) timer = setTimeout(() => void poll(generation), Math.max(0, 750 - (performance.now() - requestedAt)));
+        if (observing && generation === token) timer = setTimeout(() => void poll(generation), Math.max(0, (repository.pollInterval?.(office) ?? 750) - (performance.now() - requestedAt)));
     }
     function canAutoStart() {
         if (!office || !revision || manuallyStopped || document.hidden || document.body.classList.contains('building') || config.open || workspace.dirty()) return false;

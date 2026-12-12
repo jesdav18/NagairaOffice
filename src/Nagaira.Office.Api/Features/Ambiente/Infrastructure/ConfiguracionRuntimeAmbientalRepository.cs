@@ -6,7 +6,7 @@ using Nagaira.Office.Infrastructure.Persistence;
 
 namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
-public sealed class ConfiguracionRuntimeAmbientalRepository(OfficeDbContext db) : IConfiguracionRuntimeAmbientalRepository
+public sealed class ConfiguracionRuntimeAmbientalRepository(OfficeDbContext db, IAnfitrionAmbiental anfitrionActual) : IConfiguracionRuntimeAmbientalRepository
 {
     public sealed record FilaOficina(long Version, long VersionGlobal, int MaximoPersonajes,
         double ReservaSegundos, double DesconexionSegundos, string? Configuracion, string? Plantilla, string? Anfitrion);
@@ -61,15 +61,24 @@ public sealed class ConfiguracionRuntimeAmbientalRepository(OfficeDbContext db) 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await BloquearGlobalAsync(ct);
         await db.Database.SqlQuery<Guid>($"""
+            SELECT "Id" AS "Value" FROM "Oficinas" WHERE "Id" = {oficina} FOR UPDATE
+            """).ToArrayAsync(ct);
+        await db.Database.SqlQuery<Guid>($"""
             SELECT "OficinaId" AS "Value" FROM "ConfiguracionAmbienteOficina"
             WHERE "OficinaId" = {oficina} FOR UPDATE
             """).ToArrayAsync(ct);
         var actual = await LeerOficinaAsync(oficina, ct);
+        ReglasRegistro.Requerir(!anfitrionActual.Habilitado || datos.Configuracion is not null,
+            "No se puede retirar la configuracion mientras el motor durable esta habilitado.");
         ExigirVersion(datos.Version == actual.Version && datos.VersionGlobal == actual.VersionGlobal);
         datos.Configuracion?.ValidarCon(actual.Ambiente);
         if (datos.Configuracion is not null)
         {
             actual.Anfitrion?.ValidarCapacidad(datos.Configuracion);
+            var pendientes = await db.Set<ComandoAmbiental>()
+                .CountAsync(c => c.OficinaId == oficina && c.Estado == EstadoComandoAmbiental.PENDIENTE, ct);
+            ReglasRegistro.Requerir(pendientes <= datos.Configuracion.MaxComandosPendientes,
+                "La capacidad no puede reducirse por debajo de los comandos pendientes de esta oficina.");
         }
         var contenido = ContratoJsonAmbiental.Escribir(datos.Configuracion);
         await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -78,6 +87,7 @@ public sealed class ConfiguracionRuntimeAmbientalRepository(OfficeDbContext db) 
             WHERE "OficinaId" = {oficina} AND "ConfiguracionRuntime" IS DISTINCT FROM CAST({contenido} AS jsonb)
             """, ct);
         await tx.CommitAsync(ct);
+        anfitrionActual.ReintentarPreparacion();
     }
 
     public async Task GuardarGlobalAsync(GuardarRuntimeGlobalDto datos, CancellationToken ct)
@@ -85,6 +95,15 @@ public sealed class ConfiguracionRuntimeAmbientalRepository(OfficeDbContext db) 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await BloquearGlobalAsync(ct);
         var actual = await LeerGlobalAsync(ct);
+        ReglasRegistro.Requerir(!anfitrionActual.Habilitado || datos.Anfitrion is not null,
+            "No se puede retirar la configuracion del anfitrion habilitado.");
+        if (datos.Anfitrion is not null)
+        {
+            anfitrionActual.ValidarCapacidad(datos.Anfitrion);
+            var pendientes = await db.Set<ComandoAmbiental>().CountAsync(c => c.Estado == EstadoComandoAmbiental.PENDIENTE, ct);
+            ReglasRegistro.Requerir(pendientes <= datos.Anfitrion.MaxComandosPendientesTotal,
+                "La capacidad no puede reducirse por debajo de los comandos pendientes.");
+        }
         ExigirVersion(actual.Version == datos.Version);
         datos.Plantilla?.ValidarCon(actual.Ambiente);
         datos.Anfitrion?.Validar();
@@ -113,6 +132,7 @@ public sealed class ConfiguracionRuntimeAmbientalRepository(OfficeDbContext db) 
                 OR "ConfiguracionAnfitrion" IS DISTINCT FROM CAST({anfitrion} AS jsonb)
             """, ct);
         await tx.CommitAsync(ct);
+        anfitrionActual.ReintentarPreparacion();
     }
 
     private async Task BloquearGlobalAsync(CancellationToken ct)

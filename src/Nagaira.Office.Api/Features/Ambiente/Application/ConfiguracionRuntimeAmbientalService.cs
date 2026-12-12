@@ -6,7 +6,7 @@ namespace Nagaira.Office.Features.Ambiente.Application;
 public sealed class ConfiguracionRuntimeAmbientalService(
     IConfiguracionRuntimeAmbientalRepository repository,
     IAccesoCatalogo acceso,
-    IContextoCatalogo contexto) : IConfiguracionRuntimeAmbientalService
+    IContextoCatalogo contexto, IAnfitrionAmbiental anfitrion) : IConfiguracionRuntimeAmbientalService
 {
     public async Task<AdministracionRuntimeAmbientalDto> LeerOficinaAsync(Guid oficina, CancellationToken ct)
     {
@@ -15,7 +15,7 @@ public sealed class ConfiguracionRuntimeAmbientalService(
         var disponible = await repository.EsquemaDisponibleAsync(ct);
         var puedeEditar = permisos.Administrador || permisos.Oficinas.Any(o => o.Id == oficina && o.PuedeEditar);
         return new(disponible, permisos.Administrador, puedeEditar,
-            disponible ? await repository.LeerOficinaAsync(oficina, ct) : null);
+            disponible ? await repository.LeerOficinaAsync(oficina, ct) : null, anfitrion.Habilitado, anfitrion.Preparado);
     }
 
     public async Task<ConfiguracionGlobalAmbientalDto> LeerGlobalAsync(CancellationToken ct)

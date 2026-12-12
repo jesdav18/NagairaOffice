@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Nagaira.Office.Features.Ambiente.Application;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +10,7 @@ namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
 [ApiController]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed partial class ComportamientoController(OfficeDbContext db, IAccesoCatalogo acceso, IConfiguracionRuntimeAmbientalService runtime) : ControllerBase
+public sealed partial class ComportamientoController(OfficeDbContext db, IAccesoCatalogo acceso, IConfiguracionRuntimeAmbientalService runtime, IInvalidacionAmbientalRepository invalidacionAmbiental) : ControllerBase
 {
     private static readonly string[] ProfileColumns = ["Nombre","EstrategiaSeleccion","PriorizarTrabajo","RegresarAlPuesto","AsignarPuestoAutomaticamente","VolverAlOrigen","PausaEntreActividadesSegundos","EsperaLugarSegundos","MargenActividadSegundos","LimiteSalidaSegundos","ReintentoTrabajoSegundos","MaximoCandidatos","PermitirPaseos","IntentosPaseo","AlcancePaseo","PasoMuestreoPaseo","EsperaPaseoSegundos"];
     public sealed record Selection(Guid? RevisionId);
@@ -59,8 +59,7 @@ public sealed partial class ComportamientoController(OfficeDbContext db, IAcceso
                     break;
                 default: throw new DomainValidationException("SecciÃ³n no vÃ¡lida.");
             }
-            await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "ReservasInteraccion" WHERE "SesionId" IN (SELECT "Id" FROM "SesionesAmbientales" WHERE "OficinaId"={oficina} AND "Estado"='ACTIVA')""",ct);
-            await db.Database.ExecuteSqlInterpolatedAsync($"""UPDATE "SesionesAmbientales" SET "Estado"='DETENIDA' WHERE "OficinaId"={oficina} AND "Estado"='ACTIVA'""",ct);
+            await invalidacionAmbiental.InvalidarAsync(oficina, ct);
             await tx.CommitAsync(ct);return Ok(new {profileId});
         } catch(Npgsql.PostgresException e) when(e.SqlState is "23514" or "23502" or "23503" or "22P02" or "22003" or "23505") {throw new DomainValidationException("Revisa los valores y referencias del formulario.");}
     }

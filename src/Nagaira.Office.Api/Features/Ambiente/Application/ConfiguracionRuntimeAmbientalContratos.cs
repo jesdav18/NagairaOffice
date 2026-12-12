@@ -8,7 +8,7 @@ public sealed record ConfiguracionOficinaAmbientalDto(long Version, long Version
 public sealed record ConfiguracionGlobalAmbientalDto(long Version, ConfiguracionAmbiente Ambiente,
     ConfiguracionRuntimeAmbiental? Plantilla, ConfiguracionAnfitrionAmbiental? Anfitrion);
 public sealed record AdministracionRuntimeAmbientalDto(bool EsquemaDisponible, bool Administrador,
-    bool PuedeEditar, ConfiguracionOficinaAmbientalDto? Oficina);
+    bool PuedeEditar, ConfiguracionOficinaAmbientalDto? Oficina, bool MotorHabilitado, bool AnfitrionPreparado);
 public sealed record GuardarRuntimeOficinaDto(long Version, long VersionGlobal, ConfiguracionRuntimeAmbiental? Configuracion);
 public sealed record GuardarRuntimeGlobalDto(long Version, ConfiguracionRuntimeAmbiental? Plantilla, ConfiguracionAnfitrionAmbiental? Anfitrion);
 

@@ -1,9 +1,11 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Nagaira.Office.Features.Shared.Domain;
 
 namespace Nagaira.Office.Features.Ambiente.Domain;
 
+[JsonConverter(typeof(JsonStringEnumConverter<OperacionAmbiental>))]
 public enum OperacionAmbiental
 {
     INICIAR,

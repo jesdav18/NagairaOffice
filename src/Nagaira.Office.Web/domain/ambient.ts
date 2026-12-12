@@ -1,13 +1,15 @@
 import type { ActorConfiguration, Resource, RuntimePlayback, RuntimePose, SceneDocument, Selection, Vector } from './scene';
 export interface ActorState { id: string; instanciaId: string; agenteId: string | null; nombre: string; posicion: {x: number; y: number; z: number}; orientacion: number; clip: string; estado: string; detalle: string; objetoId: string | null; puestoId?: string | null; caminar?: string; reposo?: string; ruta?: {x:number;y:number;z:number}[]; velocidad?: number; llevaTaza?: boolean; destinoPasoId?: string | null; bucle?: boolean; oculto?: boolean; desplazamientoY?: number; }
 export interface AgentState { id: string; nombre: string; ejecucionId: string | null; estado: string | null; fechaHoraInicio: string | null; }
-export interface AmbientFrame { secuencia?: {horaServidor: string; actores: ActorState[]; objetos: AmbientFrame['objetos']}[]; sesionId: string; revisionId: string; estado: string; horaServidor: string; actores: ActorState[]; objetos: {instanciaId: string; clip: string; abierto: boolean; deviceMode?: 'tv' | 'play'}[]; agentes: AgentState[]; }
+export interface AmbientFrame { generacion?: string; secuenciaProtocolo?: string; resincronizar?: boolean; secuencia?: {horaServidor: string; actores: ActorState[]; objetos: AmbientFrame['objetos']}[]; sesionId: string; revisionId: string; estado: string; horaServidor: string; actores: ActorState[]; objetos: {instanciaId: string; clip: string; abierto: boolean; deviceMode?: 'tv' | 'play'}[]; agentes: AgentState[]; }
 export interface AmbientRepository {
-    state(office: string): Promise<AmbientFrame>;
-    start(office: string, revision: string): Promise<AmbientFrame>;
-    stop(office: string): Promise<AmbientFrame>;
-    order(office: string, actor: string, object: string | null, action: string | null, cancel: boolean): Promise<AmbientFrame>;
+    state(office: string): Promise<AmbientFrame | null>;
+    start(office: string, revision: string): Promise<AmbientFrame | null>;
+    stop(office: string): Promise<AmbientFrame | null>;
+    order(office: string, actor: string, object: string | null, action: string | null, cancel: boolean): Promise<AmbientFrame | null>;
     agents(office: string): Promise<AgentState[]>;
+    pollInterval?(office: string): number | undefined;
+    release?(office: string): void;
 }
 export interface AmbientWorkspace {
     syncBehavior(document: SceneDocument): void;

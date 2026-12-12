@@ -6,7 +6,7 @@ namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
 [ApiController]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AmbienteController(IAmbienteAppService service) : ControllerBase
+public sealed partial class AmbienteController(IAmbienteAppService service, IRuntimeAmbientalAppService runtime) : ControllerBase
 {
     [HttpGet("{oficina:guid}")]
     public Task<CuadroAmbiental> Estado(Guid oficina, CancellationToken ct) => service.EstadoAsync(oficina, ct);

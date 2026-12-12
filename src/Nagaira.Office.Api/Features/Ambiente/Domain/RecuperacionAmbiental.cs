@@ -7,6 +7,10 @@ public static class RecuperacionAmbiental
 {
     public static string? ValidarAdmision(ComandoAmbiental comando, ContextoRecuperacionAmbiental contexto)
     {
+        if (comando.SesionEsperadaId != contexto.SesionId)
+        {
+            return "SESION_CAMBIADA";
+        }
         var causa = ValidarPendiente(comando, contexto);
         if (causa is not null)
         {
@@ -33,7 +37,8 @@ public static class RecuperacionAmbiental
         {
             return "CONFIGURACION_CAMBIADA";
         }
-        if (comando.SesionEsperadaId != contexto.SesionId)
+        if (comando.SesionEsperadaId != contexto.SesionId
+            && !(comando.Operacion == OperacionAmbiental.INICIAR && contexto.SesionId is null))
         {
             return "SESION_CAMBIADA";
         }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Nagaira.Office.Features.Ambiente.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Nagaira.Office.Features.Shared.Domain;
@@ -32,6 +33,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
 
         var (status, title, detail) = exception switch
         {
+            AmbienteNoDisponibleException => (StatusCodes.Status503ServiceUnavailable, "Ambiente en recuperacion", exception.Message),
             AccesoDenegadoException => (StatusCodes.Status403Forbidden, "Acceso denegado", exception.Message),
             FalloProveedor => (StatusCodes.Status502BadGateway, "Error de proveedor", "No se pudo completar la operaci?n con el proveedor."),
             DomainValidationException => (StatusCodes.Status400BadRequest, "Solicitud inválida", exception.Message),

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Nagaira.Office.Features.Ambiente.Domain;
 using Nagaira.Office.Features.Shared.Domain;
 
@@ -8,7 +9,7 @@ namespace Nagaira.Office.Features.Ambiente.Application;
 public static class CapturaCheckpointAmbiental
 {
     public static CheckpointAmbientalDurable Capturar(SesionAmbientalDurable sesion,
-        IReadOnlyList<ActorAmbiental> actores, IReadOnlyList<ReservaAmbientalDurable> reservas)
+        IReadOnlyList<ActorAmbiental> actores, IReadOnlyList<ReservaAmbientalDurable> reservas, string huellaEntorno)
     {
         var ids = actores.Select(a => a.Id).ToHashSet();
         ReglasRegistro.Requerir(ids.Count == actores.Count
@@ -19,8 +20,25 @@ public static class CapturaCheckpointAmbiental
             && reservas.Select(r => (r.InstanciaObjetoId, r.Grupo, r.Plaza)).Distinct().Count() == reservas.Count,
             "Las reservas del checkpoint no son coherentes con los actores o plazas.");
         return new(sesion.Identidad, sesion.Checkpoint,
-            actores.Select(a => new ActorAmbientalDurable(a.Id, a.InstanciaId, a.AgenteId, JsonSerializer.Serialize(a))).ToImmutableArray(),
+            actores.Select(a => new ActorAmbientalDurable(a.Id, a.InstanciaId, a.AgenteId, SerializarActor(a, huellaEntorno))).ToImmutableArray(),
             reservas.ToImmutableArray(), sesion.FechaUltimaObservacion, sesion.FechaCierre, sesion.MotivoCierre);
+    }
+
+    private static string SerializarActor(ActorAmbiental actor, string huellaEntorno)
+    {
+        var documento = JsonSerializer.SerializeToNode(actor)!.AsObject();
+        documento["HuellaEntornoCheckpoint"] = huellaEntorno;
+        return documento.ToJsonString();
+    }
+
+    public static bool CorrespondeAlEntorno(CheckpointAmbientalDurable checkpoint, string huella)
+    {
+        return checkpoint.Actores.All(actor =>
+        {
+            using var documento = JsonDocument.Parse(actor.EstadoJson);
+            return documento.RootElement.TryGetProperty("HuellaEntornoCheckpoint", out var guardada)
+                && guardada.GetString() == huella;
+        });
     }
 
     public static IReadOnlyList<ActorAmbiental> RestaurarActores(CheckpointAmbientalDurable checkpoint, EscenaAmbiental escena)

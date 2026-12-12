@@ -22,6 +22,8 @@ public sealed record ConfiguracionAnfitrionAmbiental
         ReglasRegistro.Requerir(MaxBytesCuadrosTotal > 0, "MaxBytesCuadrosTotal fuera de rango.");
         ReglasRegistro.Requerir(IntervaloDepuracionMilisegundos > 0 && IntervaloDepuracionMilisegundos <= TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerMillisecond, "IntervaloDepuracionMilisegundos fuera de rango.");
         ReglasRegistro.Requerir(TiempoMaximoCierreMilisegundos > 0 && TiempoMaximoCierreMilisegundos <= TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerMillisecond, "TiempoMaximoCierreMilisegundos fuera de rango.");
+        ReglasRegistro.Requerir(TiempoMaximoCierreMilisegundos < uint.MaxValue,
+            "El cierre supera el rango del temporizador de cancelacion.");
         ReglasRegistro.Requerir(TamanoLoteDepuracion > 0, "TamanoLoteDepuracion fuera de rango.");
         ReglasRegistro.Requerir(MaxOficinasConcurrentes <= MaxOficinasActivas, "La concurrencia supera la capacidad de oficinas activas.");
     }
