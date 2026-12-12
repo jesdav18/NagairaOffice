@@ -31,6 +31,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private mixers = new Map<string, {mixer: T.AnimationMixer; clip: string; loop: boolean}>();
     private contacts = new CharacterContacts();
     private poses: RuntimePose[] = [];
+    private readonly poseById = new Map<string, RuntimePose>();
+    private readonly targetPosition = new T.Vector3();
+    private readonly heading = new T.Quaternion();
+    private readonly up = new T.Vector3(0, 1, 0);
     private playback?: RuntimePlayback;
     private readonly playbackFrustum = new T.Frustum();
     private readonly playbackProjection = new T.Matrix4();
@@ -128,7 +132,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                         const travel = Math.min(distance,budget);
                         object.position.lerp(target,travel/distance);budget-=travel;
                     }
-                } else if (pose.position && motion && (!pose.locomotion || pose.sampleDuration !== undefined)) object.position.lerpVectors(motion.from, new T.Vector3(...pose.position), progress);
+                } else if (pose.position && motion && (!pose.locomotion || pose.sampleDuration !== undefined)) object.position.lerpVectors(motion.from, this.targetPosition.fromArray(pose.position), progress);
                 const dx = object.position.x-previousX, dz = object.position.z-previousZ;
                 const distance = Math.hypot(dx,dz);
                 const moving = distance > .00001;
@@ -137,7 +141,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                     // The rendered position can still be travelling after the server arrives.
                     // Finish that travel facing its direction before playing a seated/action pose.
                     if (moving) {
-                        const heading = new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0), Math.atan2(dx,dz));
+                        const heading = this.heading.setFromAxisAngle(this.up, Math.atan2(dx,dz));
                         object.quaternion.rotateTowards(heading, delta * Math.PI * 3);
                         this.playAnimation(pose.id, object, walkClip, true,
                             Math.min(3, distance / Math.max(delta,.001) / (.85 * object.scale.x)));
@@ -145,23 +149,28 @@ export class ThreeSceneRenderer implements SceneRenderer {
                         const walking = this.clips.get(pose.id)?.find(c=>c.name===walkClip);
                         if (walking) this.mixers.get(pose.id)?.mixer.clipAction(walking).setEffectiveTimeScale(0);
                         if (pose.rotation !== undefined) object.quaternion.rotateTowards(
-                            new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),T.MathUtils.degToRad(pose.rotation)),delta*Math.PI*3);
+                            this.heading.setFromAxisAngle(this.up,T.MathUtils.degToRad(pose.rotation)),delta*Math.PI*3);
                         this.playAnimation(pose.id, object, pose.locomotion ? pose.idleClip ?? 'idle' : pose.clip, pose.locomotion ? true : pose.loop);
                     }
                 } else if (pose.rotation !== undefined && motion) {
-                    object.quaternion.slerpQuaternions(motion.rotation, new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0), T.MathUtils.degToRad(pose.rotation)), Math.min(1,progress*2));
+                    object.quaternion.slerpQuaternions(motion.rotation, this.heading.setFromAxisAngle(this.up, T.MathUtils.degToRad(pose.rotation)), Math.min(1,progress*2));
                 }
                 if (this.playback?.onRendered && pose.position && object.visible && this.root.visible &&
                     (object.position.x !== previousX || object.position.y !== previousY || object.position.z !== previousZ)) {
                     object.getWorldPosition(this.playbackPosition);
                     if (this.playbackFrustum.containsPoint(this.playbackPosition)) movedActorId ??= pose.id;
                 }
-                if (object.userData.selection) object.userData.selection.position = object.position.toArray();
+                if (object.userData.selection) {
+                    const position = object.userData.selection.position;
+                    position[0] = object.position.x;
+                    position[1] = object.position.y;
+                    position[2] = object.position.z;
+                }
             }
             if (!this.playback?.paused) {
                 this.contacts.restore();
                 this.mixers.forEach((value, id) => {
-                    const pose = this.poses.find(candidate => candidate.id === id);
+                    const pose = this.poseById.get(id);
                     const rate = pose?.walkClip === value.clip ? 1 : this.playback?.rate ?? 1;
                     value.mixer.update(delta * rate);
                 });
@@ -400,6 +409,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.dirty = true;
     }
     async update(payload: ScenePayload): Promise<void> {
+        this.contacts.clear();
         this.animate(null);
         const manager = new T.LoadingManager();
         manager.setURLModifier(url => { if (!url.startsWith('blob:')) throw new Error('GLB con referencia externa.'); return url; });
@@ -501,6 +511,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
             }
         }
         this.poses = poses ?? [];
+        this.poseById.clear();
+        for (const pose of this.poses) this.poseById.set(pose.id, pose);
         for (const pose of this.poses) {
             const object = this.objects.get(pose.id); if (!object) continue;
             object.visible = !pose.hidden;

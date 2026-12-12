@@ -10,6 +10,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
     const config = el<HTMLDialogElement>('actor-dialog'), form = el<HTMLFormElement>('actor-form');
     const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
     let latestFrame = '';
+    let actorStateKey = '';
     let showLabels = false;
     const presentation = new AmbientPresentation(workspace, () => showLabels, renderActorState, renderPlaybackPhase);
     let manuallyStopped = false, starting = false;
@@ -48,6 +49,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         el('ambient-session').textContent = workspace.dirty() ? 'Cambios sin guardar' : manuallyStopped ? 'Ambiente detenido' : 'Sin conexi\u00f3n al ambiente';
         el('ambient-stop').hidden = true;
         el('ambient-states').replaceChildren();
+        actorStateKey = '';
         el('ambient-save').hidden = !workspace.dirty();
         el('ambient-start').hidden = workspace.dirty();
         el<HTMLButtonElement>('ambient-do').disabled = true; el<HTMLButtonElement>('ambient-cancel').disabled = true;
@@ -152,7 +154,13 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         renderRuntimeStatus();
     }
     function renderActorState(next: AmbientFrame) {
-        const list = el('ambient-states'); list.replaceChildren();
+        const selected = next.actores.find(actor => actor.instanciaId === actors.value);
+        const selectedAgent = next.agentes.find(agent => agent.id === selected?.agenteId);
+        const key = JSON.stringify([selected?.instanciaId, selected?.detalle, selectedAgent?.nombre, selectedAgent?.estado]);
+        if (key === actorStateKey) return;
+        actorStateKey = key;
+        const list = el('ambient-states');
+        list.replaceChildren();
         for (const actor of next.actores.filter(actor => actor.instanciaId === actors.value)) {
             const row = document.createElement('div');
             row.className = 'character-status-card';

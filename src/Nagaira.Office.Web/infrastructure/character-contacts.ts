@@ -1,37 +1,67 @@
 import * as T from 'three';
 import type {RuntimePose,SceneDocument} from '../domain/scene';
 
-const key=(name:string)=>name.toLowerCase().replace(/[^a-z]/g,'');
-function bone(root:T.Object3D,name:string):T.Bone|undefined {
-    let found:T.Bone|undefined;root.traverse(n=>{if(n instanceof T.Bone && key(n.name)===key(name))found=n;});return found;
+import { CharacterRig } from './character-rig';
+
+function bone(root: T.Object3D, name: string): T.Bone | undefined {
+    return CharacterRig.for(root).bone(name);
 }
-/** Place the fingertips on a world-space furniture anchor after applying the body animation. */
-export function reachHand(root:T.Object3D,side:'L'|'R',target:T.Vector3,forward:T.Vector3):number {
-    const shoulder=bone(root,'upper_arm.'+side),elbow=bone(root,'forearm.'+side),hand=bone(root,'hand.'+side);
-    if(!shoulder||!elbow||!hand)return Infinity;
-    root.updateMatrixWorld(true);
-    const contactDistance=hand.userData.nagairaContactDistance ?? .075;
-    const contactDirection=hand.userData.nagairaContactDirection;
-    const localForward=Array.isArray(contactDirection)?new T.Vector3(...contactDirection as [number,number,number]).normalize():new T.Vector3(0,1,0);
-    const wrist=target.clone().addScaledVector(forward,-contactDistance*root.scale.x);
-    for(let iteration=0;iteration<12;iteration++) for(const joint of [elbow,shoulder]) {
-        const origin=joint.getWorldPosition(new T.Vector3()),from=hand.getWorldPosition(new T.Vector3()).sub(origin),to=wrist.clone().sub(origin);
-        if(from.lengthSq()<1e-8||to.lengthSq()<1e-8)continue;
-        const delta=new T.Quaternion().setFromUnitVectors(from.normalize(),to.normalize());
-        const world=joint.getWorldQuaternion(new T.Quaternion()).premultiply(delta);
-        joint.quaternion.copy(joint.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(world));root.updateMatrixWorld(true);
-    }
-    hand.quaternion.copy(hand.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromUnitVectors(localForward,forward)));
-    root.updateMatrixWorld(true);return hand.getWorldPosition(new T.Vector3()).distanceTo(wrist);
+
+export function reachHand(root: T.Object3D, side: 'L' | 'R', target: T.Vector3, forward: T.Vector3): number {
+    return CharacterRig.for(root).reach(side, target, forward);
 }
+
 export class CharacterContacts {
-    private originals=new Map<T.Bone,{position:T.Vector3;quaternion:T.Quaternion;scale:T.Vector3}>();
-    /** Undo procedural contacts before the mixer evaluates the next frame.
-     * Constant animation tracks may not write their value again, so offsets must
-     * never be left on the skeleton between frames. */
-    restore():void {
-        for(const [joint,pose] of this.originals){joint.position.copy(pose.position);joint.quaternion.copy(pose.quaternion);joint.scale.copy(pose.scale);}
-        this.originals.clear();
+    private readonly modified = new Set<CharacterRig>();
+    private readonly forward = new T.Vector3();
+    private readonly right = new T.Vector3();
+    private readonly leftTarget = new T.Vector3();
+    private readonly rightTarget = new T.Vector3();
+    private readonly mouseTarget = new T.Vector3();
+    private readonly difference = new T.Vector3();
+    private readonly hold = new T.Vector3();
+    private readonly mouth = new T.Vector3();
+    private readonly target = new T.Vector3();
+    private readonly offset = new T.Vector3();
+    private readonly cupRotation = new T.Quaternion();
+    private readonly cupTilt = new T.Quaternion();
+    private coffeeSources: SceneDocument['instances'] = [];
+    private preparedDocument?: SceneDocument;
+    private preparedObjects?: Map<string, T.Object3D>;
+    private furniture: { keyboard: T.Vector3; mouse: T.Vector3 }[] = [];
+
+    restore(): void {
+        for (const rig of this.modified) rig.restore();
+        this.modified.clear();
+    }
+
+    private prepare(document: SceneDocument, objects: Map<string, T.Object3D>): void {
+        if (this.preparedDocument === document && this.preparedObjects === objects) return;
+        this.preparedDocument = document;
+        this.preparedObjects = objects;
+        this.targets.clear();
+        this.furniture = [];
+        this.coffeeSources = document.instances.filter(item => item.name.toLowerCase() === 'cafetera');
+        for (const item of document.instances) {
+            if (!item.name.toLowerCase().includes('accesorios escritorio')) continue;
+            const object = objects.get(item.id);
+            if (!object) continue;
+            let keyboard: T.Object3D | undefined;
+            let mouse: T.Object3D | undefined;
+            object.traverse(node => {
+                if (!(node instanceof T.Mesh)) return;
+                if (/^teclado/i.test(node.name)) keyboard = node;
+                if (/^raton/i.test(node.name)) mouse = node;
+            });
+            if (!keyboard || !mouse) continue;
+            const keyboardBounds = new T.Box3().setFromObject(keyboard);
+            const mouseBounds = new T.Box3().setFromObject(mouse);
+            const keyboardPoint = keyboardBounds.getCenter(new T.Vector3());
+            const mousePoint = mouseBounds.getCenter(new T.Vector3());
+            keyboardPoint.y = keyboardBounds.max.y + .015;
+            mousePoint.y = mouseBounds.max.y + .015;
+            this.furniture.push({ keyboard: keyboardPoint, mouse: mousePoint });
+        }
     }
     private cups=new Map<string,{mesh:T.Group;home:T.Vector3}>();
     private targets=new Map<string,{keyboard:T.Vector3;mouse:T.Vector3}>();
@@ -49,8 +79,8 @@ export class CharacterContacts {
     }
     update(poses:RuntimePose[],objects:Map<string,T.Object3D>,document:SceneDocument|undefined,scene:T.Object3D,now:number,mixers:Map<string,{mixer:T.AnimationMixer;clip:string}>):void {
         if(!document)return;
-        scene.updateMatrixWorld(true);
-        for(const item of document.instances.filter(i=>i.name.toLowerCase()==='cafetera')) if(!this.cups.has(item.id)) {
+        this.prepare(document, objects);
+        for(const item of this.coffeeSources) if(!this.cups.has(item.id)) {
             const home=new T.Vector3(...item.position).add(new T.Vector3(-.26,.005,.10).applyAxisAngle(new T.Vector3(0,1,0),T.MathUtils.degToRad(item.rotation)));
             const mesh=this.cup();mesh.scale.setScalar(1.25);mesh.position.copy(home);scene.add(mesh);this.cups.set(item.id,{mesh,home});
         }
@@ -58,32 +88,35 @@ export class CharacterContacts {
         for(const pose of poses) {
             if(!pose.walkClip)continue;
             const root=objects.get(pose.id),current=mixers.get(pose.id);if(!root||!current)continue;
-            root.traverse(n=>{if(n instanceof T.Bone)this.originals.set(n,{position:n.position.clone(),quaternion:n.quaternion.clone(),scale:n.scale.clone()});});
+            const rig = CharacterRig.for(root);
+            rig.capture();
+            this.modified.add(rig);
             const hiddenCup=bone(root,'prop.cup');if(hiddenCup)hiddenCup.scale.setScalar(.001);
-            const forward=new T.Vector3(0,0,1).applyQuaternion(root.quaternion),right=new T.Vector3(1,0,0).applyQuaternion(root.quaternion);
+            const forward = this.forward.set(0, 0, 1).applyQuaternion(root.quaternion);
+            const right = this.right.set(1, 0, 0).applyQuaternion(root.quaternion);
             if(current.clip==='work'&&!pose.carryCup) {
                 let targets=this.targets.get(pose.interactionId??pose.id);
                 if(!targets) {
                     let keyboard:T.Vector3|undefined,mouse:T.Vector3|undefined,best=Infinity;
-                    for(const item of document.instances.filter(i=>i.name.toLowerCase().includes('accesorios escritorio'))) {
-                        const object=objects.get(item.id);if(!object)continue;
-                        let k:T.Object3D|undefined,m:T.Object3D|undefined;
-                        object.traverse(n=>{if(n instanceof T.Mesh){if(/^teclado/i.test(n.name))k=n;if(/^raton/i.test(n.name))m=n;}});
-                        if(!k||!m)continue;
-                        const kb=new T.Box3().setFromObject(k),mb=new T.Box3().setFromObject(m),point=kb.getCenter(new T.Vector3());point.y=kb.max.y+.015;
-                        const d=point.distanceTo(root.position);if(d<best){best=d;keyboard=point;mouse=mb.getCenter(new T.Vector3());mouse.y=mb.max.y+.015;}
+                    for (const furniture of this.furniture) {
+                        const distance = furniture.keyboard.distanceTo(root.position);
+                        if (distance < best) {
+                            best = distance;
+                            keyboard = furniture.keyboard;
+                            mouse = furniture.mouse;
+                        }
                     }
                     if(keyboard&&mouse&&best<1.8){targets={keyboard,mouse};this.targets.set(pose.interactionId??pose.id,targets);}
                 }
                 if(targets) {
                     const hips=bone(root,'hips');if(hips)hips.position.z+=.27;
                     root.updateMatrixWorld(true);
-                    const left=targets.keyboard.clone().addScaledVector(right,-.075);left.y+=Math.sin(now*.025)*.003;
+                    const left=this.leftTarget.copy(targets.keyboard).addScaledVector(right,-.075);left.y+=Math.sin(now*.025)*.003;
                     const cycle=(now%10000)/1000;
                     const mouseAmount=cycle>=5?Math.min(1,(cycle-5)/.6):Math.max(0,1-cycle/.6);
-                    const mouseOnLeft=targets.mouse.clone().sub(targets.keyboard).dot(right)<0;
-                    const mouseTarget=targets.mouse.clone().addScaledVector(right,Math.sin(now*.002)*.012);
-                    const r=targets.keyboard.clone().addScaledVector(right,.075);
+                    const mouseOnLeft=this.difference.copy(targets.mouse).sub(targets.keyboard).dot(right)<0;
+                    const mouseTarget=this.mouseTarget.copy(targets.mouse).addScaledVector(right,Math.sin(now*.002)*.012);
+                    const r=this.rightTarget.copy(targets.keyboard).addScaledVector(right,.075);
                     if(mouseOnLeft){left.lerp(mouseTarget,mouseAmount);r.lerp(targets.keyboard,mouseAmount);}
                     else {r.lerp(mouseTarget,mouseAmount);left.lerp(targets.keyboard,mouseAmount);}
                     reachHand(root,'L',left,forward);reachHand(root,'R',r,forward);
@@ -96,19 +129,35 @@ export class CharacterContacts {
                 const head=bone(root,'head');root.updateMatrixWorld(true);
                 const sipping=current.clip==='rest';
                 const amount=sipping?Math.pow(Math.max(0,Math.sin(now*.0012)),2):0;
-                const hold=root.localToWorld(new T.Vector3(.27,1.05+(sipping?-.11:0),.29));
-                const mouth=(head?.getWorldPosition(new T.Vector3())??hold.clone()).addScaledVector(forward,.25).addScaledVector(right,.10).add(new T.Vector3(0,.13,0));
-                const target=current.clip==='reach'&&pose.interactionId===pose.cupSourceId?cup.home.clone().add(new T.Vector3(.04,.06,0)):hold.lerp(mouth,amount);
+                const hold=root.localToWorld(this.hold.set(.27,1.05+(sipping?-.11:0),.29));
+                const mouth=(head ? head.getWorldPosition(this.mouth) : this.mouth.copy(hold)).addScaledVector(forward,.25).addScaledVector(right,.10).add(this.offset.set(0,.13,0));
+                const target=current.clip==='reach'&&pose.interactionId===pose.cupSourceId?this.target.copy(cup.home).add(this.offset.set(.04,.06,0)):hold.lerp(mouth,amount);
                 reachHand(root,'R',target,forward);root.updateMatrixWorld(true);
-                cup.mesh.position.copy(hand.getWorldPosition(new T.Vector3())).addScaledVector(forward,.08).addScaledVector(right,.075).add(new T.Vector3(0,-.065,0));
-                cup.mesh.quaternion.copy(root.quaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-.35*amount));
+                cup.mesh.position.copy(hand.getWorldPosition(this.target)).addScaledVector(forward,.08).addScaledVector(right,.075).add(this.offset.set(0,-.065,0));
+                cup.mesh.quaternion.copy(root.quaternion).multiply(this.cupRotation.setFromAxisAngle(this.offset.set(0,1,0),Math.PI)).multiply(this.cupTilt.setFromAxisAngle(this.offset.set(1,0,0),-.35*amount));
             } else if(current.clip==='collect'||current.clip==='prepare_coffee') {
                 const hips=bone(root,'hips');if(hips)hips.position.z+=.23;
                 const spine=bone(root,'spine');if(spine)spine.rotation.x+=.4;
-                reachHand(root,'R',cup.home.clone().add(new T.Vector3(.06,.05,0)),forward);
+                reachHand(root,'R',this.target.copy(cup.home).add(this.offset.set(.06,.05,0)),forward);
             }
         }
     }
-    clear():void {this.restore();for(const cup of this.cups.values())cup.mesh.removeFromParent();this.cups.clear();this.targets.clear();this.geometries.forEach(g=>g.dispose());this.geometries=[];}
-    dispose():void {this.clear();this.material.dispose();this.coffeeMaterial.dispose();}
+    clear(): void {
+        this.restore();
+        for (const cup of this.cups.values()) cup.mesh.removeFromParent();
+        this.cups.clear();
+        this.targets.clear();
+        this.geometries.forEach(geometry => geometry.dispose());
+        this.geometries = [];
+        this.preparedDocument = undefined;
+        this.preparedObjects = undefined;
+        this.furniture = [];
+        this.coffeeSources = [];
+    }
+
+    dispose(): void {
+        this.clear();
+        this.material.dispose();
+        this.coffeeMaterial.dispose();
+    }
 }
