@@ -10,7 +10,7 @@ public sealed record EntornoAmbientalActual(Guid OficinaId, Guid AparienciaId, G
     ImmutableArray<EstadoAgente> Agentes, ImmutableDictionary<Guid, Guid> Puestos);
 public sealed record ContextoComandoAmbientalDto(Guid RevisionId, [property: JsonNumberHandling(JsonNumberHandling.WriteAsString)] long VersionConfiguracion,
     Guid? SesionId, Guid? Generacion, long IntervaloSondeoMilisegundos,
-    long HistorialCuadrosMilisegundos, int MaxCuadrosRetenidos, long IntervaloPublicacionMilisegundos);
+    long HistorialCuadrosMilisegundos, int MaxCuadrosRetenidos, long IntervaloPublicacionMilisegundos, ConfiguracionReproduccionAmbiental? Reproduccion);
 public sealed record EnviarComandoAmbientalDto(Guid ClaveIdempotencia, OperacionAmbiental Operacion,
     Guid RevisionId, [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] long VersionConfiguracion, Guid? SesionId, Guid? Generacion, JsonElement Parametros);
 public sealed record EstadoComandoAmbientalDto(Guid Id, Guid ClaveIdempotencia, string Estado,

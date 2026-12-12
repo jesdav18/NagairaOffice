@@ -20,7 +20,7 @@ public sealed class RuntimeAmbientalAppService(IAnfitrionAmbiental anfitrion, IA
         return new(entorno.RevisionId, entorno.VersionConfiguracion, sesion?.Identidad.Id,
             sesion?.Marca.Generacion, entorno.Configuracion.IntervaloSondeoMilisegundos,
             entorno.Configuracion.HistorialCuadrosMilisegundos, entorno.Configuracion.MaxCuadrosRetenidos,
-            entorno.Configuracion.IntervaloPublicacionMilisegundos);
+            entorno.Configuracion.IntervaloPublicacionMilisegundos, entorno.Configuracion.Reproduccion);
     }
 
     public async Task<CuadrosAmbientalesDto> CuadrosAsync(Guid oficina, CursorAmbiental? cursor, CancellationToken ct)

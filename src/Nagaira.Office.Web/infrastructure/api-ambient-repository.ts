@@ -1,12 +1,12 @@
 import { AmbientRequestError } from '../domain/ambient';
-import type { AmbientRepository, AmbientFrame, AgentState, AmbientRuntimeStatus } from '../domain/ambient';
+import type { AmbientRepository, AmbientFrame, AgentState, AmbientRuntimeStatus, PlaybackLimits } from '../domain/ambient';
 
 interface Protocol {
     version: number;
     activo: boolean;
 }
 
-interface Context {
+interface Context extends PlaybackLimits {
     revisionId: string;
     versionConfiguracion: string;
     sesionId: string | null;

@@ -12,6 +12,7 @@ export class AmbientPresentation {
     private current?: AmbientFrame;
     private phase?: PlaybackPhase;
     private runtime?: RuntimePlayback;
+    private rendered = false;
 
     constructor(
         private readonly workspace: AmbientWorkspace,
@@ -68,6 +69,7 @@ export class AmbientPresentation {
         this.current = undefined;
         this.phase = undefined;
         this.runtime = undefined;
+        this.rendered = false;
         this.workspace.poses(null);
     }
 
@@ -77,6 +79,8 @@ export class AmbientPresentation {
         const snapshot = this.playback.snapshot(now);
         if (!this.runtime) this.runtime = { paused: false, rate: 1 };
         const runtime = this.runtime;
+        if (runtime.epoch !== this.playback.clockEpoch) this.rendered = false;
+        runtime.epoch = this.playback.clockEpoch;
         runtime.time = this.playback.time;
         runtime.rate = snapshot.playbackRate;
         runtime.paused = false;
@@ -108,7 +112,8 @@ export class AmbientPresentation {
         const generation = this.generation;
         runtime.onRendered = observation => {
             if (generation !== this.generation) return false;
-            this.metrics.rendered(observation, sample?.duration !== 0);
+            this.metrics.rendered(observation, this.rendered && sample?.duration !== 0);
+            this.rendered = true;
             this.setPhase(snapshot.phase);
             if (snapshot.phase === 'waiting') runtime.paused = true;
             return !runtime.paused;

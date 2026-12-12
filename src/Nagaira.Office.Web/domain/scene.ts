@@ -25,6 +25,7 @@ export interface RuntimeFrameObservation {
     movedActorId?: string;
 }
 export interface RuntimePlayback {
+    epoch?: number;
     time?: number;
     paused: boolean;
     rate: number;

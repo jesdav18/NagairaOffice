@@ -1,7 +1,15 @@
 import type { ActorConfiguration, Resource, RuntimePlayback, RuntimePose, SceneDocument, Selection, Vector } from './scene';
 export interface ActorState { id: string; instanciaId: string; agenteId: string | null; nombre: string; posicion: {x: number; y: number; z: number}; orientacion: number; clip: string; estado: string; detalle: string; objetoId: string | null; puestoId?: string | null; caminar?: string; reposo?: string; ruta?: {x:number;y:number;z:number}[]; velocidad?: number; llevaTaza?: boolean; destinoPasoId?: string | null; bucle?: boolean; oculto?: boolean; desplazamientoY?: number; }
 export interface AgentState { id: string; nombre: string; ejecucionId: string | null; estado: string | null; fechaHoraInicio: string | null; }
+export interface PlaybackConfiguration {
+    ventanaEstimacionMilisegundos: number;
+    toleranciaJitter: number;
+    correccionMaximaVelocidad: number;
+    umbralCorreccionMilisegundos: number;
+}
 export interface PlaybackLimits {
+    reproduccion?: PlaybackConfiguration;
+    intervaloSondeoMilisegundos: number;
     historialCuadrosMilisegundos: number;
     maxCuadrosRetenidos: number;
     intervaloPublicacionMilisegundos: number;

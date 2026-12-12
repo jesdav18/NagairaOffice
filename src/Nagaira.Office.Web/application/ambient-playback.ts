@@ -36,6 +36,8 @@ export class AmbientPlayback {
             && limits.maxCuadrosRetenidos > 0 && limits.historialCuadrosMilisegundos > 0
             && limits.intervaloPublicacionMilisegundos > 0 ? limits : undefined;
     }
+    private rate = 1;
+    private epoch = 0;
     private session = '';
     private latest = -Infinity;
     private cursor: number | undefined;
@@ -45,17 +47,23 @@ export class AmbientPlayback {
     private cadence = 0;
     private variation = 0;
     private receptionCount = 0;
-    private batchCoverage = 0;
+    private receptions: { time: number; interval: number }[] = [];
     private sampleCadence = 0;
     private resynchronizations = 0;
     private discardedSamples = 0;
     private lastResynchronization?: PlaybackSnapshot['lastResynchronization'];
+
+    get clockEpoch(): number {
+        return this.epoch;
+    }
 
     get time(): number | undefined {
         return this.cursor;
     }
 
     clear(): void {
+        this.epoch++;
+        this.rate = 1;
         this.queue = [];
         this.session = '';
         this.latest = -Infinity;
@@ -66,7 +74,7 @@ export class AmbientPlayback {
         this.cadence = 0;
         this.variation = 0;
         this.receptionCount = 0;
-        this.batchCoverage = 0;
+        this.receptions = [];
         this.sampleCadence = 0;
         this.resynchronizations = 0;
         this.discardedSamples = 0;
@@ -102,17 +110,21 @@ export class AmbientPlayback {
         if (!accepted.length) return false;
         if (this.received !== undefined && now > this.received) {
             const interval = now - this.received;
-            this.receptionCount++;
-            const difference = interval - this.cadence;
-            this.cadence += difference / this.receptionCount;
-            this.variation += difference * (interval - this.cadence);
+            this.receptions.push({ time: now, interval });
+            if (this.limits) {
+                while (this.receptions.length > this.limits.maxCuadrosRetenidos
+                    || now - this.receptions[0].time > (this.limits.reproduccion?.ventanaEstimacionMilisegundos ?? this.limits.historialCuadrosMilisegundos)) this.receptions.shift();
+            }
+            if (!this.limits) this.receptions = this.receptions.slice(-1);
+            this.receptionCount = this.receptions.length;
+            this.cadence = this.receptions.reduce((sum, sample) => sum + sample.interval, 0) / this.receptionCount;
+            this.variation = this.receptions.reduce((sum, sample) => sum + (sample.interval - this.cadence) ** 2, 0);
         }
         this.received = now;
         for (let index = 0; index < accepted.length; index++) {
             const previous = index ? accepted[index - 1].stamp : previousLatest;
             if (Number.isFinite(previous)) this.sampleCadence = Math.max(this.sampleCadence, accepted[index].stamp - previous);
         }
-        this.batchCoverage = accepted[accepted.length - 1].stamp - accepted[0].stamp;
         this.queue.push(...accepted);
         this.trim();
         if (this.cursor === undefined) {
@@ -133,8 +145,9 @@ export class AmbientPlayback {
             this.cursor = Math.max(this.cursor, this.latest - this.targetCoverage());
             this.resynchronizations++;
             this.lastResynchronization = 'interruption';
+            this.epoch++;
         } else {
-            this.cursor = Math.min(this.latest, this.cursor + elapsed);
+            this.cursor = Math.min(this.latest, this.cursor + elapsed * this.updateRate(elapsed));
         }
         while (this.queue.length > 1 && this.queue[1].stamp <= this.cursor) this.queue.shift();
         const frame = this.queue[0];
@@ -147,7 +160,7 @@ export class AmbientPlayback {
             next: next.frame,
             start: frame.stamp,
             duration: next.stamp - frame.stamp,
-            rate: 1
+            rate: this.rate
         };
     }
 
@@ -158,7 +171,7 @@ export class AmbientPlayback {
             coverageMs: this.cursor === undefined ? 0 : Math.max(0, this.latest - this.cursor),
             targetCoverageMs: this.targetCoverage(),
             receptionCadenceMs: this.cadence,
-            playbackRate: 1,
+            playbackRate: this.rate,
             resynchronizations: this.resynchronizations,
             discardedSamples: this.discardedSamples,
             lastResynchronization: this.lastResynchronization
@@ -176,13 +189,27 @@ export class AmbientPlayback {
             this.cursor = Math.max(this.queue[0].stamp, this.latest - this.targetCoverage());
             this.resynchronizations++;
             this.lastResynchronization = 'backlog';
+            this.epoch++;
             this.presented = '';
         }
     }
 
+    private updateRate(elapsed: number): number {
+        const configuration = this.limits?.reproduccion;
+        if (!configuration || this.cursor === undefined) return this.rate = 1;
+        const error = this.latest - this.cursor - this.targetCoverage();
+        const excess = Math.max(0, Math.abs(error) - configuration.umbralCorreccionMilisegundos);
+        const adjustment = Math.min(configuration.correccionMaximaVelocidad,
+            excess / configuration.ventanaEstimacionMilisegundos);
+        const desired = 1 + Math.sign(error) * adjustment;
+        const weight = 1 - Math.exp(-elapsed / configuration.ventanaEstimacionMilisegundos);
+        this.rate += (desired - this.rate) * weight;
+        return this.rate;
+    }
+
     private targetCoverage(): number {
         const jitter = this.receptionCount > 1 ? Math.sqrt(this.variation / (this.receptionCount - 1)) : 0;
-        const target = Math.max(this.limits?.intervaloPublicacionMilisegundos ?? this.sampleCadence, this.batchCoverage, this.cadence + jitter);
+        const target = Math.max(this.limits?.intervaloPublicacionMilisegundos ?? this.sampleCadence, (this.cadence || this.limits?.intervaloSondeoMilisegundos || this.sampleCadence) + jitter * (this.limits?.reproduccion?.toleranciaJitter ?? 0));
         return this.limits ? Math.min(target, this.limits.historialCuadrosMilisegundos) : target;
     }
 

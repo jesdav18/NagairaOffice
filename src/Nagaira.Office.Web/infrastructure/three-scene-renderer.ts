@@ -44,6 +44,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private lastPoseAt = 0;
     private lastFrame = performance.now();
     private lastPlaybackTime?: number;
+    private playbackEpoch?: number;
     private badges = new Map<string, T.Sprite>();
     private deviceScreens = new Map<T.Mesh, {id:string; original:T.Material | T.Material[]; material:T.MeshStandardMaterial; texture:T.CanvasTexture; mode:string}>();
     private doorHinges = new Map<string,{pivot:T.Group;target:number;owner:T.Object3D}>();
@@ -117,6 +118,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 this.applyRoom(object); this.dirty = true;
             }
             const playbackTime = this.playback?.time;
+            if (this.playbackEpoch !== this.playback?.epoch) this.lastPlaybackTime = undefined;
+            this.playbackEpoch = this.playback?.epoch;
             const animationDelta = playbackTime === undefined ? delta : this.lastPlaybackTime === undefined ? 0 : Math.max(0, playbackTime - this.lastPlaybackTime) / 1000;
             this.lastPlaybackTime = playbackTime;
             const animationTime = playbackTime ?? now;
