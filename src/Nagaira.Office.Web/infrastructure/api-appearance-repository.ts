@@ -1,3 +1,5 @@
+import { readGraphicsConfiguration } from './graphics-configuration';
+import { ResourceWorkQueue } from './resource-work-queue';
 import { downloadAsset, inBatches } from './asset-downloads';
 import type { AppearanceRepository, AppearanceState, Revision, SavedAppearance } from '../domain/appearances';
 import { validateScene, type SceneDocument, type ScenePayload } from '../domain/scene';
@@ -30,7 +32,10 @@ export class ApiAppearanceRepository implements AppearanceRepository {
         // Geometry and textures remain cached by downloadAsset. Behavior rows are mutable,
         // so the document must be read from the server even for the same design revision.
         const requested = revision ?? this.currentRevisions.get(office + '/' + appearance);
-        const saved: SavedAppearance = await (await this.request('/' + office + '/' + appearance + (requested ? '?revision=' + encodeURIComponent(requested) : ''))).json();
+        const [saved, recursosGraficos]: [SavedAppearance, Awaited<ReturnType<typeof readGraphicsConfiguration>>] = await Promise.all([
+            this.request('/' + office + '/' + appearance + (requested ? '?revision=' + encodeURIComponent(requested) : '')).then(response => response.json()),
+            readGraphicsConfiguration(office)
+        ]);
         const document = validateScene(saved.documento, saved.recursos);
         const images = new Map<string, ImageBitmap>(), binaries = new Map<string, ArrayBuffer>();
         try {
@@ -39,14 +44,15 @@ export class ApiAppearanceRepository implements AppearanceRepository {
                 ...document.surfaces.flatMap(s => s.texture ? [s.texture] : []),
             ]);
             let environment!: ArrayBuffer;
+            const decoding = new ResourceWorkQueue(recursosGraficos?.maxDecodificacionesConcurrentes);
             const jobs = saved.recursos.filter(r => used.has(r.id)).map(resource => async () => {
                 const {bytes, mime} = await downloadAsset(resource.uri, resource.sha256);
-                if (resource.type === 'TEXTURA' || resource.type === 'FOTO') images.set(resource.id, await createImageBitmap(new Blob([bytes], {type: resource.mime ?? mime ?? 'image/jpeg'}), {imageOrientation:'flipY'}));
+                if (resource.type === 'TEXTURA' || resource.type === 'FOTO') images.set(resource.id, await decoding.run(() => createImageBitmap(new Blob([bytes], {type: resource.mime ?? mime ?? 'image/jpeg'}), {imageOrientation:'flipY'})));
                 else binaries.set(resource.id, bytes);
             });
             jobs.push(async () => { environment = (await downloadAsset(document.environment.hdr)).bytes; });
-            await inBatches(jobs, job => job());
-            return { saved, payload: { document, resources: saved.recursos, images, binaries, environment } };
+            await inBatches(jobs, job => job(), recursosGraficos?.maxDescargasConcurrentes);
+            return { saved, payload: { document, resources: saved.recursos, images, binaries, environment, recursosGraficos } };
         } catch (error) { images.forEach(image => image.close()); throw error; }
     }
 }

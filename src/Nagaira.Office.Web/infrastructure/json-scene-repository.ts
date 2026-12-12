@@ -20,19 +20,23 @@ export class JsonSceneRepository implements SceneRepository {
         const document = validateScene(raw, resources);
         const binaries = new Map<string, ArrayBuffer>();
         const used = new Set(document.instances.map(i => i.resource));
-        await inBatches(resources.filter(r => used.has(r.id)), async r => {
-            const {bytes} = await downloadAsset(r.uri, r.sha256, signal);
-            binaries.set(r.id, bytes);
-        });
         const images = new Map<string, ImageBitmap>();
+        let environment!: ArrayBuffer;
         try {
-            for (const id of new Set(document.surfaces.flatMap(s => s.texture ? [s.texture] : []))) {
-                const resource = resources.find(r => r.id === id);
-                if (!resource || resource.type !== 'TEXTURA' && resource.type !== 'FOTO') throw new Error('Textura fuera del catálogo.');
-                const {bytes} = await downloadAsset(resource.uri, resource.sha256, signal);
-                images.set(id, await createImageBitmap(new Blob([bytes]), { imageOrientation: 'flipY' }));
+            const jobs = resources.filter(resource => used.has(resource.id)).map(resource => async () => {
+                const { bytes } = await downloadAsset(resource.uri, resource.sha256, signal);
+                binaries.set(resource.id, bytes);
+            });
+            for (const id of new Set(document.surfaces.flatMap(surface => surface.texture ? [surface.texture] : []))) {
+                jobs.push(async () => {
+                    const resource = resources.find(value => value.id === id);
+                    if (!resource || resource.type !== 'TEXTURA' && resource.type !== 'FOTO') throw new Error('Textura fuera del catálogo.');
+                    const { bytes } = await downloadAsset(resource.uri, resource.sha256, signal);
+                    images.set(id, await createImageBitmap(new Blob([bytes]), { imageOrientation: 'flipY' }));
+                });
             }
-            const environment = await (await fetchFile(document.environment.hdr)).arrayBuffer();
+            jobs.push(async () => { environment = await (await fetchFile(document.environment.hdr)).arrayBuffer(); });
+            await inBatches(jobs, job => job());
             return { document, resources, binaries, images, environment };
         } catch (error) { images.forEach(image => image.close()); throw error; }
     }

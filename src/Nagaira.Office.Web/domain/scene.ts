@@ -18,7 +18,12 @@ export interface SceneDocument {
     surfaces: Surface[];
     instances: Instance[];
 }
-export interface ScenePayload { document: SceneDocument; resources: Resource[]; binaries: Map<string, ArrayBuffer>; images: Map<string, ImageBitmap>; environment: ArrayBuffer; }
+export interface GraphicsConfiguration {
+    maxBytesCache: number;
+    maxDescargasConcurrentes: number;
+    maxDecodificacionesConcurrentes: number;
+}
+export interface ScenePayload { recursosGraficos?: GraphicsConfiguration; document: SceneDocument; resources: Resource[]; binaries: Map<string, ArrayBuffer>; images: Map<string, ImageBitmap>; environment: ArrayBuffer; }
 export interface Selection { id: string; name: string; kind: 'object' | 'space'; position: Vector; }
 export interface RuntimeFrameObservation {
     time: number;

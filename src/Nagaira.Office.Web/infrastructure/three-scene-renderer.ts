@@ -1,14 +1,19 @@
 import * as T from 'three';
 import {CharacterContacts} from './character-contacts';
 import { inBatches } from './asset-downloads';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { ResourceWorkQueue } from './resource-work-queue';
+import { DecodedResources, type ResourceLease } from './decoded-resources';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { SceneRenderer, ScenePayload, SceneDocument, Selection, Vector, Instance, Surface, RuntimePose, RuntimePlayback } from '../domain/scene';
 
 export class ThreeSceneRenderer implements SceneRenderer {
     private readonly renderer: T.WebGLRenderer;
+    private readonly decoded: DecodedResources;
+    private modelLeases: ResourceLease<T.Object3D>[] = [];
+    private environmentLease?: ResourceLease<T.WebGLRenderTarget>;
+    private payloadSignature = '';
+    private payloadImages?: Map<string, ImageBitmap>;
     private readonly scene = new T.Scene();
     private readonly camera = new T.OrthographicCamera(-10, 10, 10, -10, .1, 200);
     private readonly controls: OrbitControls;
@@ -88,6 +93,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
     private readonly onContextLost = (event: Event) => { event.preventDefault(); this.contextLost = true; this.onError('Se perdio el contexto grafico. Recarga la escena para recuperarlo.'); };
     constructor(private readonly host: HTMLElement, private readonly onSelection: (selection: Selection | null) => void, private readonly onError: (message: string) => void) {
         this.renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
+        this.decoded = new DecodedResources(this.renderer);
         this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -230,45 +236,50 @@ export class ThreeSceneRenderer implements SceneRenderer {
         });
     }
     async load(payload: ScenePayload): Promise<void> {
+        this.decoded.configure(payload.recursosGraficos?.maxBytesCache);
         const started = performance.now();
         const next = new T.Group();
         const objects = new Map<string, T.Object3D>();
-        const loader = new GLTFLoader();
         const models = new Map<string, T.Object3D>();
+        const leases: ResourceLease<T.Object3D>[] = [];
+        let environmentLease: ResourceLease<T.WebGLRenderTarget> | undefined;
         try {
-            await inBatches(payload.resources.filter(resource => payload.binaries.has(resource.id)), async resource => {
-                const binary = payload.binaries.get(resource.id);
-                if (!binary) return;
-                const gltf = await loader.parseAsync(binary, '');
-                gltf.animations.forEach((clip, index) => { clip.name = resource.clips?.[index] ?? clip.name; });
-                const model = gltf.scene; model.userData.clips = gltf.animations;
-                if (!resource.bounds) { const box = new T.Box3().setFromObject(model); resource.bounds = {min:box.min.toArray(),max:box.max.toArray()}; }
-                model.position.set(...resource.pivot).negate();
-                models.set(resource.id, model);
+            const decodeQueue = new ResourceWorkQueue(payload.recursosGraficos?.maxDecodificacionesConcurrentes);
+            const decoding = inBatches(payload.resources.filter(resource => payload.binaries.has(resource.id)), async resource => {
+                const lease = await decodeQueue.run(() => this.decoded.model(resource, payload.binaries.get(resource.id)!));
+                leases.push(lease);
+                models.set(resource.id, lease.value);
                 if (this.disposed) throw new Error('Visor cerrado.');
-            }, 4);
-            performance.measure('office:decode-models', {start: started});
+            }, payload.recursosGraficos?.maxDecodificacionesConcurrentes ?? 4).then(() => {
+                performance.measure('office:decode-models', { start: started });
+            });
+            const lighting = decodeQueue.run(() => this.decoded.environment(payload.environment)).then(lease => {
+                environmentLease = lease;
+                performance.measure('office:environment', { start: started });
+            });
+            const results = await Promise.allSettled([decoding, lighting]);
+            const failed = results.find(result => result.status === 'rejected');
+            if (failed?.status === 'rejected') throw failed.reason;
+            if (this.disposed) throw new Error('Visor cerrado.');
+            performance.measure('office:prepare-resources', {start: started});
             const populateStarted = performance.now();
             this.populate(payload, next, objects, models);
             performance.measure('office:build-objects', {start: populateStarted});
-            const environmentStarted = performance.now();
-            const data = new RGBELoader().parse(payload.environment);
-            const hdr = new T.DataTexture(data.data, data.width, data.height, T.RGBAFormat, data.type);
-            hdr.mapping = T.EquirectangularReflectionMapping;
-            hdr.needsUpdate = true;
-            const pmrem = new T.PMREMGenerator(this.renderer);
-            const environment = pmrem.fromEquirectangular(hdr);
-            hdr.dispose();
-            pmrem.dispose();
-            performance.measure('office:environment', {start: environmentStarted});
+            const environment = environmentLease!.value;
             this.clear();
             this.environment = environment;
+            this.modelLeases = leases;
+            this.environmentLease = environmentLease;
             this.models = models;
+            this.clips.clear();
+            for (const item of payload.document.instances) this.clips.set(item.id, models.get(item.resource)!.userData.clips ?? []);
             this.scene.environment = environment.texture;
             this.scene.environmentIntensity = payload.document.environment.ambientIntensity ?? .65;
             this.scene.background = new T.Color(payload.document.environment.background);
             this.renderer.toneMappingExposure = payload.document.environment.exposure;
             this.document = payload.document;
+            this.payloadSignature = this.signature(payload);
+            this.payloadImages = payload.images;
             this.root = next;
             this.objects = objects;
             this.scene.add(next);
@@ -291,7 +302,8 @@ export class ThreeSceneRenderer implements SceneRenderer {
             this.home();
         } catch (error) {
             this.release(next);
-            models.forEach(model => this.release(model));
+            leases.forEach(lease => lease.release());
+            environmentLease?.release();
 
             throw error;
         }
@@ -424,20 +436,20 @@ export class ThreeSceneRenderer implements SceneRenderer {
         }
         this.dirty = true;
     }
+    private signature(payload: ScenePayload): string {
+        return JSON.stringify([payload.document, payload.resources.map(resource => [resource.id, resource.sha256, resource.pivot, resource.clips])]);
+    }
+
     async update(payload: ScenePayload): Promise<void> {
+        const signature = this.signature(payload);
+        if (signature === this.payloadSignature && payload.images === this.payloadImages) return;
         this.contacts.clear();
         this.animate(null);
-        const manager = new T.LoadingManager();
-        manager.setURLModifier(url => { if (!url.startsWith('blob:')) throw new Error('GLB con referencia externa.'); return url; });
-        const loader = new GLTFLoader(manager);
         for (const resource of payload.resources) {
             if (this.models.has(resource.id) || !payload.binaries.has(resource.id)) continue;
-            const gltf = await loader.parseAsync(payload.binaries.get(resource.id)!, '');
-            gltf.animations.forEach((clip, index) => { clip.name = resource.clips?.[index] ?? clip.name; });
-            const model = gltf.scene; model.userData.clips = gltf.animations;
-            if (!resource.bounds) { const box = new T.Box3().setFromObject(model); resource.bounds = {min:box.min.toArray(),max:box.max.toArray()}; }
-            model.position.set(...resource.pivot).negate();
-            this.models.set(resource.id, model);
+            const lease = await this.decoded.model(resource, payload.binaries.get(resource.id)!);
+            this.modelLeases.push(lease);
+            this.models.set(resource.id, lease.value);
         }
         const next = new T.Group(), objects = new Map<string, T.Object3D>();
         try { this.populate(payload, next, objects, this.models); }
@@ -447,6 +459,10 @@ export class ThreeSceneRenderer implements SceneRenderer {
         for (const object of [...next.children]) this.root.add(object);
         this.objects = objects;
         this.document = payload.document;
+        const activeIds = new Set(payload.document.instances.map(item => item.id));
+        for (const id of this.clips.keys()) if (!activeIds.has(id)) this.clips.delete(id);
+        this.payloadSignature = signature;
+        this.payloadImages = payload.images;
         this.updateCutaway();
         this.dirty = true;
     }
@@ -662,9 +678,9 @@ export class ThreeSceneRenderer implements SceneRenderer {
             }
             if (object instanceof T.DirectionalLight) object.shadow.dispose();
         });
-        textures.forEach(texture => texture.dispose());
-        materials.forEach(material => material.dispose());
-        geometries.forEach(geometry => geometry.dispose());
+        textures.forEach(texture => { if (!this.decoded.owns(texture)) texture.dispose(); });
+        materials.forEach(material => { if (!this.decoded.owns(material)) material.dispose(); });
+        geometries.forEach(geometry => { if (!this.decoded.owns(geometry)) geometry.dispose(); });
     }
     private clear(): void {
         this.contacts.clear();
@@ -674,17 +690,17 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.select(null);
         this.scene.remove(this.root);
         this.release(this.root);
-        this.environment?.dispose();
-        this.models.forEach(model => {
-            model.traverse(object => {
-                if (object instanceof T.Mesh) for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-                    for (const value of Object.values(material)) if (value instanceof T.Texture && value.image instanceof ImageBitmap) value.image.close();
-                }
-            });
-            this.release(model);
-        });
+        this.scene.environment = null;
+        this.environmentLease?.release();
+        this.environmentLease = undefined;
+        this.environment = undefined;
+        this.modelLeases.forEach(lease => lease.release());
+        this.modelLeases = [];
         this.models.clear();
         this.objects.clear();
+        this.clips.clear();
+        this.payloadSignature = '';
+        this.payloadImages = undefined;
     }
     dispose(): void {
         this.contacts.dispose();
@@ -699,6 +715,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
         this.clear();
         this.selection.geometry.dispose();
         (this.selection.material as T.Material).dispose();
+        this.decoded.dispose();
         this.renderer.dispose();
         this.renderer.domElement.remove();
     }
