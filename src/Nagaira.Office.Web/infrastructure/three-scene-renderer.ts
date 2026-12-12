@@ -1,6 +1,5 @@
 import * as T from 'three';
 import {CharacterContacts} from './character-contacts';
-import { inBatches } from './asset-downloads';
 import { yieldToBrowser } from './browser-work';
 import { ResourceWorkQueue } from './resource-work-queue';
 import { DecodedResources, type ResourceLease } from './decoded-resources';
@@ -293,18 +292,34 @@ export class ThreeSceneRenderer implements SceneRenderer {
         try {
             signal.throwIfAborted();
             if (this.disposed) throw new Error('Visor cerrado.');
-            const decodeQueue = new ResourceWorkQueue(payload.recursosGraficos?.maxDecodificacionesConcurrentes);
-            const decode = <T>(work: () => Promise<T>): Promise<T> => payload.preparation ? payload.preparation.decode(work) : decodeQueue.run(work);
+            const decodeQueue = new ResourceWorkQueue(payload.recursosGraficos?.maxDecodificacionesConcurrentes ?? 4);
+            const decode = <T>(work: () => Promise<T>): Promise<T> => decodeQueue.run(() => payload.preparation ? payload.preparation.decode(work) : work());
             const building = new ResourceWorkQueue(1);
             const total = payload.document.instances.length + payload.document.surfaces.length;
             let completed = 0;
+            let constructionMilliseconds = 0;
+            const instancesByResource = new Map<string, Instance[]>();
+            const surfacesByResource = new Map<string, Surface[]>();
+            for (const item of payload.document.instances) {
+                const instances = instancesByResource.get(item.resource) ?? [];
+                instances.push(item);
+                instancesByResource.set(item.resource, instances);
+            }
+            for (const surface of payload.document.surfaces) {
+                if (!surface.texture) continue;
+                const surfaces = surfacesByResource.get(surface.texture) ?? [];
+                surfaces.push(surface);
+                surfacesByResource.set(surface.texture, surfaces);
+            }
             const build = async (instances: Instance[], surfaces: Surface[]) => building.run(async () => {
                 const part = {...payload, document: {...payload.document, instances, surfaces}};
                 const iterator = this.populate(part, next, objects, models);
                 for (;;) {
                     await yieldToBrowser(signal);
                     if (this.disposed) throw new Error('Visor cerrado.');
+                    const buildStarted = performance.now();
                     const item = iterator.next();
+                    constructionMilliseconds += performance.now() - buildStarted;
                     if (item.done) break;
                     const object = objects.get(item.value)!;
                     const normal = object.userData.cutawayNormal;
@@ -315,7 +330,7 @@ export class ThreeSceneRenderer implements SceneRenderer {
                 }
             });
             const selected = payload.resources.filter(resource => payload.preparation?.resources.has(resource.id) || payload.binaries.has(resource.id) || payload.images.has(resource.id));
-            const decoding = inBatches(selected, async resource => {
+            const modelOperations = selected.map(async resource => {
                 await payload.preparation?.resources.get(resource.id);
                 signal.throwIfAborted();
                 const bytes = payload.binaries.get(resource.id);
@@ -327,8 +342,14 @@ export class ThreeSceneRenderer implements SceneRenderer {
                     leases.push(lease);
                     models.set(resource.id, lease.value);
                 }
-                await build(payload.document.instances.filter(item => item.resource === resource.id), payload.document.surfaces.filter(item => item.texture === resource.id));
-            }, payload.recursosGraficos?.maxDecodificacionesConcurrentes ?? 4).then(() => {
+                await build(instancesByResource.get(resource.id) ?? [], surfacesByResource.get(resource.id) ?? []);
+            });
+            const decoding = Promise.allSettled(modelOperations.map(operation => operation.catch(error => {
+                controller.abort(error);
+                throw error;
+            }))).then(results => {
+                const failed = results.find(result => result.status === 'rejected');
+                if (failed?.status === 'rejected') throw failed.reason;
                 performance.measure('office:decode-models', {start: started});
             });
             const lighting = (async () => {
@@ -349,9 +370,12 @@ export class ThreeSceneRenderer implements SceneRenderer {
             if (failed?.status === 'rejected') throw failed.reason;
             signal.throwIfAborted();
             if (this.disposed) throw new Error('Visor cerrado.');
+            performance.measure('office:scene-construction', {start: started, detail: {synchronousMilliseconds: constructionMilliseconds, objects: completed}});
             options.progress?.({phase: 'prepare', completed: 0, total: 1});
             await yieldToBrowser(signal);
+            const compileStarted = performance.now();
             await this.renderer.compileAsync(next, previewCamera, previewScene);
+            performance.measure('office:compile-materials', {start: compileStarted});
             signal.throwIfAborted();
             performance.measure('office:prepare-resources', {start: started});
             const environment = environmentLease!.value;

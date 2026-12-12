@@ -22,7 +22,7 @@ startCatalog(catalog, host => new ThreeResourcePreview(host), session.ensure, of
 
 const ambient = startAmbient(new ApiAmbientRepository('/api/ambiente'), office, session.ensure, () => appearances.saveCurrent());
 startCharacterLibrary(catalog, new ApiAmbientRepository('/api/ambiente'), office, session.ensure, host=>new ThreeResourcePreview(host));
-const appearances = startAppearances(new ApiAppearanceRepository('/api/apariencias'), catalog, office, session.ensure, ambient.context, new JsonOfficeTemplateRepository());
+const appearances = startAppearances(new ApiAppearanceRepository('/api/apariencias'), catalog, office, session.ensure, ambient.context, new JsonOfficeTemplateRepository(), session.ensureInitial);
 
 startEditorLayout();
 

@@ -4,7 +4,7 @@ import { showOfficeTemplates } from './office-templates';
 import type { OfficeTemplateRepository } from '../domain/office-templates';
 import Swal from 'sweetalert2';
 
-export function startAppearances(repository: AppearanceRepository, catalog: CatalogRepository, workspace: AppearanceWorkspace, ensureSession: () => Promise<boolean>, context: (office: string, revision: string) => void, templates: OfficeTemplateRepository) {
+export function startAppearances(repository: AppearanceRepository, catalog: CatalogRepository, workspace: AppearanceWorkspace, ensureSession: () => Promise<boolean>, context: (office: string, revision: string) => void, templates: OfficeTemplateRepository, ensureInitialSession = ensureSession) {
     const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
     const dialog = el<HTMLDialogElement>('appearances-dialog'), office = el<HTMLSelectElement>('appearance-office'), choices = el<HTMLSelectElement>('appearance-choice');
     const name = el<HTMLInputElement>('appearance-name');
@@ -35,6 +35,7 @@ export function startAppearances(repository: AppearanceRepository, catalog: Cata
     }
     window.addEventListener('pagehide', () => {
         disposed = true;
+        repository.cancelPreparation();
         cancelPreload();
         loadController?.abort();
     });
@@ -98,12 +99,13 @@ export function startAppearances(repository: AppearanceRepository, catalog: Cata
     }
     async function open(automatic = false) {
         await workspace.ready();
-        if (busy || !await ensureSession()) return;
+        if (busy || !await (automatic ? ensureInitialSession() : ensureSession())) return;
         if (!automatic && !dialog.open) dialog.showModal();
         if (!automatic) name.value = workspace.capture().name;
         message('');
         return await run(async () => {
             const previous = office.value || localStorage.getItem('nagaira-office-id') || '';
+            if (automatic && previous) repository.prepare(previous);
             const [configResult, listResult] = await Promise.allSettled([
                 catalog.configuration(),
                 automatic && previous ? repository.list(previous) : Promise.resolve(undefined),
@@ -245,10 +247,15 @@ export function startAppearances(repository: AppearanceRepository, catalog: Cata
     workspace.onReset(() => { active = undefined; expected = null; name.value = workspace.capture().name; });
     if (localStorage.getItem('nagaira-office-id')) {
         void (async () => {
+            const started = performance.now();
             try {
                 const opened = await open(true);
-                if (opened && state.seleccionadaId && choices.value === state.seleccionadaId) await load(true);
+                if (opened && state.seleccionadaId && choices.value === state.seleccionadaId) {
+                    await load(true);
+                    if (active) performance.measure('office:restore', {start: started});
+                }
             } finally {
+                repository.cancelPreparation();
                 // Only build the template if no usable saved office was restored.
                 await workspace.ensureScene?.();
             }

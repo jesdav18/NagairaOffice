@@ -11,6 +11,12 @@ export async function inBatches<T>(items: readonly T[], task: (item: T) => Promi
 }
 
 const assetCacheName = 'nagaira-assets-v1';
+const cacheMetrics = {hits: 0, misses: 0, invalid: 0, unavailable: 0, shared: 0};
+
+function recordCache(): void {
+    performance.clearMarks('office:asset-cache');
+    performance.mark('office:asset-cache', {detail: {...cacheMetrics}});
+}
 async function matchesHash(bytes: ArrayBuffer, hash: string): Promise<boolean> {
     const actual = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), v => v.toString(16).padStart(2, '0')).join('');
     return actual === hash.toLowerCase();
@@ -40,6 +46,10 @@ export async function downloadAsset(path: string, hash?: string, signal?: AbortS
         }).catch(() => {});
     }
     const acquired = transfer;
+    if (acquired.users > 0) {
+        cacheMetrics.shared++;
+        recordCache();
+    }
     acquired.users++;
     try {
         return await new Promise((resolve, reject) => {
@@ -57,6 +67,7 @@ export async function downloadAsset(path: string, hash?: string, signal?: AbortS
 }
 
 async function readAsset(path: string, hash?: string, signal?: AbortSignal): Promise<{bytes: ArrayBuffer; mime: string | null}> {
+    const started = performance.now();
     const url = new URL(path, location.origin);
     if (url.origin !== location.origin) throw new Error('Recurso fuera del origen permitido.');
     signal?.throwIfAborted();
@@ -72,11 +83,20 @@ async function readAsset(path: string, hash?: string, signal?: AbortSignal): Pro
                 const bytes = await cached.arrayBuffer();
                 if (await matchesHash(bytes, hash)) {
                     signal?.throwIfAborted();
+                    cacheMetrics.hits++;
+                    recordCache();
+                    performance.measure('office:asset-read', {start: started, detail: {source: 'content-cache', bytes: bytes.byteLength}});
                     return {bytes, mime: cached.headers.get('content-type')};
                 }
+                cacheMetrics.invalid++;
                 await cache.delete(key);
             }
-        } catch { /* Storage may be unavailable or full; network remains usable. */ }
+        } catch {
+            signal?.throwIfAborted();
+            cacheMetrics.unavailable++;
+        }
+        cacheMetrics.misses++;
+        recordCache();
     }
     for (let attempt = 0; ; attempt++) {
         signal?.throwIfAborted();
@@ -102,6 +122,7 @@ async function readAsset(path: string, hash?: string, signal?: AbortSignal): Pro
                     for (const old of keys.slice(0, Math.max(0, keys.length - 180))) await cache.delete(old);
                 } catch { /* Quota failures must not prevent opening the office. */ }
             }
+            performance.measure('office:asset-read', {start: started, detail: {source: 'http', bytes: bytes.byteLength}});
             return {bytes, mime};
         } catch (error) {
             signal?.throwIfAborted();

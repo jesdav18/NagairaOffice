@@ -5,6 +5,8 @@ export interface Revision { id: string; numero: number; fechaCreacion: string; }
 export interface AppearanceState { seleccionadaId: string | null; apariencias: Appearance[]; }
 export interface SavedAppearance { apariencia: Appearance; revision: Revision; documento: SceneDocument; recursos: (Resource & {mime?: string})[]; }
 export interface AppearanceRepository {
+    prepare(office: string): void;
+    cancelPreparation(): void;
     remove(office: string, id: string): Promise<void>;
     rename(office: string, name: string): Promise<void>;
     list(office: string): Promise<AppearanceState>;

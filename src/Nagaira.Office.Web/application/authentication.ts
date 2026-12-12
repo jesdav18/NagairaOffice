@@ -1,6 +1,6 @@
 import Swal from 'sweetalert2';
 interface SessionState { autenticado: boolean; nombre: string | null; administrador: boolean; requiereConfiguracion: boolean; puedeInicializar: boolean; }
-export function startAuthentication(endpoint: string, catalogEndpoint: string): { ensure: () => Promise<boolean>; ensureAdmin: () => Promise<boolean> } {
+export function startAuthentication(endpoint: string, catalogEndpoint: string): { ensure: () => Promise<boolean>; ensureInitial: () => Promise<boolean>; ensureAdmin: () => Promise<boolean> } {
     const dialog = document.getElementById('auth-dialog') as HTMLDialogElement;
     const form = document.getElementById('auth-form') as HTMLFormElement;
     const notice = document.getElementById('auth-notice')!;
@@ -23,8 +23,8 @@ export function startAuthentication(endpoint: string, catalogEndpoint: string): 
     function refresh(): Promise<void> {
         return refreshing ??= fetchState().finally(() => { refreshing = undefined; });
     }
-    async function ensure(): Promise<boolean> {
-        try { await refresh(); }
+    async function ensure(check = refresh()): Promise<boolean> {
+        try { await check; }
         catch (error) { notice.textContent = error instanceof Error ? error.message : 'No se pudo consultar la sesión.'; dialog.showModal(); submit.disabled = true; return false; }
         if (state!.autenticado) return true;
         notice.textContent = state!.requiereConfiguracion ? 'Creá la primera cuenta administradora desde esta máquina.' : 'Ingresá para administrar tus recursos y oficinas.';
@@ -54,7 +54,8 @@ export function startAuthentication(endpoint: string, catalogEndpoint: string): 
         if (!state?.autenticado) { await ensure(); return; }
         try { await request('/salir', {}); location.reload(); } catch (error) { notice.textContent = String(error); dialog.showModal(); }
     });
-    void refresh().catch(() => { button.textContent = 'Ingresar'; });
+    const initial = refresh();
+    void initial.catch(() => { button.textContent = 'Ingresar'; });
     const membersDialog = document.getElementById('members-dialog') as HTMLDialogElement;
     const memberForm = document.getElementById('member-form') as HTMLFormElement;
     const memberNotice = document.getElementById('member-notice')!;
@@ -83,5 +84,5 @@ export function startAuthentication(endpoint: string, catalogEndpoint: string): 
         } catch (error) { memberNotice.textContent = error instanceof Error ? error.message : 'No se pudo crear la cuenta.'; }
         finally { button.disabled = false; }
     });
-    return { ensure, ensureAdmin: async () => await ensure() && state?.administrador === true };
+    return { ensure: () => ensure(), ensureInitial: () => ensure(initial), ensureAdmin: async () => await ensure() && state?.administrador === true };
 }

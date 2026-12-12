@@ -134,6 +134,7 @@ export class DecodedResources {
         const hash = resource.sha256 || await this.hash(bytes);
         const key = JSON.stringify([hash, resource.pivot, resource.clips]);
         const lease = await this.models.acquire(key, async () => {
+            const started = performance.now();
             const manager = new T.LoadingManager();
             manager.setURLModifier(url => {
                 if (!url.startsWith('blob:')) throw new Error('GLB con referencia externa.');
@@ -152,6 +153,7 @@ export class DecodedResources {
             resources.geometries.forEach(value => this.geometries.add(value));
             resources.materials.forEach(value => this.materials.add(value));
             resources.textures.forEach(value => this.textures.add(value));
+            performance.measure('office:model-decode', {start: started, detail: {resource: resource.id, bytes: bytes.byteLength}});
             return model;
         });
         if (this.known.has(lease.value)) this.hits++;
