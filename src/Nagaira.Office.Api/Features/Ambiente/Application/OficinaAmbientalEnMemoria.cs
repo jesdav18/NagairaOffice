@@ -23,6 +23,11 @@ public sealed class OficinaAmbientalEnMemoria
     public decimal EsperaReintento { get; set; }
     public EscrituraCheckpointAmbiental? Pendiente { get; set; }
     public bool ConfirmacionIncierta { get; set; }
+    public bool PersistenciaPeriodica { get; set; }
+    public Task? EscrituraEnCurso { get; set; }
+    public DateTimeOffset ProximoIntentoCheckpoint { get; set; }
+    public decimal EsperaCheckpoint { get; set; }
+    public string? ErrorCheckpoint { get; set; }
     public bool Cerrada { get; set; }
     public string? Motivo { get; set; }
     public string? ErrorOriginal { get; set; }

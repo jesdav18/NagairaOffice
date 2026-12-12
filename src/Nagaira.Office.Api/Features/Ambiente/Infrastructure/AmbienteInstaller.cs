@@ -17,6 +17,7 @@ public sealed class AmbienteInstaller : IInstaller
         services.AddScoped<IComandosAmbientalesRepository, ComandosAmbientalesRepository>();
         services.AddScoped<IRuntimeAmbientalAppService, RuntimeAmbientalAppService>();
         services.AddScoped<ProcesadorOficinaAmbiental>();
+        services.AddSingleton<IConfirmadorCheckpointAmbiental, ConfirmadorCheckpointAmbiental>();
         services.AddSingleton<PropiedadAnfitrionAmbiental>();
         services.AddSingleton<AnfitrionAmbiental>();
         services.AddSingleton<IAnfitrionAmbiental>(provider => provider.GetRequiredService<AnfitrionAmbiental>());

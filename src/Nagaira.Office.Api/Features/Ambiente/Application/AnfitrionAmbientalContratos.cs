@@ -15,7 +15,7 @@ public sealed record EnviarComandoAmbientalDto(Guid ClaveIdempotencia, Operacion
 public sealed record EstadoComandoAmbientalDto(Guid Id, Guid ClaveIdempotencia, string Estado,
     string? ErrorCodigo, string? ErrorDetalle, JsonElement? Resultado, bool DetalleDepurado);
 public sealed record CuadrosAmbientalesDto(string Estado, bool RequiereResincronizacion,
-    ImmutableArray<PublicacionAmbiental> Cuadros, string? Motivo);
+    ImmutableArray<PublicacionAmbiental> Cuadros, string? Motivo, string EstadoAnfitrion, bool PermiteReproduccion);
 
 public interface IEntornoAmbientalRepository
 {

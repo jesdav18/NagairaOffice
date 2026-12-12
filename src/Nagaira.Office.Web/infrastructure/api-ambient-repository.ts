@@ -1,5 +1,5 @@
 import { AmbientRequestError } from '../domain/ambient';
-import type { AmbientRepository, AmbientFrame, AgentState } from '../domain/ambient';
+import type { AmbientRepository, AmbientFrame, AgentState, AmbientRuntimeStatus } from '../domain/ambient';
 
 interface Protocol {
     version: number;
@@ -25,11 +25,9 @@ interface Publication {
     cuadroJson: string;
 }
 
-interface Frames {
-    estado: string;
+interface Frames extends AmbientRuntimeStatus {
     requiereResincronizacion: boolean;
     cuadros: Publication[];
-    motivo: string | null;
 }
 
 interface Command {
@@ -54,6 +52,8 @@ interface Pending {
 
 export class ApiAmbientRepository implements AmbientRepository {
     private protocol?: Promise<Protocol>;
+    private readonly statuses = new Map<string, AmbientRuntimeStatus>();
+    private readonly statusListeners = new Set<(office: string, status: AmbientRuntimeStatus) => void>();
     private readonly contexts = new Map<string, Context>();
     private readonly cursors = new Map<string, Cursor>();
     private readonly frames = new Map<string, AmbientFrame>();
@@ -63,6 +63,22 @@ export class ApiAmbientRepository implements AmbientRepository {
     private readonly controllers = new Map<string, AbortController>();
 
     constructor(private readonly endpoint: string) {}
+
+    runtimeStatus(office: string): AmbientRuntimeStatus | undefined {
+        return this.statuses.get(office);
+    }
+
+    onRuntimeStatus(listener: (office: string, status: AmbientRuntimeStatus) => void): () => void {
+        this.statusListeners.add(listener);
+        return () => this.statusListeners.delete(listener);
+    }
+
+    private setStatus(office: string, status: AmbientRuntimeStatus): void {
+        this.statuses.set(office, status);
+        for (const listener of this.statusListeners) {
+            listener(office, status);
+        }
+    }
 
     private signal(office: string): AbortSignal {
         let controller = this.controllers.get(office);
@@ -113,9 +129,29 @@ export class ApiAmbientRepository implements AmbientRepository {
     }
 
     private async context(office: string, signal: AbortSignal): Promise<Context> {
-        const context = await this.request<Context>(`/${office}/contexto-runtime`, undefined, signal);
-        this.contexts.set(office, context);
-        return context;
+        try {
+            const context = await this.request<Context>(`/${office}/contexto-runtime`, undefined, signal);
+            this.contexts.set(office, context);
+            return context;
+        } catch (error) {
+            if (error instanceof TypeError || error instanceof AmbientRequestError && error.recoverable) {
+                try {
+                    this.accept(office, await this.request<Frames>(`/${office}/cuadros`, undefined, signal));
+                } catch {
+                    if (!signal.aborted) this.disconnected(office);
+                }
+            }
+            throw error;
+        }
+    }
+
+    private disconnected(office: string): void {
+        this.setStatus(office, {
+            estado: 'SIN_CONEXION',
+            estadoAnfitrion: 'DESCONOCIDO',
+            permiteReproduccion: false,
+            motivo: 'No se pudo consultar el anfitri?n. Se conserva el ?ltimo estado recibido.'
+        });
     }
 
     state(office: string): Promise<AmbientFrame | null> {
@@ -134,24 +170,43 @@ export class ApiAmbientRepository implements AmbientRepository {
 
     private async readState(office: string): Promise<AmbientFrame | null> {
         if (!(await this.negotiated()).activo) {
+            this.statuses.delete(office);
             return this.request('/' + office, undefined, this.signal(office));
         }
         const signal = this.signal(office);
-        if (!this.contexts.has(office)) {
-            await this.context(office, signal);
-        }
         const cursor = this.cursors.get(office);
         const query = cursor ? '?' + new URLSearchParams({ generacion: cursor.generacion, secuencia: cursor.secuencia }) : '';
-        const result = await this.request<Frames>(`/${office}/cuadros${query}`, undefined, signal);
+        let result: Frames;
+        try {
+            result = await this.request<Frames>(`/${office}/cuadros${query}`, undefined, signal);
+        } catch (error) {
+            if (!signal.aborted && (error instanceof TypeError || error instanceof AmbientRequestError && error.recoverable)) {
+                this.disconnected(office);
+            }
+            throw error;
+        }
         signal.throwIfAborted();
-        return this.accept(office, result);
+        const frame = this.accept(office, result);
+        if (!this.contexts.has(office) && result.estadoAnfitrion !== 'RECUPERANDO') {
+            await this.context(office, signal);
+        }
+        return frame;
     }
 
     private accept(office: string, response: Frames): AmbientFrame | null {
+        const previousStatus = this.statuses.get(office);
+        const status: AmbientRuntimeStatus = {
+            estado: response.estado,
+            estadoAnfitrion: response.estadoAnfitrion,
+            permiteReproduccion: response.permiteReproduccion,
+            motivo: response.motivo
+        };
+        this.setStatus(office, status);
         const previous = this.cursors.get(office);
         const accepted: { frame: AmbientFrame; cursor: Cursor }[] = [];
         let cursor = response.requiereResincronizacion ? undefined : previous;
-        let reset = response.requiereResincronizacion;
+        let reset = response.requiereResincronizacion
+            || previousStatus?.permiteReproduccion === false && response.permiteReproduccion;
         for (const item of response.cuadros) {
             const sequence = BigInt(item.cursor.secuencia);
             if (cursor?.generacion === item.cursor.generacion && sequence <= BigInt(cursor.secuencia)) {
@@ -195,7 +250,7 @@ export class ApiAmbientRepository implements AmbientRepository {
             ...saved,
             estado: response.estado === 'DETENIDA' ? 'DETENIDA' : saved.estado,
             secuencia: undefined,
-            resincronizar: false
+            resincronizar: reset
         };
     }
 
@@ -279,6 +334,7 @@ export class ApiAmbientRepository implements AmbientRepository {
                 throw new Error('Falta la cadencia de consulta ambiental.');
             }
             await this.wait(interval, signal);
+            await this.state(office);
             command = await this.request<Command>(`/${office}/comandos/${pending.body.claveIdempotencia}`, undefined, signal);
         }
         if (this.pending.get(office) === pending) {

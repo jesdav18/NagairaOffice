@@ -23,7 +23,10 @@ public sealed class RuntimeAmbientalAppService(IAnfitrionAmbiental anfitrion, IA
 
     public async Task<CuadrosAmbientalesDto> CuadrosAsync(Guid oficina, CursorAmbiental? cursor, CancellationToken ct)
     {
-        ExigirPreparado();
+        if (!Habilitado)
+        {
+            ExigirPreparado();
+        }
         await acceso.ExigirAsync(oficina, false, ct);
         return anfitrion.Consultar(oficina, cursor);
     }

@@ -64,16 +64,55 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         for(const id of ['ambient-configure','ambient-do','ambient-cancel','ambient-start'])el<HTMLButtonElement>(id).disabled=!selected;
         el<HTMLButtonElement>('ambient-do').disabled = !observing || !actions.value;
         el<HTMLButtonElement>('ambient-cancel').disabled = !observing || !selected;
+        renderRuntimeStatus();
     }
     actors.addEventListener('change', () => { choices(); if (observing) presentation.refresh(); });
-    actions.addEventListener('change', () => { el<HTMLButtonElement>('ambient-do').disabled = !observing || !actions.value; });
+    actions.addEventListener('change', () => {
+        el<HTMLButtonElement>('ambient-do').disabled = !observing || !actions.value;
+        renderRuntimeStatus();
+    });
     el('ambient-close').onclick = () => { panel.hidden = true; el('open-ambient').focus(); };
     for (const prefix of ['ambient', 'actor']) {
         const button = el(prefix + '-info'), help = el(prefix + '-help');
         button.onclick = () => { help.hidden = !help.hidden; button.setAttribute('aria-expanded', String(!help.hidden)); };
     }
 
+    function renderRuntimeStatus(): boolean {
+        const status = repository.runtimeStatus?.(office);
+        if (!status) return false;
+        const suspended = !status.permiteReproduccion;
+        if (suspended) presentation.suspend();
+        const labels: Record<string, string> = {
+            RECUPERANDO: 'Recuperando el ambiente...',
+            PREPARANDO: 'Preparando el ambiente...',
+            CARGANDO: 'Cargando el ambiente...',
+            PERSISTIENDO: 'Confirmando la actividad...',
+            CERRANDO: 'Cerrando el ambiente...',
+            SUSPENDIDA: 'Ambiente suspendido',
+            SUSPENDIDAPORPERSISTENCIA: 'Esperando confirmar el estado del ambiente',
+            DEGRADADA: 'Ambiente con persistencia pendiente',
+            DETENIDA: 'Ambiente detenido',
+            SIN_CONEXION: 'Sin conexi?n con el ambiente'
+        };
+        const degraded = status.estadoAnfitrion === 'DEGRADADO' || status.estado === 'DEGRADADA';
+        if (suspended || degraded) {
+            el('ambient-session').textContent = status.estadoAnfitrion === 'RECUPERANDO'
+                ? labels.RECUPERANDO : labels[status.estado] ?? 'Ambiente con recuperaci?n pendiente';
+            if (degraded && !labels[status.estado]) el('ambient-session').textContent = 'Anfitri?n con servicio degradado';
+            message(status.motivo ?? (suspended && status.estado !== 'DETENIDA'
+                ? 'La reproducci?n se reanudar? cuando el anfitri?n confirme que puede continuar.' : ''));
+        }
+        el<HTMLButtonElement>('ambient-do').disabled = !observing || suspended || !actions.value;
+        el<HTMLButtonElement>('ambient-cancel').disabled = !observing || suspended;
+        return suspended || degraded;
+    }
+
+    repository.onRuntimeStatus?.((selectedOffice) => {
+        if (selectedOffice === office && (observing || starting)) renderRuntimeStatus();
+    });
+
     function renderPlaybackPhase(phase: PlaybackPhase) {
+        if (renderRuntimeStatus()) return;
         const labels: Record<PlaybackPhase, string> = {
             preparing: 'Preparando reproducci\u00f3n...',
             playing: 'Reproduciendo actividades',
@@ -83,7 +122,10 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
     }
 
     function render(next: AmbientFrame | null, interrupt = false) {
-        if (!next) return;
+        if (!next) {
+            renderRuntimeStatus();
+            return;
+        }
         if (next.generacion !== frame?.generacion || next.resincronizar) {
             latestFrame = '';
             interrupt = true;
@@ -93,7 +135,11 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         latestFrame = next.horaServidor; frame = next; agents = next.agentes;
         message('');
         if (next.estado === 'ACTIVA') {
-            presentation.receive(next, interrupt);
+            if (repository.runtimeStatus?.(office)?.permiteReproduccion !== false) {
+                presentation.receive(next, interrupt);
+            } else {
+                presentation.suspend();
+            }
         } else {
             presentation.clear();
             el('ambient-session').textContent = 'Ambiente detenido';
@@ -103,6 +149,7 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
         el('ambient-start').hidden = next.estado === 'ACTIVA';
         el<HTMLButtonElement>('ambient-do').disabled = !observing || !actions.value;
         el<HTMLButtonElement>('ambient-cancel').disabled = !observing;
+        renderRuntimeStatus();
     }
     function renderActorState(next: AmbientFrame) {
         const list = el('ambient-states'); list.replaceChildren();
@@ -171,7 +218,19 @@ export function startAmbient(repository: AmbientRepository, workspace: AmbientWo
             renderPlaybackPhase('preparing');
             render(next);
             if (observing) void poll(generation);
-        } catch (error) { if (generation === token) { detach(); message(error); } }
+        } catch (error) {
+            if (generation === token) {
+                if ((error instanceof TypeError || error instanceof AmbientRequestError && error.recoverable)
+                    && repository.runtimeStatus?.(office)) {
+                    observing = true;
+                    renderRuntimeStatus();
+                    void poll(generation);
+                } else {
+                    detach();
+                    message(error);
+                }
+            }
+        }
         finally { if (generation === token) starting = false; }
     }
     el('open-ambient').addEventListener('click', () => {

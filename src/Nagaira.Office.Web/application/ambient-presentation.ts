@@ -10,6 +10,7 @@ export class AmbientPresentation {
     private generation = 0;
     private current?: AmbientFrame;
     private phase?: PlaybackPhase;
+    private runtime?: RuntimePlayback;
 
     constructor(
         private readonly workspace: AmbientWorkspace,
@@ -47,6 +48,15 @@ export class AmbientPresentation {
         if (this.current) this.onFrame(this.current);
     }
 
+    suspend(): void {
+        this.generation++;
+        if (this.runtime) this.runtime.paused = true;
+        if (this.animationFrame !== undefined) cancelAnimationFrame(this.animationFrame);
+        this.animationFrame = undefined;
+        this.playback.clear();
+        this.phase = undefined;
+    }
+
     clear(): void {
         this.generation++;
         if (this.animationFrame !== undefined) cancelAnimationFrame(this.animationFrame);
@@ -55,6 +65,7 @@ export class AmbientPresentation {
         this.metrics.stop();
         this.current = undefined;
         this.phase = undefined;
+        this.runtime = undefined;
         this.workspace.poses(null);
     }
 
@@ -85,6 +96,7 @@ export class AmbientPresentation {
                 route: undefined,
                 sampleDuration: sample.duration
             }));
+            this.runtime = runtime;
             this.workspace.poses(poses, runtime);
             this.onFrame(sample.frame);
             this.metrics.buffer(snapshot);

@@ -8,14 +8,18 @@ using Nagaira.Office.Infrastructure.Persistence;
 namespace Nagaira.Office.Features.Ambiente.Infrastructure;
 
 public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<RuntimeAmbientalOptions> options,
-    TimeProvider reloj, ILogger<AnfitrionAmbiental> logger, PropiedadAnfitrionAmbiental propiedad) : BackgroundService, IAnfitrionAmbiental
+    TimeProvider reloj, ILogger<AnfitrionAmbiental> logger, PropiedadAnfitrionAmbiental propiedad, IConfirmadorCheckpointAmbiental confirmador) : BackgroundService, IAnfitrionAmbiental
 {
     private readonly ConcurrentDictionary<Guid, OficinaAmbientalEnMemoria> oficinas = new();
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> avisos = new();
-    private readonly Dictionary<Guid, long> capacidadPendiente = [];
+    private readonly ConcurrentDictionary<Guid, long> capacidadPendiente = new();
     private readonly SemaphoreSlim despertar = new(0, 1);
     private ConfiguracionAnfitrionAmbiental? configuracion;
     private volatile bool preparado;
+    private string? errorAnfitrion;
+    private string? errorMantenimiento;
+    private readonly ConcurrentDictionary<Guid, string> erroresCarga = new();
+    private readonly ConcurrentDictionary<Guid, byte> cargas = new();
     public bool Habilitado => options.Value.Habilitado;
     public bool Preparado => preparado;
 
@@ -46,14 +50,26 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
 
     public CuadrosAmbientalesDto Consultar(Guid oficina, CursorAmbiental? cursor)
     {
+        if (!Preparado)
+        {
+            return new("RECUPERANDO", false, [], errorAnfitrion,
+                "RECUPERANDO", false);
+        }
+        var estadoAnfitrion = errorMantenimiento is null ? "ACTIVO" : "DEGRADADO";
         if (!oficinas.TryGetValue(oficina, out var estado))
         {
-            return new(avisos.ContainsKey(oficina) ? "PREPARANDO" : "DETENIDA", false, [], null);
+            var fallo = erroresCarga.GetValueOrDefault(oficina);
+            return new(fallo is not null ? "SUSPENDIDA" : avisos.ContainsKey(oficina) || cargas.ContainsKey(oficina) ? "PREPARANDO" : "DETENIDA",
+                false, [], fallo ?? errorMantenimiento, estadoAnfitrion, false);
         }
         estado.Observar(reloj.GetUtcNow());
         var lectura = estado.Cuadros.Leer(cursor);
-        return new(estado.Cerrada ? "DETENIDA" : estado.Estado.ToString(), lectura.RequiereResincronizacion,
-            lectura.Cuadros, estado.ErrorOriginal ?? estado.Motivo);
+        var permite = !estado.Cerrada && estado.Estado is EstadoOficinaEnAnfitrion.Preparada
+            or EstadoOficinaEnAnfitrion.Simulando or EstadoOficinaEnAnfitrion.Degradada;
+        return new(estado.Cerrada ? "DETENIDA" : estado.Estado.ToString().ToUpperInvariant(),
+            lectura.RequiereResincronizacion, lectura.Cuadros,
+            estado.ErrorOriginal ?? estado.ErrorCheckpoint ?? estado.Motivo ?? errorMantenimiento,
+            estadoAnfitrion, permite);
     }
 
     public void ValidarCapacidad(ConfiguracionAnfitrionAmbiental nueva)
@@ -83,6 +99,7 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
             }
             catch (Exception error)
             {
+                errorAnfitrion = Describir(error);
                 logger.LogError("El anfitrion ambiental espera recuperacion sin detener la API: {Causa}",
                     error is DomainValidationException or DomainConflictException ? error.Message : FallosPersistencia.Describir(error));
             }
@@ -123,6 +140,7 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
             configuracion = (await settings.LeerGlobalAsync(stoppingToken)).Anfitrion
                 ?? throw new DomainValidationException("Configure el anfitrion antes del corte ambiental.");
             configuracion.Validar();
+            confirmador.ConfigurarConcurrencia(configuracion.MaxOficinasConcurrentes);
             var repositorio = scope.ServiceProvider.GetRequiredService<IEntornoAmbientalRepository>();
             await repositorio.ExigirCortePreparadoAsync(stoppingToken);
             foreach (var oficina in await repositorio.OficinasPendientesAsync(stoppingToken))
@@ -130,31 +148,68 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
                 avisos.TryAdd(oficina, DateTimeOffset.MinValue);
             }
         }
+        errorAnfitrion = null;
         preparado = true;
+        using var ciclo = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+        var pasos = new Dictionary<Guid, Task>();
+        Task? administracion = null;
         var mantenimiento = reloj.GetUtcNow();
         try
         {
-            while (!stoppingToken.IsCancellationRequested)
+            while (!ciclo.IsCancellationRequested)
             {
+                foreach (var terminado in pasos.Where(p => p.Value.IsCompleted).ToArray())
+                {
+                    pasos.Remove(terminado.Key);
+                    await terminado.Value;
+                }
+                if (administracion?.IsCompleted == true)
+                {
+                    var terminada = administracion;
+                    administracion = null;
+                    await terminada;
+                }
                 var ahora = reloj.GetUtcNow();
-                if (ahora >= mantenimiento)
+                if (administracion is null && (ahora >= mantenimiento
+                    || avisos.Keys.Any(id => !oficinas.ContainsKey(id)) && oficinas.Count < configuracion.MaxOficinasActivas
+                        && capacidadPendiente.Count < avisos.Count))
                 {
-                    await MantenerAsync(stoppingToken);
-                    mantenimiento = ahora.AddMilliseconds(configuracion.IntervaloDepuracionMilisegundos);
+                    var mantener = ahora >= mantenimiento;
+                    if (mantener)
+                    {
+                        mantenimiento = ahora.AddMilliseconds(configuracion.IntervaloDepuracionMilisegundos);
+                    }
+                    administracion = Task.Run(async () =>
+                    {
+                        if (mantener)
+                        {
+                            await MantenerAsync(ciclo.Token);
+                        }
+                        await CargarOficinasAsync(ciclo.Token);
+                    }, ciclo.Token);
                 }
-                await CargarOficinasAsync(stoppingToken);
-                var listas = oficinas.Values.Where(o => o.ProximoPaso <= ahora).ToArray();
-                await Parallel.ForEachAsync(listas, new ParallelOptions
+                var disponibles = Math.Max(0, configuracion.MaxOficinasConcurrentes - pasos.Count);
+                var listas = oficinas.Values.Where(o => !pasos.ContainsKey(o.Identidad.OficinaId) && o.ProximoPaso <= ahora)
+                    .OrderBy(o => o.ProximoPaso).Take(disponibles).ToArray();
+                foreach (var oficina in listas)
                 {
-                    CancellationToken = stoppingToken,
-                    MaxDegreeOfParallelism = configuracion.MaxOficinasConcurrentes
-                }, ProcesarAsync);
-                var siguiente = oficinas.Values.Select(o => o.ProximoPaso).Append(mantenimiento).Min();
-                var espera = siguiente - reloj.GetUtcNow();
-                if (espera > TimeSpan.Zero)
-                {
-                    await despertar.WaitAsync(TimeSpan.FromMilliseconds(Math.Min(espera.TotalMilliseconds, int.MaxValue)), stoppingToken);
+                    pasos.Add(oficina.Identidad.OficinaId, Task.Run(async () => await ProcesarAsync(oficina, ciclo.Token), ciclo.Token));
                 }
+                var vencimientos = oficinas.Values
+                    .Where(o => !pasos.ContainsKey(o.Identidad.OficinaId) && pasos.Count < configuracion.MaxOficinasConcurrentes)
+                    .Select(o => o.ProximoPaso).ToList();
+                if (administracion is null)
+                {
+                    vencimientos.Add(mantenimiento);
+                }
+                var espera = vencimientos.Count == 0 ? Timeout.InfiniteTimeSpan
+                    : TimeSpan.FromMilliseconds(Math.Clamp((vencimientos.Min() - reloj.GetUtcNow()).TotalMilliseconds, 0, int.MaxValue));
+                var operaciones = pasos.Values.ToList();
+                if (administracion is not null)
+                {
+                    operaciones.Add(administracion);
+                }
+                await EsperarNovedadAsync(operaciones, espera, ciclo.Token);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -163,6 +218,32 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
         finally
         {
             preparado = false;
+            await ciclo.CancelAsync();
+            var operaciones = pasos.Values.ToList();
+            if (administracion is not null)
+            {
+                operaciones.Add(administracion);
+            }
+            try
+            {
+                await Task.WhenAll(operaciones);
+            }
+            catch (Exception error)
+            {
+                logger.LogWarning("Cierre de operaciones ambientales: {Causa}", Describir(error));
+            }
+            try
+            {
+                await Task.WhenAll(oficinas.Values.Select(o => o.EscrituraEnCurso).OfType<Task>());
+            }
+            catch (Exception error)
+            {
+                logger.LogWarning("Escrituras ambientales pendientes de conciliacion: {Causa}", Describir(error));
+            }
+            foreach (var oficina in oficinas.Values)
+            {
+                oficina.EscrituraEnCurso = null;
+            }
             using var cierre = new CancellationTokenSource(TimeSpan.FromMilliseconds(configuracion.TiempoMaximoCierreMilisegundos), reloj);
             foreach (var oficina in oficinas.Values)
             {
@@ -185,6 +266,27 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
         }
     }
 
+    private async Task EsperarNovedadAsync(IReadOnlyList<Task> operaciones, TimeSpan demora, CancellationToken ct)
+    {
+        using var espera = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var aviso = despertar.WaitAsync(demora, espera.Token);
+        await Task.WhenAny(operaciones.Append(aviso));
+        await espera.CancelAsync();
+        try
+        {
+            await aviso;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+        }
+    }
+
+    private static string Describir(Exception error)
+    {
+        return error is DomainConflictException or DomainValidationException or PersistenciaAmbientalPendienteException
+            ? error.Message : FallosPersistencia.Describir(error);
+    }
+
     private async Task MantenerAsync(CancellationToken ct)
     {
         try
@@ -195,6 +297,7 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
                 ?? throw new DomainValidationException("No se puede retirar la configuracion del anfitrion activo.");
             ValidarCapacidad(nueva);
             configuracion = nueva;
+            confirmador.ConfigurarConcurrencia(nueva.MaxOficinasConcurrentes);
             capacidadPendiente.Clear();
             await scope.ServiceProvider.GetRequiredService<IComandosAmbientalesRepository>()
                 .DepurarDetallesVencidosAsync(reloj.GetUtcNow(), nueva.TamanoLoteDepuracion, ct);
@@ -209,10 +312,12 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
                     avisos.TryAdd(oficina, DateTimeOffset.MinValue);
                 }
             }
+            errorMantenimiento = null;
         }
         catch (Exception error) when (!ct.IsCancellationRequested && error is not PropiedadAmbientalPerdidaException)
         {
-            logger.LogWarning("Mantenimiento ambiental pendiente: {Causa}", FallosPersistencia.Describir(error));
+            errorMantenimiento ??= Describir(error);
+            logger.LogWarning("Mantenimiento ambiental pendiente: {Causa}", errorMantenimiento);
         }
     }
 
@@ -235,8 +340,9 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
             {
                 continue;
             }
+            cargas.TryAdd(id, 0);
             avisos.TryRemove(id, out var observacion);
-            capacidadPendiente.Remove(id);
+            capacidadPendiente.TryRemove(id, out _);
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
@@ -250,6 +356,7 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
                 }
                 var oficina = await scope.ServiceProvider.GetRequiredService<ProcesadorOficinaAmbiental>()
                     .CargarAsync(entorno, new BuzonCuadrosAmbientales(entorno.Configuracion), ct);
+                erroresCarga.TryRemove(id, out _);
                 if (oficina is not null)
                 {
                     oficina.Observar(observacion);
@@ -266,12 +373,17 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
                         await scope.ServiceProvider.GetRequiredService<ProcesadorOficinaAmbiental>().RechazarInicializacionAsync(id,
                             error is DomainValidationException or DomainConflictException ? error.Message : FallosPersistencia.Describir(error), ct);
                     }
-                    catch (Exception recuperacion) when (!ct.IsCancellationRequested)
+                    catch (Exception recuperacion) when (!ct.IsCancellationRequested && recuperacion is not PropiedadAmbientalPerdidaException)
                     {
                         logger.LogWarning("La causa ambiental se conserva para conciliar {Oficina}: {Causa}", id, FallosPersistencia.Describir(recuperacion));
                     }
                 }
-                logger.LogWarning("Recuperacion ambiental pendiente para {Oficina}: {Causa}", id, FallosPersistencia.Describir(error));
+                erroresCarga.TryAdd(id, Describir(error));
+                logger.LogWarning("Recuperacion ambiental pendiente para {Oficina}: {Causa}", id, erroresCarga[id]);
+            }
+            finally
+            {
+                cargas.TryRemove(id, out _);
             }
         }
     }
@@ -305,13 +417,13 @@ public sealed class AnfitrionAmbiental(IServiceScopeFactory scopes, IOptions<Run
                         return;
                     }
                 }
-                catch (Exception recuperacion) when (!ct.IsCancellationRequested)
+                catch (Exception recuperacion) when (!ct.IsCancellationRequested && recuperacion is not PropiedadAmbientalPerdidaException)
                 {
                     logger.LogWarning("Conciliacion ambiental pendiente para {Oficina}: {Causa}", oficina.Identidad.OficinaId, FallosPersistencia.Describir(recuperacion));
                 }
             }
             var config = oficina.Entorno.Configuracion;
-            oficina.ErrorOriginal ??= FallosPersistencia.Describir(error);
+            oficina.ErrorOriginal ??= Describir(error);
             oficina.Estado = EstadoOficinaEnAnfitrion.SuspendidaPorPersistencia;
             oficina.EsperaReintento = oficina.EsperaReintento == 0 ? config.ReintentoInicialMilisegundos
                 : oficina.EsperaReintento >= config.ReintentoMaximoMilisegundos / config.FactorReintento

@@ -12,6 +12,7 @@ public enum EstadoOficinaEnAnfitrion
     Persistiendo,
     Recuperando,
     SuspendidaPorPersistencia,
+    Degradada,
     Cerrando,
     Cerrada
 }

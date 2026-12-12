@@ -6,7 +6,7 @@ using Nagaira.Office.Features.Shared.Domain;
 namespace Nagaira.Office.Features.Ambiente.Application;
 
 public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmbientalRepository entornos,
-    ICheckpointAmbientalRepository checkpoints, IComandosAmbientalesRepository comandos, TimeProvider reloj, IConfiguracionRuntimeAmbientalRepository configuraciones)
+    ICheckpointAmbientalRepository checkpoints, IComandosAmbientalesRepository comandos, TimeProvider reloj, IConfiguracionRuntimeAmbientalRepository configuraciones, IConfirmadorCheckpointAmbiental confirmador)
 {
     private static readonly JsonSerializerOptions JsonWeb = new(JsonSerializerDefaults.Web);
     private const int FormatoCheckpoint = 1;
@@ -100,7 +100,17 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
     {
         if (oficina.Pendiente is not null)
         {
-            await ConfirmarAsync(oficina, ct);
+            if (oficina.PersistenciaPeriodica)
+            {
+                if (!await RevisarCheckpointPeriodicoAsync(oficina, ct))
+                {
+                    return;
+                }
+            }
+            else
+            {
+                await ConfirmarAsync(oficina, ct);
+            }
             if (oficina.Cerrada)
             {
                 return;
@@ -140,6 +150,11 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
             : ImmutableArray<ComandoAmbiental>.Empty;
         if (pendientes.Length > 0)
         {
+            if (oficina.Pendiente is not null)
+            {
+                oficina.Estado = EstadoOficinaEnAnfitrion.Persistiendo;
+                await ConfirmarAsync(oficina, ct);
+            }
             AplicarComandos(oficina, pendientes, reloj.GetUtcNow(), false);
             await ConfirmarAsync(oficina, ct);
             if (oficina.Cerrada)
@@ -152,13 +167,14 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
         {
             CancelarPorInterrupcion(oficina, ahora);
         }
-        oficina.Estado = EstadoOficinaEnAnfitrion.Simulando;
+        oficina.Estado = oficina.ErrorCheckpoint is null ? EstadoOficinaEnAnfitrion.Simulando : EstadoOficinaEnAnfitrion.Degradada;
         oficina.Objetos = motor.Avanzar(oficina.Escena, oficina.Actores, ahora, oficina.Entorno.Agentes);
         oficina.InstanteSimulacion = ahora;
-        if (ahora - oficina.UltimoCheckpoint >= TimeSpan.FromMilliseconds(config.IntervaloCheckpointMilisegundos))
+        if (oficina.Pendiente is null
+            && ahora - oficina.UltimoCheckpoint >= TimeSpan.FromMilliseconds(config.IntervaloCheckpointMilisegundos))
         {
-            PrepararCheckpoint(oficina, [], ahora);
-            await ConfirmarAsync(oficina, ct);
+            PrepararCheckpoint(oficina, [], ahora, periodico: true);
+            IniciarEscritura(oficina, ct);
         }
         if (ahora - oficina.UltimaPublicacion >= TimeSpan.FromMilliseconds(config.IntervaloPublicacionMilisegundos))
         {
@@ -258,6 +274,7 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
 
     public async Task CerrarAsync(OficinaAmbientalEnMemoria oficina, string motivo, CancellationToken ct)
     {
+        oficina.Estado = EstadoOficinaEnAnfitrion.Cerrando;
         if (oficina.Pendiente is not null)
         {
             await ConfirmarAsync(oficina, ct);
@@ -266,6 +283,7 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
         {
             return;
         }
+        oficina.Estado = EstadoOficinaEnAnfitrion.Cerrando;
         var pendientes = await comandos.PendientesOrdenadosAsync(oficina.Identidad.OficinaId, ct);
         if (motivo == "CONTEXTO_CAMBIADO")
         {
@@ -278,6 +296,16 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
 
     public async Task ConciliarConflictoAsync(OficinaAmbientalEnMemoria oficina, string causaOriginal, CancellationToken ct)
     {
+        if (oficina.EscrituraEnCurso is not null)
+        {
+            try
+            {
+                await ConfirmarAsync(oficina, ct);
+            }
+            catch (Exception error) when (error is DomainConflictException or DomainValidationException)
+            {
+            }
+        }
         if (oficina.Pendiente is { } pendiente)
         {
             var confirmacion = await checkpoints.ConsultarConfirmacionAsync(oficina.Identidad.OficinaId, oficina.Identidad.Id,
@@ -313,6 +341,8 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
                 MotivoCierre = causaOriginal,
                 Reservas = []
             };
+            oficina.PersistenciaPeriodica = false;
+            oficina.EscrituraEnCurso = null;
             oficina.Pendiente = new(guardado.Marca.Version, cerrado,
                 pendientes.Select(c => new ResolucionComandoAmbiental(c.Id, "CONFIRMACION_NO_APLICABLE", causaOriginal, null)).ToImmutableArray(), Retencion(oficina.Entorno), oficina.Entorno.Huella);
             oficina.ConfirmacionIncierta = false;
@@ -328,8 +358,10 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
     }
 
     private void PrepararCheckpoint(OficinaAmbientalEnMemoria oficina, ImmutableArray<ResolucionComandoAmbiental> resoluciones,
-        DateTimeOffset ahora, string? cierre = null)
+        DateTimeOffset ahora, string? cierre = null, bool periodico = false)
     {
+        ReglasRegistro.Requerir(oficina.Pendiente is null, "Confirma el checkpoint anterior antes de preparar otra escritura.");
+        oficina.PersistenciaPeriodica = periodico;
         var marca = new MarcaCheckpointAmbiental(oficina.VersionPersistida + 1, FormatoCheckpoint,
             oficina.Secuencia, oficina.Generacion, oficina.InstanteSimulacion, ahora, oficina.Entorno.VersionConfiguracion);
         var sesion = new SesionAmbientalDurable(oficina.Identidad, marca, oficina.UltimaObservacion,
@@ -339,31 +371,86 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
                 ahora.AddSeconds(oficina.Escena.Configuracion.ReservaSegundos), Guid.NewGuid())).ToArray();
         oficina.Pendiente = new(oficina.VersionPersistida, CapturaCheckpointAmbiental.Capturar(sesion, oficina.Actores, reservas, oficina.Entorno.Huella),
             resoluciones, Retencion(oficina.Entorno), oficina.Entorno.Huella);
-        oficina.Estado = cierre is null ? EstadoOficinaEnAnfitrion.Persistiendo : EstadoOficinaEnAnfitrion.Cerrando;
+        if (!periodico)
+        {
+            oficina.Estado = cierre is null ? EstadoOficinaEnAnfitrion.Persistiendo : EstadoOficinaEnAnfitrion.Cerrando;
+        }
+    }
+
+    private void IniciarEscritura(OficinaAmbientalEnMemoria oficina, CancellationToken ct)
+    {
+        if (oficina.EscrituraEnCurso is not null)
+        {
+            return;
+        }
+        var conciliar = oficina.ConfirmacionIncierta;
+        oficina.ConfirmacionIncierta = true;
+        oficina.EscrituraEnCurso = confirmador.ConfirmarAsync(oficina.Pendiente!, conciliar, ct);
     }
 
     private async Task ConfirmarAsync(OficinaAmbientalEnMemoria oficina, CancellationToken ct)
     {
         var pendiente = oficina.Pendiente!;
-        if (oficina.ConfirmacionIncierta)
+        IniciarEscritura(oficina, ct);
+        try
         {
-            var confirmada = await checkpoints.ConsultarConfirmacionAsync(oficina.Identidad.OficinaId, oficina.Identidad.Id,
-                pendiente.Checkpoint.Marca.Version, pendiente.Checkpoint.Marca.Generacion, pendiente.Resoluciones.Select(r => r.ComandoId).ToImmutableArray(), ct);
-            if (confirmada is not null)
+            await oficina.EscrituraEnCurso!;
+        }
+        finally
+        {
+            oficina.EscrituraEnCurso = null;
+        }
+        AceptarPersistencia(oficina, pendiente.Checkpoint);
+    }
+
+    private async Task<bool> RevisarCheckpointPeriodicoAsync(OficinaAmbientalEnMemoria oficina, CancellationToken ct)
+    {
+        var ahora = reloj.GetUtcNow();
+        var config = oficina.Entorno.Configuracion;
+        if (oficina.EscrituraEnCurso is null && ahora >= oficina.ProximoIntentoCheckpoint)
+        {
+            IniciarEscritura(oficina, ct);
+        }
+        if (oficina.EscrituraEnCurso?.IsCompleted == true)
+        {
+            try
             {
-                AceptarPersistencia(oficina, pendiente.Checkpoint);
-                return;
+                await ConfirmarAsync(oficina, ct);
+            }
+            catch (PersistenciaAmbientalPendienteException error)
+            {
+                oficina.ErrorCheckpoint ??= error.Message;
+                oficina.EsperaCheckpoint = oficina.EsperaCheckpoint == 0 ? config.ReintentoInicialMilisegundos
+                    : oficina.EsperaCheckpoint >= config.ReintentoMaximoMilisegundos / config.FactorReintento
+                        ? config.ReintentoMaximoMilisegundos : oficina.EsperaCheckpoint * config.FactorReintento;
+                oficina.ProximoIntentoCheckpoint = ahora.AddMilliseconds((double)oficina.EsperaCheckpoint);
             }
         }
-        oficina.ConfirmacionIncierta = true;
-        await checkpoints.ConfirmarAtomicoAsync(pendiente, ct);
-        AceptarPersistencia(oficina, pendiente.Checkpoint);
+        if (oficina.Pendiente is null
+            && ahora - oficina.UltimoCheckpoint >= TimeSpan.FromMilliseconds(config.MaxAntiguedadCheckpointMilisegundos))
+        {
+            PrepararCheckpoint(oficina, [], ahora, periodico: true);
+            IniciarEscritura(oficina, ct);
+        }
+        if (oficina.Pendiente is not null
+            && ahora - oficina.UltimoCheckpoint >= TimeSpan.FromMilliseconds(config.MaxAntiguedadCheckpointMilisegundos))
+        {
+            oficina.Estado = EstadoOficinaEnAnfitrion.SuspendidaPorPersistencia;
+            oficina.ProximoPaso = ahora.AddMilliseconds(config.IntervaloPlanificadorMilisegundos);
+            return false;
+        }
+        return true;
     }
 
     private void AceptarPersistencia(OficinaAmbientalEnMemoria oficina, CheckpointAmbientalDurable checkpoint)
     {
+        var periodico = oficina.PersistenciaPeriodica;
         oficina.VersionPersistida = checkpoint.Marca.Version;
         oficina.UltimoCheckpoint = checkpoint.Marca.FechaPersistencia;
+        oficina.PersistenciaPeriodica = false;
+        oficina.ErrorCheckpoint = null;
+        oficina.EsperaCheckpoint = 0;
+        oficina.ProximoIntentoCheckpoint = default;
         oficina.Pendiente = null;
         oficina.ConfirmacionIncierta = false;
         oficina.Cerrada = checkpoint.FechaCierre.HasValue;
@@ -374,9 +461,9 @@ public sealed class ProcesadorOficinaAmbiental(MotorAmbiental motor, IEntornoAmb
             oficina.Objetos = [];
         }
         oficina.Estado = oficina.Cerrada ? EstadoOficinaEnAnfitrion.Cerrada : EstadoOficinaEnAnfitrion.Preparada;
-        if (!oficina.Cerrada)
+        if (!oficina.Cerrada && !periodico)
         {
-            Publicar(oficina, checkpoint.Marca.InstanteSimulacion);
+            Publicar(oficina, oficina.InstanteSimulacion);
         }
     }
 
